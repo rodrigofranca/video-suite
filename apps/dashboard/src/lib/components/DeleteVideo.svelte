@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Deleting the video, asked first, at the bottom of its page (docs/adr/0027).
+	// Deleting the video, asked first, at the end of its details (docs/adr/0027).
 	let { filename, busy, ondelete }: { filename: string; busy: boolean; ondelete: () => Promise<void> } = $props();
 
 	let confirming = $state(false);
@@ -18,44 +18,39 @@
 	}
 </script>
 
-<section class="danger-zone" data-testid="danger-zone">
-	<h2>Delete video</h2>
+<section class="apagar" data-testid="danger-zone">
+	<h2>Apagar</h2>
 	{#if confirming}
 		<p>
-			Delete <strong>{filename}</strong>, its clips and every stored file (original, HLS, thumbnail, subtitles,
-			exports)? This cannot be undone.
+			Apagar <strong>{filename}</strong>, os cortes dele e todos os arquivos guardados (o original, o vídeo codificado, a
+			miniatura, as legendas e os cortes exportados)? Não dá para desfazer.
 		</p>
-		<div class="buttons">
-			<button class="danger" disabled={deleting || busy} onclick={remove} data-testid="delete-asset-yes"
-				>{deleting ? 'Deleting…' : 'Yes, delete the video'}</button
+		<div class="acoes">
+			<button class="botao perigo" disabled={deleting || busy} onclick={remove} data-testid="delete-asset-yes"
+				>{deleting ? 'Apagando…' : 'Apagar o vídeo'}</button
 			>
-			<button class="secondary" onclick={() => (confirming = false)}>Cancel</button>
+			<button class="botao secundario" onclick={() => (confirming = false)}>Cancelar</button>
 		</div>
 	{:else}
-		<button
-			class="secondary"
-			disabled={busy}
-			title={busy ? 'Wait for the running jobs to finish' : ''}
-			onclick={() => (confirming = true)}
-			data-testid="delete-asset">🗑 Delete video…</button
+		<button class="botao perigo" disabled={busy} onclick={() => (confirming = true)} data-testid="delete-asset"
+			>Apagar vídeo</button
 		>
-		{#if busy}<span class="muted">Available when no job is running.</span>{/if}
+		{#if busy}<p class="legenda">Dá para apagar quando o processamento terminar.</p>{/if}
 	{/if}
-	{#if error}<p class="error">{error}</p>{/if}
+	{#if error}<p class="erro" role="alert">{error}</p>{/if}
 </section>
 
 <style>
-	.danger-zone {
-		margin-top: 2rem;
-		padding-top: 1rem;
-		border-top: 1px solid var(--borda);
+	.apagar {
+		display: grid;
+		justify-items: start;
+		gap: var(--espaco-3);
 	}
-	.danger-zone p {
-		margin: 0 0 0.75rem;
+	h2,
+	p {
+		margin: 0;
 	}
-	.buttons {
-		display: flex;
-		gap: 0.5rem;
-		flex-wrap: wrap;
+	.erro {
+		color: var(--erro);
 	}
 </style>

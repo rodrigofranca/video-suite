@@ -24,7 +24,7 @@ An upload creates an asset and eight jobs: `extract-metadata` → `generate-thum
 | `apps/api` | HTTP API (Go) and database migrations: use cases in `internal/app`, HTTP adapters in `internal/httpapi` ([ADR 0033](docs/adr/0033-use-cases-ports-and-adapters.md)) |
 | `apps/worker` | Media worker (Go): reads the `jobs` stream, runs FFmpeg (clip exports as a list of stages over a filter graph builder, [ADR 0035](docs/adr/0035-export-stages-and-filter-graph.md)), runs an outbox relay |
 | `apps/ai-worker` | AI worker (Python, faster-whisper, OpenCV, ONNX Runtime): reads the `jobs:ai` stream, transcribes speech, asks the gateway for summaries, tags, chapters and clips, and finds who to keep in frame in each clip (the face, or whoever speaks) |
-| `apps/dashboard` | Web dashboard (SvelteKit): upload, video list, search, job logs, player, clips, presets; small components, with state and rules in tested modules ([ADR 0037](docs/adr/0037-dashboard-components-and-state.md)); it wears the uol design system, in a light and a dark theme, with a bottom bar on a phone ([ADR 0041](docs/adr/0041-dashboard-with-the-uol-design-system.md)) |
+| `apps/dashboard` | Web dashboard (SvelteKit): upload, video list, search, job logs, player, clips, presets; small components, with state and rules in tested modules ([ADR 0037](docs/adr/0037-dashboard-components-and-state.md)); it wears the uol design system, in a light and a dark theme, with a bottom bar on a phone ([ADR 0041](docs/adr/0041-dashboard-with-the-uol-design-system.md)); the video page fits the screen, with the video at the top and tabs for the transcript, the clips, the summary and the details ([ADR 0042](docs/adr/0042-video-page-on-a-phone.md)) |
 | `packages/job-contracts` | The job type table (name, label, worker, can run again; [ADR 0036](docs/adr/0036-job-type-table-and-llm-task-template.md)), typed inputs, pipeline order, stream routing and queue message format (shared with Python through `testdata/contracts.json`) |
 | `packages/media-core` | Domain entities, SQL (`store`), the outbox relay that queues and chains jobs (`outbox`), S3 client (`storage`), DB pool |
 | `infra/` | Local infrastructure config (bucket CORS and public-read policy, LiteLLM models) |
@@ -70,7 +70,7 @@ make dev-ai-worker   # downloads the Whisper model (about 140 MB) on first start
 make dev-dashboard  # http://localhost:5173
 ```
 
-Open http://localhost:5173, click **Upload**, pick an MP4 and watch the jobs run: metadata and thumbnail take a moment, then HLS encoding shows its progress. When it finishes, the video plays on the same page. The storage console is at http://localhost:9001 (user `ultramedia`, password `ultramedia`).
+Open http://localhost:5173, click **Enviar vídeo**, pick an MP4 and watch the steps run under **Detalhes**: metadata and thumbnail take a moment, then the encoding shows its progress. When it finishes, the video plays on the same page. The storage console is at http://localhost:9001 (user `ultramedia`, password `ultramedia`).
 
 ## API
 

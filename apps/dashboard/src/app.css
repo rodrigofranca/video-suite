@@ -7,6 +7,8 @@
 	/* The room the bottom bar takes at the foot of a phone's screen
 	   (routes/+layout.svelte); none where the places are in the top. */
 	--altura-barra: 0px;
+	/* The top band: its line of three colors and its one line of controls. */
+	--altura-topo: calc(var(--traco-faixa) + var(--alvo) + 2 * var(--espaco-2));
 }
 
 /* The design system sizes headings for a site. In the application a page's
@@ -37,6 +39,28 @@ main {
 	}
 	main {
 		padding-bottom: calc(var(--altura-barra) + var(--espaco-8));
+	}
+}
+
+/* A screen that works as an application's (the video page, docs/adr/0042) has
+   tela-cheia on its root: it takes the room between the top and the bottom bar,
+   and its parts scroll inside it. On a screen too short for that, the page
+   scrolls as any other. On a phone it goes from side to side. */
+main:has(> .tela-cheia) {
+	display: flex;
+	flex-direction: column;
+	height: calc(100dvh - var(--altura-topo) - var(--altura-barra));
+	min-height: 540px;
+	margin-bottom: var(--altura-barra);
+	padding-block: var(--espaco-4);
+}
+.tela-cheia {
+	flex: 1;
+	min-height: 0;
+}
+@media (max-width: 900px) {
+	main:has(> .tela-cheia) {
+		padding: 0;
 	}
 }
 

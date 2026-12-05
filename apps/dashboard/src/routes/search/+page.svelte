@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { searchSpeech, type SearchResult } from '$lib/api';
-	import { formatClock, formatDate, languageName } from '$lib/format';
+	import { formatClock, formatDate, languageNameEn as languageName } from '$lib/format';
 	import { matchesText, maxSearchLength, momentLink, searchLink } from '$lib/search';
 
 	// Where something was said, in every video with a transcript

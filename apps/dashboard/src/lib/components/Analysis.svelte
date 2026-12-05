@@ -1,7 +1,10 @@
 <script lang="ts">
 	import type { Analysis } from '$lib/api';
-	import { formatClock, languageName } from '$lib/format';
+	import { formatClock, isoDuration, languageName } from '$lib/format';
 
+	// What a language model wrote from the transcript (docs/adr/0017): the
+	// summary, set for reading, the tags, and the chapters, each playing from
+	// where it starts.
 	let {
 		analysis,
 		currentTime = 0,
@@ -16,93 +19,53 @@
 	let active = $derived(analysis.chapters.findLastIndex((c) => currentTime >= c.start));
 </script>
 
-<div class="card analysis" data-testid="analysis">
-	<p class="summary">{analysis.summary}</p>
-
+<div class="resumo" data-testid="analysis">
+	<div class="leitura"><p>{analysis.summary}</p></div>
 	{#if analysis.tags.length > 0}
-		<ul class="tags" aria-label="Tags">
+		<ul class="assuntos" aria-label="Assuntos">
 			{#each analysis.tags as tag (tag)}
-				<li>{tag}</li>
+				<li class="chip">{tag}</li>
 			{/each}
 		</ul>
 	{/if}
-
 	{#if analysis.chapters.length > 0}
-		<h3>Chapters</h3>
-		<ol class="chapters">
+		<h2>Capítulos</h2>
+		<ol class="falas menor linhas ao-lado">
 			{#each analysis.chapters as chapter, i (i)}
-				<li class:active={i === active}>
-					<button onclick={() => onseek?.(chapter.start)} title="Play from {formatClock(chapter.start)}">
-						<span class="time">{formatClock(chapter.start)}</span>
-						<span>{chapter.title}</span>
+				<li>
+					<button aria-current={i === active ? 'true' : undefined} onclick={() => onseek?.(chapter.start)}>
+						<time class="tempo" datetime={isoDuration(chapter.start)}>{formatClock(chapter.start)}</time>{chapter.title}
 					</button>
 				</li>
 			{/each}
 		</ol>
 	{/if}
-
-	<p class="muted meta">Written by {analysis.model} from the {languageName(analysis.language)} transcript</p>
+	<p class="legenda">Escrito por {analysis.model}, da transcrição em {languageName(analysis.language)}.</p>
 </div>
 
 <style>
-	.analysis {
+	.resumo {
 		display: grid;
-		gap: 0.75rem;
+		gap: var(--espaco-4);
+		padding: var(--espaco-4) 0 var(--espaco-5);
 	}
-	.summary {
+	.leitura,
+	.assuntos,
+	h2,
+	.legenda {
 		margin: 0;
-		line-height: 1.5;
+		padding-inline: var(--espaco-4);
 	}
-	.tags {
-		list-style: none;
-		margin: 0;
-		padding: 0;
+	.assuntos {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
-	}
-	.tags li {
-		background: var(--chip);
-		border-radius: 999px;
-		padding: 0.15rem 0.6rem;
-		font-size: 0.85rem;
-	}
-	h3 {
-		margin: 0.25rem 0 0;
-		font-size: 0.95rem;
-	}
-	.chapters {
+		gap: var(--espaco-2);
 		list-style: none;
-		margin: 0 -1rem;
-		padding: 0;
 	}
-	button {
-		all: unset;
-		box-sizing: border-box;
-		width: 100%;
-		display: grid;
-		grid-template-columns: 3.2rem 1fr;
-		gap: 0.5rem;
-		padding: 0.35rem 1rem;
-		cursor: pointer;
-		line-height: 1.4;
+	h2 {
+		margin-bottom: calc(-1 * var(--espaco-2));
 	}
-	button:hover,
-	button:focus-visible {
-		background: var(--chip);
-	}
-	.active button {
-		background: var(--chip);
-	}
-	.time {
-		color: var(--esmaecido);
-		font-family: var(--font-mono);
-		font-variant-numeric: tabular-nums;
-		font-size: 12px;
-		padding-top: 0.05rem;
-	}
-	.meta {
-		margin: 0;
-		font-size: 0.8rem;
+	.falas {
+		border-block: var(--traco) solid var(--borda);
 	}
 </style>

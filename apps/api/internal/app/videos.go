@@ -259,7 +259,7 @@ func (uc RerunJob) Run(ctx context.Context, assetID, jobType string) (domain.Job
 		return domain.Job{}, &Error{Kind: Invalid, Msg: err.Error(), Err: err}
 	case !kind.Rerun:
 		return domain.Job{}, &Error{Kind: Invalid, Err: ErrNotRerunnable,
-			Msg: fmt.Sprintf("%s jobs cannot be run again by hand: they run when a clip is exported", kind.Label)}
+			Msg: fmt.Sprintf("%s jobs cannot be run again by hand: they run when a clip is exported", kind.Name)}
 	}
 	if err := assetExists(ctx, uc.Assets, assetID); err != nil {
 		return domain.Job{}, err

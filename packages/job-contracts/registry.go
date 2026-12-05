@@ -15,7 +15,7 @@ const (
 // JobType describes one type of job.
 type JobType struct {
 	Name   string
-	Label  string // what people call it, as the dashboard shows it
+	Label  string // what people call it, as the dashboard shows it: in Portuguese, as the dashboard is (docs/adr/0042)
 	Worker string // WorkerMedia or WorkerAI
 	// Rerun: someone may run it again by hand (POST /assets/{id}/jobs), with
 	// an input the API builds from the video alone. Exports and translations
@@ -26,16 +26,16 @@ type JobType struct {
 // JobTypes lists every job type: the Pipeline in order, then the jobs that
 // run on request.
 var JobTypes = []JobType{
-	{JobTypeExtractMetadata, "Metadata", WorkerMedia, true},
-	{JobTypeGenerateThumbnail, "Thumbnail", WorkerMedia, true},
-	{JobTypeTranscodeHLS, "HLS encoding", WorkerMedia, true},
-	{JobTypeExtractAudio, "Audio", WorkerMedia, true},
-	{JobTypeTranscribeAudio, "Transcription", WorkerAI, true},
-	{JobTypeAnalyzeTranscript, "Summary", WorkerAI, true},
-	{JobTypeSuggestClips, "Clips", WorkerAI, true},
-	{JobTypeTrackFaces, "Face tracking", WorkerAI, true},
-	{JobTypeExportClip, "Clip export", WorkerMedia, false},
-	{JobTypeTranslateTranscript, "Translation", WorkerAI, false},
+	{JobTypeExtractMetadata, "Metadados", WorkerMedia, true},
+	{JobTypeGenerateThumbnail, "Miniatura", WorkerMedia, true},
+	{JobTypeTranscodeHLS, "Codificação do vídeo", WorkerMedia, true},
+	{JobTypeExtractAudio, "Áudio", WorkerMedia, true},
+	{JobTypeTranscribeAudio, "Transcrição", WorkerAI, true},
+	{JobTypeAnalyzeTranscript, "Resumo", WorkerAI, true},
+	{JobTypeSuggestClips, "Sugestão de cortes", WorkerAI, true},
+	{JobTypeTrackFaces, "Rostos", WorkerAI, true},
+	{JobTypeExportClip, "Exportação de corte", WorkerMedia, false},
+	{JobTypeTranslateTranscript, "Tradução", WorkerAI, false},
 }
 
 // Lookup returns a job type by name.

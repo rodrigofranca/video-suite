@@ -53,61 +53,61 @@
   },
   "jobs": [
     {
-      "label": "Metadata",
+      "label": "Metadados",
       "name": "extract-metadata",
       "rerun": true,
       "worker": "media"
     },
     {
-      "label": "Thumbnail",
+      "label": "Miniatura",
       "name": "generate-thumbnail",
       "rerun": true,
       "worker": "media"
     },
     {
-      "label": "HLS encoding",
+      "label": "Codificação do vídeo",
       "name": "transcode-hls",
       "rerun": true,
       "worker": "media"
     },
     {
-      "label": "Audio",
+      "label": "Áudio",
       "name": "extract-audio",
       "rerun": true,
       "worker": "media"
     },
     {
-      "label": "Transcription",
+      "label": "Transcrição",
       "name": "transcribe-audio",
       "rerun": true,
       "worker": "ai"
     },
     {
-      "label": "Summary",
+      "label": "Resumo",
       "name": "analyze-transcript",
       "rerun": true,
       "worker": "ai"
     },
     {
-      "label": "Clips",
+      "label": "Sugestão de cortes",
       "name": "suggest-clips",
       "rerun": true,
       "worker": "ai"
     },
     {
-      "label": "Face tracking",
+      "label": "Rostos",
       "name": "track-faces",
       "rerun": true,
       "worker": "ai"
     },
     {
-      "label": "Clip export",
+      "label": "Exportação de corte",
       "name": "export-clip",
       "rerun": false,
       "worker": "media"
     },
     {
-      "label": "Translation",
+      "label": "Tradução",
       "name": "translate-transcript",
       "rerun": false,
       "worker": "ai"

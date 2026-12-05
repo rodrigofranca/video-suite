@@ -2,10 +2,9 @@
 	import type { Snippet } from 'svelte';
 	import type { Job } from '$lib/api';
 
-	// A part of the video page that shows what a job made: the content once
-	// there is some, else what the job is doing.
+	// A view of the video page that shows what a step made: the content once
+	// there is some, else what the step is doing, with the way to the steps.
 	let {
-		title,
 		job,
 		ready,
 		empty = false,
@@ -14,44 +13,55 @@
 		runningText,
 		runningId,
 		waiting,
-		class: className = '',
+		ondetails,
 		children
 	}: {
-		title: string;
-		job: Job;
+		/** The step; before it exists the view waits. */
+		job?: Job;
 		/** There is something to show. */
 		ready: boolean;
-		/** The job finished with nothing to show. */
+		/** The step finished with nothing to show. */
 		empty?: boolean;
 		failed: string;
 		emptyText: string;
 		runningText: string;
 		/** data-testid of the running message. */
 		runningId: string;
-		/** Before the job runs. */
+		/** Before the step runs. */
 		waiting: string;
-		class?: string;
+		/** Opens the steps, offered when this one failed. */
+		ondetails?: () => void;
 		children: Snippet;
 	} = $props();
 </script>
 
-<section class="job-section {className}">
-	<h2>{title}</h2>
-	{#if ready}
-		{@render children()}
-	{:else if job.status === 'failed'}
-		<p class="muted">{failed}</p>
-	{:else if job.status === 'done' && empty}
-		<p class="muted">{emptyText}</p>
-	{:else if job.status === 'running'}
-		<p class="muted" data-testid={runningId}>{runningText}</p>
-	{:else}
-		<p class="muted">{waiting}</p>
-	{/if}
-</section>
+{#if ready}
+	{@render children()}
+{:else}
+	<div class="nota">
+		{#if job?.status === 'failed'}
+			<p><strong class="estado erro">✗ Falhou.</strong> {failed}</p>
+			{#if ondetails}<button class="botao secundario" onclick={ondetails}>Ver em Detalhes</button>{/if}
+		{:else if job?.status === 'done' && empty}
+			<p>{emptyText}</p>
+		{:else if job?.status === 'running'}
+			<p data-testid={runningId} role="status">{runningText}</p>
+		{:else}
+			<p>{waiting}</p>
+		{/if}
+	</div>
+{/if}
 
 <style>
-	.job-section {
-		margin-bottom: 1.5rem;
+	.nota {
+		display: grid;
+		justify-items: start;
+		gap: var(--espaco-3);
+		padding: var(--espaco-5) var(--espaco-4);
+		color: var(--esmaecido);
+	}
+	p {
+		margin: 0;
+		max-width: var(--largura-texto-longo);
 	}
 </style>

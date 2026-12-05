@@ -18,20 +18,21 @@ export const doneKey = (job: Job | undefined): string | null => (job?.status ===
 
 /** What the player area says while the video is being processed. */
 export function encodingText(hls: Job | undefined): string {
-	if (hls?.status !== 'running') return 'Processing… the video appears here when HLS encoding finishes.';
-	return hls.progress > 0 ? `Encoding HLS… ${hls.progress}%` : 'Encoding HLS…';
+	if (hls?.status !== 'running') return 'Processando… o vídeo aparece aqui quando a codificação terminar.';
+	return hls.progress > 0 ? `Codificando o vídeo… ${hls.progress}%` : 'Codificando o vídeo…';
 }
 
 /** What suggesting clips again does, asked before it runs (docs/adr/0026); empty without clips. */
 export function resuggestNote(clips: Pick<Clip, 'editedAt' | 'origin'>[] | null | undefined): string {
 	if (!clips || clips.length === 0) return '';
 	// Clips made from a quote stay too (docs/adr/0039).
-	const edited = clips.filter((c) => c.editedAt || c.origin === 'quote').length;
-	const others = clips.length - edited;
-	const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-	if (edited === 0) return `This replaces the ${plural(others, 'clip')} below with new suggestions.`;
-	const keep = `The ${plural(edited, 'clip')} you made or edited stay${edited === 1 ? 's' : ''}`;
+	const kept = clips.filter((c) => c.editedAt || c.origin === 'quote').length;
+	const others = clips.length - kept;
+	if (kept === 0) {
+		return `Isso troca ${others === 1 ? 'o corte sugerido' : `os ${others} cortes sugeridos`} por sugestões novas.`;
+	}
+	const keep = kept === 1 ? 'O corte que você criou ou editou fica' : `Os ${kept} cortes que você criou ou editou ficam`;
 	return others === 0
-		? `${keep}; new suggestions are added around ${edited === 1 ? 'it' : 'them'}.`
-		: `This replaces the other ${plural(others, 'clip')} with new suggestions. ${keep}.`;
+		? `${keep}; as sugestões novas entram ao lado ${kept === 1 ? 'dele' : 'deles'}.`
+		: `Isso troca ${others === 1 ? 'o outro corte' : `os outros ${others} cortes`} por sugestões novas. ${keep}.`;
 }

@@ -13,6 +13,14 @@ const context = (extra: Partial<ExportContext> = {}): ExportContext => ({
 });
 
 describe('export choices', () => {
+	it('keeps the format with the other choices, for every clip of the page', () => {
+		const c = new ExportChoices(() => context());
+		expect(c.format).toBe('vertical-face');
+		c.format = 'vertical-blur';
+		c.captions = 'karaoke';
+		expect(c.format).toBe('vertical-blur');
+	});
+
 	it('starts from what the transcript allows', () => {
 		expect(new ExportChoices(() => context()).captions).toBe('highlight');
 		expect(new ExportChoices(() => context({ wordTimings: false })).captions).toBe('lines');
@@ -40,6 +48,29 @@ describe('export choices', () => {
 			style: 'box',
 			options: { position: 'bottom', color: 'green', caps: false, language: '', presetId: undefined, jumpCuts: false }
 		});
+	});
+
+	it('turns captions off and on again with the style they had', () => {
+		const c = new ExportChoices(() => context());
+		expect([c.canCaption, c.captionsOn]).toEqual([true, true]);
+		c.captions = 'karaoke';
+		c.captionsOn = false;
+		expect(c.captions).toBe('off');
+		c.captionsOn = true;
+		expect(c.captions).toBe('karaoke');
+		c.captionsOn = true; // already on: nothing changes
+		expect(c.captions).toBe('karaoke');
+
+		// Without a style picked before, they come back as the transcript allows.
+		const lines = new ExportChoices(() => context({ wordTimings: false }));
+		lines.captionsOn = false;
+		lines.captionsOn = true;
+		expect(lines.captions).toBe('lines');
+
+		const none = new ExportChoices(() => context({ wordTimings: false, hasSubtitles: false }));
+		expect([none.canCaption, none.captionsOn]).toEqual([false, false]);
+		none.captionsOn = true;
+		expect(none.captions).toBe('off');
 	});
 
 	it("takes a preset's choices, which can still be changed", () => {

@@ -1,4 +1,12 @@
-import { styleColor, type CaptionColor, type CaptionOptions, type CaptionPosition, type CaptionStyle, type Preset } from './api';
+import {
+	styleColor,
+	type CaptionColor,
+	type CaptionOptions,
+	type CaptionPosition,
+	type CaptionStyle,
+	type ClipFormat,
+	type Preset
+} from './api';
 
 /** A clip's captions: a style, or none. */
 export type CaptionChoice = CaptionStyle | 'off';
@@ -15,15 +23,18 @@ export interface ExportContext {
 }
 
 /**
- * How one clip will be exported (docs/adr/0021, 0025, 0029, 0030, 0040):
- * its captions, their look and language, jump cuts, and a preset. Until something is
+ * How a clip will be exported (docs/adr/0021, 0025, 0029, 0030, 0040):
+ * its format, its captions, their look and language, jump cuts, and a preset. Until something is
  * picked, captions follow the word when the transcript allows, else lines,
  * else none, and each style brings its own color and case. A preset fills
- * in every choice, which can still be changed.
+ * in every choice, which can still be changed. The video page keeps one set of
+ * choices for all its clips (docs/adr/0042).
  */
 export class ExportChoices {
 	#context: () => ExportContext;
 	#captions = $state<CaptionChoice | null>(null);
+	/** The style captions go back to when they are turned on again. */
+	#style = $state<CaptionStyle | null>(null);
 	#color = $state<CaptionColor | null>(null);
 	#caps = $state<boolean | null>(null);
 	position = $state<CaptionPosition>('bottom');
@@ -31,6 +42,8 @@ export class ExportChoices {
 	language = $state('');
 	presetId = $state('');
 	#jumpCuts = $state(false);
+	/** The shape of the file: the vertical one that follows the face, until another is picked. */
+	format = $state<ClipFormat>('vertical-face');
 
 	constructor(context: () => ExportContext) {
 		this.#context = context;
@@ -52,6 +65,21 @@ export class ExportChoices {
 	}
 	set captions(choice: CaptionChoice) {
 		this.#captions = choice;
+		if (choice !== 'off') this.#style = choice;
+	}
+
+	/** Whether this video's clips can have captions at all. */
+	get canCaption(): boolean {
+		return this.fallback !== 'off';
+	}
+
+	/** Captions on or off: turning them on brings back the style they had, or the one the transcript allows. */
+	get captionsOn(): boolean {
+		return this.captions !== 'off';
+	}
+	set captionsOn(on: boolean) {
+		if (!on) this.#captions = 'off';
+		else if (!this.captionsOn) this.#captions = this.#style && this.available(this.#style) ? this.#style : this.fallback;
 	}
 
 	/** The accent color, for styles that have one. */
@@ -93,7 +121,7 @@ export class ExportChoices {
 		this.presetId = id;
 		const p = this.preset;
 		if (!p) return;
-		this.#captions = !p.captions ? 'off' : this.available(p.captionStyle) ? p.captionStyle : this.fallback;
+		this.captions = !p.captions ? 'off' : this.available(p.captionStyle) ? p.captionStyle : this.fallback;
 		this.position = p.captionPosition;
 		this.#color = p.captionColor || null;
 		this.#caps = p.captionCaps;

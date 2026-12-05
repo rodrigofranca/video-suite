@@ -21,13 +21,15 @@ export interface ClipContext extends ExportContext {
 
 /** What can be done to a clip; each is left out where it is not offered. */
 export interface ClipActions {
+	/** Shows a moment in the player, without playing: where a chosen clip starts. */
+	onshow?: (seconds: number) => void;
 	onpreview?: (start: number, end: number) => void;
 	onexport?: (clipId: string, format: ClipFormat, captions: boolean, style: CaptionStyle, options: CaptionOptions) => Promise<void>;
 	onedit?: (clipId: string, changes: { start?: number; end?: number; title?: string }) => Promise<void>;
 	ondelete?: (clipId: string) => Promise<void>;
 }
 
-/** What making a clip from a quote in the transcript needs (docs/adr/0039). */
+/** What making a clip from a quote in the transcript needs (docs/adr/0039). The clip is named after the quote. */
 export interface QuoteActions {
 	/** Another job of the video is pending or running: the clip must wait. */
 	busy: boolean;

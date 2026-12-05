@@ -1,7 +1,13 @@
+<script lang="ts" module>
+	/** A quality of the stream: the index hls.js knows it by, and its name ("720p"). */
+	export type Quality = { index: number; label: string };
+</script>
+
 <script lang="ts">
 	// Plays an HLS playlist: hls.js where Media Source Extensions exist,
 	// native HLS otherwise (Safari on iOS). UltraMedia replaces this later
-	// (docs/adr/0012).
+	// (docs/adr/0012). It goes inside the design system's Quadro
+	// (figure.quadro), which gives it its shape.
 	import { untrack } from 'svelte';
 	import type { Subtitles } from '$lib/api';
 	import { languageName } from '$lib/format';
@@ -11,7 +17,10 @@
 		poster,
 		subtitles = [],
 		start = null,
-		ontime
+		ontime,
+		qualities = $bindable([]),
+		quality = $bindable(-1),
+		playing = $bindable('')
 	}: {
 		src: string;
 		poster?: string | null;
@@ -20,30 +29,35 @@
 		start?: number | null;
 		/** Called with the current time, in seconds, while the video plays. */
 		ontime?: (seconds: number) => void;
+		/** The stream's qualities, best first, when hls.js plays one with several (docs/adr/0028). */
+		qualities?: Quality[];
+		/** The quality chosen, by its index; -1 leaves it to the connection. */
+		quality?: number;
+		/** The name of the quality being played. */
+		playing?: string;
 	} = $props();
 
 	let video: HTMLVideoElement;
 	let error = $state('');
-
-	// Qualities, when hls.js plays a stream with several (docs/adr/0028).
-	type Level = { index: number; height: number; label: string };
-	let levels = $state<Level[]>([]);
-	let chosen = $state(-1); // -1: automatic, by the connection
-	let playing = $state(''); // the quality being played
 	let player: { currentLevel: number } | undefined;
 
-	function choose(index: number) {
-		chosen = index;
+	$effect(() => {
+		const index = quality;
 		if (player) player.currentLevel = index; // -1 turns automatic switching back on
-	}
+	});
 
 	// End of the range playRange is playing, if any.
 	let stopAt: number | null = null;
 
-	/** Jump to a time (seconds) and play. */
-	export function seek(seconds: number) {
+	/** Go to a time (seconds), without starting to play. */
+	export function show(seconds: number) {
 		stopAt = null;
 		video.currentTime = seconds;
+	}
+
+	/** Jump to a time (seconds) and play. */
+	export function seek(seconds: number) {
+		show(seconds);
 		video.play().catch(() => {}); // autoplay may be blocked; the jump still happens
 	}
 
@@ -73,18 +87,19 @@
 			if (Hls.isSupported()) {
 				const instance = new Hls(at !== null ? { startPosition: at } : {});
 				instance.on(Hls.Events.ERROR, (_event, data) => {
-					if (data.fatal) error = `Playback error: ${data.details}`;
+					if (data.fatal) error = `Erro ao reproduzir: ${data.details}`;
 				});
 				instance.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
-					levels = data.levels
+					qualities = data.levels
 						.map((l, index) => {
 							const short = Math.min(l.width, l.height);
 							return { index, height: short, label: short ? `${short}p` : `${Math.round(l.bitrate / 1000)} kbps` };
 						})
-						.sort((a, b) => b.height - a.height);
+						.sort((a, b) => b.height - a.height)
+						.map(({ index, label }) => ({ index, label }));
 				});
 				instance.on(Hls.Events.LEVEL_SWITCHED, (_event, data) => {
-					playing = levels.find((l) => l.index === data.level)?.label ?? '';
+					playing = untrack(() => qualities).find((l) => l.index === data.level)?.label ?? '';
 				});
 				instance.loadSource(url);
 				instance.attachMedia(video);
@@ -94,7 +109,7 @@
 				if (at !== null) video.addEventListener('loadedmetadata', () => (video.currentTime = at), { once: true });
 				video.src = url;
 			} else {
-				error = 'This browser cannot play HLS video.';
+				error = 'Este navegador não reproduz vídeo em HLS.';
 			}
 		});
 
@@ -102,8 +117,8 @@
 			destroyed = true;
 			hls?.destroy();
 			player = undefined;
-			levels = [];
-			chosen = -1;
+			qualities = [];
+			quality = -1;
 			playing = '';
 		};
 	});
@@ -122,47 +137,23 @@
 	data-testid="player"
 >
 	{#each subtitles as sub, i (sub.url)}
-		<track kind="subtitles" src={sub.url} srclang={sub.language} label={languageName(sub.language) + (sub.translatedFrom ? ' (translated)' : '')} default={i === 0} />
+		<track kind="subtitles" src={sub.url} srclang={sub.language} label={languageName(sub.language) + (sub.translatedFrom ? ' (traduzida)' : '')} default={i === 0} />
 	{/each}
 </video>
-{#if levels.length > 1}
-	<label class="quality">
-		Quality
-		<select value={chosen} onchange={(e) => choose(Number(e.currentTarget.value))} data-testid="quality">
-			<option value={-1}>Auto{chosen === -1 && playing ? ` (${playing})` : ''}</option>
-			{#each levels as l (l.index)}<option value={l.index}>{l.label}</option>{/each}
-		</select>
-	</label>
-{/if}
 {#if error}
-	<p class="error">{error}</p>
+	<p class="erro" role="alert">{error}</p>
 {/if}
 
 <style>
-	video {
-		width: 100%;
-		aspect-ratio: 16 / 9;
-		background: #000;
-		border-radius: 8px;
-		display: block;
-	}
-	.error {
-		color: var(--erro);
-		margin-top: 0.5rem;
-	}
-	.quality {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		margin-top: 0.5rem;
-		font-size: 0.9rem;
-	}
-	.quality select {
-		font: inherit;
-		padding: 0.2rem 0.3rem;
-		border-radius: 6px;
-		border: 1px solid var(--borda-controle);
-		background: var(--superficie);
-		color: inherit;
+	/* Over the frame, at its top: the video's own controls are at its foot. */
+	.erro {
+		position: absolute;
+		inset: 0 0 auto;
+		margin: 0;
+		padding: var(--espaco-2) var(--espaco-3);
+		font-size: 14px;
+		line-height: 1.4;
+		color: var(--faixa-texto);
+		background: var(--veu);
 	}
 </style>

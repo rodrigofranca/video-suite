@@ -236,7 +236,7 @@ func TestRerunJob(t *testing.T) {
 		t.Fatalf("unknown type: %v", err)
 	}
 	if _, err := uc.Run(context.Background(), assetID, jobcontracts.JobTypeExportClip); kindOf(err) != Invalid ||
-		!errors.Is(err, ErrNotRerunnable) || err.(*Error).Msg != "Clip export jobs cannot be run again by hand: they run when a clip is exported" {
+		!errors.Is(err, ErrNotRerunnable) || err.(*Error).Msg != "export-clip jobs cannot be run again by hand: they run when a clip is exported" {
 		t.Fatalf("an export: %v", err)
 	}
 	job, err := uc.Run(context.Background(), assetID, jobcontracts.JobTypeSuggestClips)

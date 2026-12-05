@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { getJobLogs, type Job, type JobLog } from '$lib/api';
-	import { formatDuration, formatTime, languageName } from '$lib/format';
-	import StatusBadge from './StatusBadge.svelte';
+	import { formatDuration, formatTime, languageName, stateOf } from '$lib/format';
 
+	// The steps a video went through, as the design system's timeline
+	// (docs/adr/0042): each with its state in words, and, opened, its records
+	// and the way to run it again (docs/adr/0010, 0026).
 	let {
 		jobs,
 		onRerun,
@@ -10,24 +12,27 @@
 	}: {
 		jobs: Job[];
 		onRerun?: (type: string) => Promise<void>;
-		/** Per job type, what running it again changes: asked before it runs. */
+		/** Per step type, what running it again changes: asked before it runs. */
 		confirmRerun?: Record<string, string>;
 	} = $props();
-	let confirming = $state<string | null>(null); // job type waiting for a yes
 
+	let confirming = $state<string | null>(null); // step type waiting for a yes
 	let openJob = $state<string | null>(null);
 	let logs = $state<JobLog[]>([]);
 	let logsError = $state('');
 	let rerunning = $state<string | null>(null);
 	let rerunError = $state('');
 
-	// Translations into different languages are different jobs, not attempts.
+	// A state is said with its symbol and its word, never by the color alone.
+	const symbols = { ok: '✓', erro: '✗', aberto: '○', atencao: '→' };
+
+	// Translations into different languages are different steps, not attempts.
 	const translation = (j: Job) =>
 		j.type === 'translate-transcript' ? ((j.input as { language?: string } | null)?.language ?? '') : '';
 	const kind = (j: Job) => (translation(j) ? `${j.type}:${translation(j)}` : j.type);
 	const label = (j: Job) => (j.label || j.type) + (translation(j) ? ` · ${languageName(translation(j))}` : '');
 
-	// Jobs come in creation order; a re-run adds a new attempt of a type.
+	// Steps come in creation order; running one again adds a new attempt of its type.
 	let busy = $derived(jobs.some((j) => j.status === 'pending' || j.status === 'running'));
 	let latest = $derived(new Map(jobs.map((j) => [kind(j), j.id])));
 	let attempts = $derived.by(() => {
@@ -87,63 +92,75 @@
 	}
 </script>
 
-<ol class="jobs">
+<ol class="linha-do-tempo">
 	{#each jobs as job (job.id)}
 		{@const attempt = attempts.get(job.id)}
-		<li class="job" class:old={latest.get(kind(job)) !== job.id} data-testid="job-{job.type}">
-			<button class="row" onclick={() => toggle(job)} aria-expanded={openJob === job.id}>
-				<span class="name">
-					{label(job)}
-					{#if attempt && attempt.total > 1}<span class="attempt">attempt {attempt.n}</span>{/if}
+		{@const st = stateOf(job.status)}
+		{@const took = formatDuration(job.startedAt, job.completedAt)}
+		<li class={st.tone} class:antiga={latest.get(kind(job)) !== job.id} data-testid="job-{job.type}">
+			<button class="abrir" onclick={() => toggle(job)} aria-expanded={openJob === job.id}>
+				<strong
+					>{label(job)}{#if attempt && attempt.total > 1}<span class="tentativa">{` · tentativa ${attempt.n}`}</span>{/if}</strong
+				>
+				<span class="como">
+					<span class="estado {st.tone === 'aberto' ? '' : st.tone}" data-testid="job-state">{symbols[st.tone]} {st.word}</span
+					>{#if job.status === 'running' && job.progress > 0}{' '}· {job.progress}%{:else if took}{' '}· {took}{/if}
 				</span>
-				<StatusBadge status={job.status} />
-				<span class="muted">
-					{job.status === 'running' && job.progress > 0
-						? `${job.progress}%`
-						: formatDuration(job.startedAt, job.completedAt)}
-				</span>
-				<span class="chevron" aria-hidden="true">{openJob === job.id ? '▾' : '▸'}</span>
 			</button>
 			{#if job.status === 'running' && job.progress > 0}
-				<div class="progress" data-testid="job-progress">
-					<div class="bar" style="width: {job.progress}%"></div>
+				<div
+					class="progresso"
+					role="progressbar"
+					aria-label={label(job)}
+					aria-valuemin="0"
+					aria-valuemax="100"
+					aria-valuenow={job.progress}
+					data-testid="job-progress"
+				>
+					<div style="width: {job.progress}%"></div>
 				</div>
 			{/if}
 			{#if job.error}
-				<p class="job-error">{job.error}</p>
+				<p class="erro">{job.error}</p>
 			{/if}
 			{#if canRerun(job) && (job.status === 'failed' || openJob === job.id)}
-				<div class="actions">
-					{#if confirming === job.type}
-						<p class="confirm" data-testid="rerun-confirm">{confirmRerun[job.type]}</p>
-					{/if}
+				{#if confirming === job.type}
+					<p data-testid="rerun-confirm">{confirmRerun[job.type]}</p>
+				{/if}
+				<div class="acoes">
 					<button
-						class={confirming === job.type ? 'primary' : 'secondary'}
+						class="botao"
+						class:secundario={confirming !== job.type}
 						onclick={() => rerun(job)}
 						disabled={rerunning !== null}
 						data-testid="rerun"
 					>
-						{rerunning === job.type ? 'Starting…' : confirming === job.type ? 'Yes, run again' : 'Run again'}
+						{rerunning === job.type ? 'Começando…' : confirming === job.type ? 'Rodar de novo mesmo assim' : 'Rodar de novo'}
 					</button>
 					{#if confirming === job.type}
-						<button class="secondary" onclick={() => (confirming = null)}>Cancel</button>
+						<button class="botao secundario" onclick={() => (confirming = null)}>Cancelar</button>
 					{/if}
-					{#if rerunError && rerunning === null}<span class="job-error inline">{rerunError}</span>{/if}
 				</div>
+				{#if rerunError && rerunning === null}<p class="erro" role="alert">{rerunError}</p>{/if}
 			{/if}
 			{#if openJob === job.id}
-				<div class="logs" data-testid="logs">
+				<div class="registros" data-testid="logs">
+					<h3 class="olho">Registros</h3>
 					{#if logsError}
-						<p class="job-error">{logsError}</p>
+						<p class="erro">{logsError}</p>
 					{:else if logs.length === 0}
-						<p class="muted">No logs yet.</p>
+						<p class="legenda">Nenhum registro ainda.</p>
 					{:else}
-						{#each logs as log (log.id)}
-							<div class="log {log.level}">
-								<span class="time">{formatTime(log.timestamp)}</span>
-								<span class="msg">{log.message}</span>
-							</div>
-						{/each}
+						<ul>
+							{#each logs as log (log.id)}
+								<li class={log.level}>
+									<time class="tempo">{formatTime(log.timestamp)}</time>
+									<span
+										>{#if log.level === 'error'}✗{' '}{:else if log.level === 'warning'}!{' '}{/if}{log.message}</span
+									>
+								</li>
+							{/each}
+						</ul>
 					{/if}
 				</div>
 			{/if}
@@ -152,104 +169,98 @@
 </ol>
 
 <style>
-	.jobs {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-		display: grid;
-		gap: 0.5rem;
+	.linha-do-tempo {
+		margin-bottom: 0;
 	}
-	.job {
-		border: 1px solid var(--borda);
-		border-radius: 8px;
-		background: var(--superficie);
-	}
-	.row {
-		all: unset;
-		box-sizing: border-box;
+	/* The step's line is its button: the whole line opens it. */
+	.abrir {
+		display: block;
 		width: 100%;
-		display: grid;
-		grid-template-columns: 1fr auto auto 1rem;
-		gap: 0.75rem;
-		align-items: center;
-		padding: 0.65rem 0.85rem;
+		min-height: var(--alvo);
+		margin: 0;
+		padding: 0;
+		font: inherit;
+		text-align: left;
+		color: inherit;
+		background: none;
+		border: 0;
+		border-radius: var(--raio-controle);
 		cursor: pointer;
 	}
-	.row:focus-visible {
+	.abrir:focus-visible {
 		outline: var(--traco-foco) solid var(--foco);
-		border-radius: 8px;
+		outline-offset: 2px;
 	}
-	.name {
-		font-weight: 600;
+	.abrir:hover strong {
+		text-decoration: underline;
 	}
-	.attempt {
+	.tentativa {
 		font-weight: 400;
-		font-size: 0.8rem;
 		color: var(--esmaecido);
-		margin-left: 0.35rem;
 	}
-	.old {
-		opacity: 0.6;
+	.como {
+		display: block;
+		font-size: 0.85rem;
+		color: var(--esmaecido);
 	}
-	.actions {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-		margin: 0 0.85rem 0.65rem;
+	/* An earlier attempt stays in the list, behind the newest one. */
+	.antiga strong {
+		font-weight: 400;
+		color: var(--esmaecido);
 	}
-	.inline {
-		margin: 0;
-	}
-	.confirm {
-		flex-basis: 100%;
-		margin: 0;
-		font-size: 0.9rem;
-	}
-	.progress {
-		height: 4px;
-		margin: 0 0.85rem 0.65rem;
-		background: var(--chip);
-		border-radius: 999px;
+	.progresso {
+		height: 6px;
+		margin-top: var(--espaco-1);
 		overflow: hidden;
+		background: var(--chip);
+		border-radius: var(--raio-barra);
 	}
-	.bar {
+	.progresso div {
 		height: 100%;
 		background: var(--laranja);
-		transition: width 0.5s;
+		transition: width 0.3s;
 	}
-	.job-error {
-		margin: 0 0.85rem 0.65rem;
+	.erro {
 		color: var(--erro);
-		font-size: 0.85rem;
 		overflow-wrap: anywhere;
 	}
-	.logs {
-		border-top: 1px solid var(--borda);
-		padding: 0.5rem 0.85rem 0.75rem;
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 0.78rem;
-		max-height: 320px;
-		overflow: auto;
+	.acoes {
+		margin-top: var(--espaco-2);
 	}
-	.log {
+	.registros {
+		margin-top: var(--espaco-3);
+	}
+	.registros h3 {
+		margin: 0 0 var(--espaco-1);
+	}
+	.registros ul {
 		display: grid;
-		grid-template-columns: auto 1fr;
-		gap: 0.75rem;
-		padding: 0.1rem 0;
+		gap: var(--espaco-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
-	.log .msg {
+	/* A record is a line of its own, not a step of the timeline. */
+	.registros li {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--espaco-2);
+		align-items: baseline;
+		margin: 0;
+		padding: 0;
+		font-family: var(--font-mono);
+		font-size: 12px;
+		line-height: 1.5;
 		overflow-wrap: anywhere;
+		border: 0;
 	}
-	.log.warning .msg {
-		color: var(--aviso);
+	.registros li::before {
+		content: none;
 	}
-	.log.error .msg {
+	.registros li.error {
 		color: var(--erro);
 	}
-	.time,
-	.muted,
-	.chevron {
-		color: var(--esmaecido);
+	.registros li.warning {
+		color: var(--aviso);
 	}
 </style>

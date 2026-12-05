@@ -231,7 +231,7 @@ func TestUploadCreatesAssetJobsAndEnqueuesFirst(t *testing.T) {
 			t.Fatalf("job %d = %+v, want pending %s, named and rerunnable", i, detail.Jobs[i], typ)
 		}
 	}
-	if detail.Jobs[2].Label != "HLS encoding" {
+	if detail.Jobs[2].Label != "Codificação do vídeo" {
 		t.Fatalf("HLS job named %q", detail.Jobs[2].Label)
 	}
 

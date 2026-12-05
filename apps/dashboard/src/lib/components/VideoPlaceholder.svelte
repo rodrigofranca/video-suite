@@ -1,85 +1,68 @@
 <script lang="ts">
 	import type { AssetDetail, Job } from '$lib/api';
 
-	// Where the player goes until the video is playable: the thumbnail, with
-	// how processing goes, or why it failed. Every thumbnail on the dashboard is
-	// asked for with crossorigin, as the player asks for its poster: the browser
-	// keeps one copy of the file, and a copy answered without it is refused there.
+	// What the video's frame (figure.quadro) shows until the video is playable:
+	// the thumbnail, with how processing goes, or why it failed. Every thumbnail
+	// on the dashboard is asked for with crossorigin, as the player asks for its
+	// poster: the browser keeps one copy of the file, and a copy answered without
+	// it is refused there.
 	let { asset, hlsJob, text }: { asset: AssetDetail; hlsJob?: Job; text: string } = $props();
 </script>
 
-<div
-	class="placeholder card"
-	class:with-image={!!asset.thumbnailUrl}
-	data-testid={asset.status === 'failed' ? 'failed' : 'processing'}
->
-	{#if asset.thumbnailUrl}<img crossorigin="anonymous" src={asset.thumbnailUrl} alt="" />{/if}
-	<div class="overlay" data-theme={asset.thumbnailUrl ? 'escuro' : undefined}>
-		{#if asset.status === 'failed'}
-			<p class="error">This video could not be processed.</p>
-			{#if hlsJob?.error}<p class="small">{hlsJob.error}</p>{/if}
-		{:else}
-			<span class="spinner" aria-hidden="true"></span>
-			<p data-testid="encoding-status">{text}</p>
-		{/if}
-	</div>
+{#if asset.thumbnailUrl}<img crossorigin="anonymous" src={asset.thumbnailUrl} alt="" />{/if}
+<div class="sobre" class:com-imagem={!!asset.thumbnailUrl} data-testid={asset.status === 'failed' ? 'failed' : 'processing'}>
+	{#if asset.status === 'failed'}
+		<p><strong>✗ Este vídeo não pôde ser processado.</strong></p>
+		{#if hlsJob?.error}<p class="menor">{hlsJob.error}</p>{/if}
+	{:else}
+		<span class="girando" aria-hidden="true"></span>
+		<p data-testid="encoding-status" role="status">{text}</p>
+	{/if}
 </div>
 
 <style>
-	.placeholder {
-		position: relative;
-		aspect-ratio: 16 / 9;
-		padding: 0;
-		overflow: hidden;
-	}
-	img {
+	/* Over the thumbnail the words are on the veil; the frame is dark in both themes. */
+	.sobre {
 		position: absolute;
 		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-	.overlay {
-		position: relative;
-		height: 100%;
 		display: grid;
 		place-content: center;
 		justify-items: center;
-		gap: 0.75rem;
-		padding: 1rem;
+		gap: var(--espaco-3);
+		padding: var(--espaco-4);
 		text-align: center;
+		font-size: 15px;
+		line-height: 1.4;
+		color: var(--faixa-texto);
 	}
-	/* Over the thumbnail the words are on a dark veil in both themes, so this
-	   part wears the dark one; the failure is said in bold, as its red does not
-	   read over a picture. */
-	.with-image .overlay {
+	.com-imagem {
 		background: var(--veu);
-		color: var(--texto);
 	}
-	.with-image .error {
-		color: inherit;
-		font-weight: 700;
-	}
-	.overlay p {
+	p {
 		margin: 0;
 		max-width: 28rem;
 	}
-	.small {
-		font-size: 0.85rem;
+	.menor {
+		font-size: 13px;
 		overflow-wrap: anywhere;
-		opacity: 0.85;
+		color: var(--faixa-esmaecido);
 	}
-	.spinner {
+	.girando {
 		width: 28px;
 		height: 28px;
-		border: 3px solid var(--borda-controle);
+		border: 3px solid var(--faixa-borda);
 		border-top-color: var(--laranja);
 		border-radius: 50%;
-		animation: spin 0.9s linear infinite;
+		animation: girar 0.9s linear infinite;
 	}
-	@keyframes spin {
+	@keyframes girar {
 		to {
 			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.girando {
+			animation: none;
 		}
 	}
 </style>

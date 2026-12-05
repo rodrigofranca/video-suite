@@ -10,7 +10,7 @@
 		type Vignette,
 		type Watermark
 	} from '$lib/api';
-	import { captionStyleLabel, languageName } from '$lib/format';
+	import { captionStyleLabelEn as captionStyleLabel, languageNameEn as languageName } from '$lib/format';
 	import { cornerLabel, watermarkOpacities, watermarkPreviewStyle, watermarkSizes } from '$lib/presets';
 
 	// A preset being made or changed (docs/adr/0030, 0031): its captions,

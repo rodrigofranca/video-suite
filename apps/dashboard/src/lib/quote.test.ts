@@ -62,8 +62,8 @@ describe('the quote', () => {
 		expect(long.endsWith('palavra…')).toBe(true);
 	});
 	it('must last from 3 s to 3 minutes', () => {
-		expect(quoteProblem(4.15, 6.45)).toMatch(/at least 3 s/);
-		expect(quoteProblem(0, 181)).toMatch(/at most 3 minutes/);
+		expect(quoteProblem(4.15, 6.45)).toMatch(/pelo menos 3 s/);
+		expect(quoteProblem(0, 181)).toMatch(/no máximo 3 minutos/);
 		expect(quoteProblem(0, 3)).toBe('');
 	});
 });
