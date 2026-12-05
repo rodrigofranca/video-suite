@@ -4,6 +4,18 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<script>
+			// The design system reads the theme from data-theme on the root
+			// (src/lib/ds): it follows the system's, before the first paint.
+			(function () {
+				var dark = window.matchMedia('(prefers-color-scheme: dark)');
+				function apply() {
+					document.documentElement.setAttribute('data-theme', dark.matches ? 'escuro' : 'claro');
+				}
+				apply();
+				dark.addEventListener('change', apply);
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

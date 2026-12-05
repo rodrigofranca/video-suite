@@ -238,7 +238,7 @@
 		margin-bottom: 0.75rem;
 	}
 	fieldset {
-		border: 1px solid var(--border);
+		border: 1px solid var(--borda);
 		border-radius: 8px;
 		padding: 0.5rem 0.75rem 0.75rem;
 		margin: 0;
@@ -270,8 +270,8 @@
 		font: inherit;
 		padding: 0.35rem 0.5rem;
 		border-radius: 6px;
-		border: 1px solid var(--border);
-		background: var(--surface);
+		border: 1px solid var(--borda-controle);
+		background: var(--superficie);
 		color: inherit;
 		max-width: 100%;
 	}

@@ -73,15 +73,15 @@
 <style>
 	.bar {
 		position: sticky;
-		bottom: 0;
+		bottom: var(--altura-barra);
 		display: grid;
 		gap: 0.4rem;
 		margin: 0.5rem 0.5rem 0;
 		padding: 0.75rem;
-		border: 1px solid var(--accent);
-		border-radius: 8px;
-		background: var(--surface);
-		box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
+		border: var(--traco) solid var(--laranja);
+		border-left-width: var(--traco-marca);
+		border-radius: var(--raio-cartao);
+		background: var(--superficie);
 	}
 	p {
 		margin: 0;
@@ -107,10 +107,10 @@
 		font: inherit;
 		font-size: 1rem;
 		padding: 0.4rem 0.6rem;
-		border: 1px solid var(--border);
+		border: 1px solid var(--borda-controle);
 		border-radius: 6px;
-		background: var(--surface);
-		color: var(--text);
+		background: var(--superficie);
+		color: var(--texto);
 	}
 	.error {
 		font-size: 0.9rem;

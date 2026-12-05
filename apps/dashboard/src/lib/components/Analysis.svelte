@@ -62,7 +62,7 @@
 		gap: 0.4rem;
 	}
 	.tags li {
-		background: var(--badge-neutral-bg);
+		background: var(--chip);
 		border-radius: 999px;
 		padding: 0.15rem 0.6rem;
 		font-size: 0.85rem;
@@ -89,15 +89,16 @@
 	}
 	button:hover,
 	button:focus-visible {
-		background: var(--badge-neutral-bg);
+		background: var(--chip);
 	}
 	.active button {
-		background: var(--badge-busy-bg);
+		background: var(--chip);
 	}
 	.time {
-		color: var(--accent);
+		color: var(--esmaecido);
+		font-family: var(--font-mono);
 		font-variant-numeric: tabular-nums;
-		font-size: 0.85rem;
+		font-size: 12px;
 		padding-top: 0.05rem;
 	}
 	.meta {

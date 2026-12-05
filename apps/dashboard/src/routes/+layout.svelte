@@ -1,8 +1,34 @@
 <script lang="ts">
+	import '$lib/ds/tokens.css';
+	import '$lib/ds/bundle.css';
+	import '../app.css';
 	import favicon from '$lib/assets/favicon.svg';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { maxSearchLength, searchLink } from '$lib/search';
 
 	let { children } = $props();
+
+	// The frame of every screen, made of the design system's pieces
+	// (docs/adr/0041): on a wide screen the compact top carries the places, the
+	// search and the upload; on a phone the places are the bottom bar, and the
+	// search is the field of the Search page.
+	let typed = $state('');
+
+	// On the Search page the top's field shows what was searched (docs/adr/0038);
+	// leaving it empties the field.
+	$effect(() => {
+		typed = page.url.pathname.startsWith('/search') ? (page.url.searchParams.get('q')?.trim() ?? '') : '';
+	});
+
+	function current(href: string) {
+		return page.url.pathname.startsWith(href) ? 'page' : undefined;
+	}
+
+	function search(e: SubmitEvent) {
+		e.preventDefault();
+		goto(searchLink(typed), { keepFocus: true });
+	}
 </script>
 
 <svelte:head>
@@ -10,177 +36,97 @@
 	<title>UltraMedia</title>
 </svelte:head>
 
-<header>
-	<a class="brand" href="/assets">UltraMedia</a>
-	<nav>
-		<a href="/assets" aria-current={page.url.pathname.startsWith('/assets') ? 'page' : undefined}>Videos</a>
-		<a href="/search" aria-current={page.url.pathname.startsWith('/search') ? 'page' : undefined}>Search</a>
-		<a href="/presets" aria-current={page.url.pathname.startsWith('/presets') ? 'page' : undefined}>Presets</a>
-		<a href="/usage" aria-current={page.url.pathname.startsWith('/usage') ? 'page' : undefined}>AI usage</a>
-		<a class="button" href="/upload">Upload</a>
+<div class="faixa" aria-hidden="true"></div>
+
+<header class="topo compacto" lang="pt-BR">
+	<a class="home" href="/assets">
+		<span class="marca" aria-hidden="true"><i></i><i></i><i></i></span>
+		<span class="projeto">UltraMedia</span>
+	</a>
+	<nav aria-label="Principal">
+		<ul>
+			<li><a href="/assets" aria-current={current('/assets')}>Vídeos</a></li>
+			<li><a href="/presets" aria-current={current('/presets')}>Presets</a></li>
+			<li><a href="/usage" aria-current={current('/usage')}>Uso de IA</a></li>
+		</ul>
 	</nav>
+	<form class="busca" role="search" onsubmit={search}>
+		<label class="so-leitor" for="top-search">Buscar o que foi dito</label>
+		<input
+			class="entrada"
+			id="top-search"
+			type="search"
+			bind:value={typed}
+			maxlength={maxSearchLength}
+			placeholder="Buscar o que foi dito nos vídeos"
+			enterkeyhint="search"
+			data-testid="top-search"
+		/>
+		<button class="botao secundario icone" type="submit" aria-label="Buscar">
+			<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+				<circle cx="11" cy="11" r="6" />
+				<path d="M20 20l-4-4" />
+			</svg>
+		</button>
+	</form>
+	<a class="botao" href="/upload">Enviar vídeo</a>
 </header>
 
 <main>
 	{@render children()}
 </main>
 
+<nav class="barra-inferior" aria-label="Principal" lang="pt-BR">
+	<a href="/assets" aria-current={current('/assets')}>Vídeos</a>
+	<a href="/search" aria-current={current('/search')}>Buscar</a>
+	<a href="/upload" aria-current={current('/upload')}>Enviar</a>
+	<a href="/presets" aria-current={current('/presets')}>Presets</a>
+	<a href="/usage" aria-current={current('/usage')}>Uso de IA</a>
+</nav>
+
 <style>
-	:global(:root) {
-		--bg: #f6f7f9;
-		--surface: #ffffff;
-		--text: #16181d;
-		--muted: #6b7280;
-		--border: #e3e5ea;
-		--accent: #4f46e5;
-		--chart-bar: #4f46e5;
-		--accent-fg: #ffffff;
-		--badge-neutral-bg: #eef0f3;
-		--badge-neutral-fg: #4b5563;
-		--badge-ok-bg: #dcfce7;
-		--badge-ok-fg: #166534;
-		--badge-busy-bg: #fef3c7;
-		--badge-busy-fg: #92400e;
-		--badge-err-bg: #fee2e2;
-		--badge-err-fg: #b91c1c;
-		color-scheme: light dark;
+	/* The top is as tall on a phone, where it is only the brand, as with its
+	   controls, and its content follows the page's column. */
+	header.topo.compacto {
+		min-height: calc(var(--alvo) + 2 * var(--espaco-2));
+		padding-inline: max(var(--espaco-4), calc((100% - var(--largura-app)) / 2 + var(--espaco-4)));
 	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root) {
-			--bg: #0f1115;
-			--surface: #171a21;
-			--text: #e7e9ee;
-			--muted: #9aa1ad;
-			--border: #2a2f3a;
-			--accent: #818cf8;
-			--chart-bar: #767cf2; /* a step darker than the accent, inside the chart lightness band */
-			--accent-fg: #0f1115;
-			--badge-neutral-bg: #2a2f3a;
-			--badge-neutral-fg: #c8ccd4;
-			--badge-ok-bg: #12351f;
-			--badge-ok-fg: #86efac;
-			--badge-busy-bg: #3b2c0a;
-			--badge-busy-fg: #fcd34d;
-			--badge-err-bg: #3d1414;
-			--badge-err-fg: #fca5a5;
-		}
-	}
-	:global(body) {
-		margin: 0;
-		background: var(--bg);
-		color: var(--text);
-		font-family:
-			system-ui,
-			-apple-system,
-			'Segoe UI',
-			Roboto,
-			sans-serif;
-		line-height: 1.5;
-	}
-	:global(a) {
-		color: var(--accent);
-	}
-	:global(h1) {
-		font-size: 1.35rem;
-		margin: 0;
-	}
-	:global(h2) {
-		font-size: 1rem;
-		margin: 0 0 0.75rem;
-	}
-	:global(.button),
-	:global(button.primary) {
-		display: inline-block;
-		background: var(--accent);
-		color: var(--accent-fg);
-		border: 0;
-		border-radius: 8px;
-		padding: 0.5rem 1rem;
-		font: inherit;
-		font-weight: 600;
-		text-decoration: none;
-		cursor: pointer;
-	}
-	:global(button.danger) {
-		font: inherit;
-		font-size: 0.9rem;
-		background: #dc2626; /* white text reads on it in light and dark themes */
-		color: #fff;
-		border: 0;
-		border-radius: 8px;
-		padding: 0.5rem 1rem;
-		cursor: pointer;
-	}
-	:global(button.danger:disabled) {
-		opacity: 0.5;
-		cursor: default;
-	}
-	:global(button.primary:disabled) {
-		opacity: 0.5;
-		cursor: default;
-	}
-	:global(button.secondary) {
-		font: inherit;
-		font-size: 0.85rem;
-		font-weight: 600;
-		padding: 0.3rem 0.8rem;
-		border-radius: 6px;
-		border: 1px solid var(--accent);
-		background: transparent;
-		color: var(--accent);
-		cursor: pointer;
-	}
-	:global(button.secondary:disabled) {
-		opacity: 0.5;
-		cursor: default;
-	}
-	:global(.card) {
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: 10px;
-		padding: 1rem;
-	}
-	:global(.muted) {
-		color: var(--muted);
-	}
-	:global(.error) {
-		color: var(--badge-err-fg);
-	}
-	header {
+	.home {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
 		align-items: center;
-		gap: 0.5rem 1rem;
-		padding: 0.75rem 1rem;
-		background: var(--surface);
-		border-bottom: 1px solid var(--border);
-	}
-	.brand {
-		font-weight: 700;
-		color: var(--text);
+		gap: 10px;
 		text-decoration: none;
 	}
-	nav {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.4rem 0.9rem;
+	header nav,
+	header .busca,
+	header > .botao {
+		display: none;
 	}
-	nav a {
+	.barra-inferior {
+		position: fixed;
+		inset: auto 0 0;
+		z-index: 5;
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+	}
+	/* Five places do not fit in equal parts on a narrow phone: each takes the
+	   width of its name and a share of what is left. */
+	.barra-inferior a {
+		flex: 1 1 auto;
 		white-space: nowrap;
 	}
-	nav a:not(.button) {
-		color: var(--muted);
-		text-decoration: none;
-	}
-	nav a[aria-current='page'] {
-		color: var(--text);
-		font-weight: 600;
-	}
-	main {
-		max-width: 960px;
-		margin: 0 auto;
-		padding: 1.25rem 1rem 3rem;
+	/* From here the places fit in the top, in one line. */
+	@media (min-width: 901px) {
+		header nav {
+			display: block;
+		}
+		header .busca {
+			display: flex;
+		}
+		header > .botao {
+			display: inline-flex;
+		}
+		.barra-inferior {
+			display: none;
+		}
 	}
 </style>

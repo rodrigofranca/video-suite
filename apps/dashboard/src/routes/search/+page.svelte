@@ -90,7 +90,7 @@
 			<li class="card video">
 				<a class="head" href="/assets/{v.asset.id}">
 					<div class="thumb">
-						{#if v.asset.thumbnailUrl}<img src={v.asset.thumbnailUrl} alt="" loading="lazy" />{/if}
+						{#if v.asset.thumbnailUrl}<img crossorigin="anonymous" src={v.asset.thumbnailUrl} alt="" loading="lazy" />{/if}
 					</div>
 					<div class="info">
 						<span class="name">{v.asset.filename}</span>
@@ -131,15 +131,21 @@
 		gap: 0.5rem;
 		margin-bottom: 1rem;
 	}
+	/* On a wide screen the search is the field at the top (routes/+layout.svelte). */
+	@media (min-width: 901px) {
+		.search {
+			display: none;
+		}
+	}
 	.search input {
 		flex: 1;
 		min-width: 0;
 		font: inherit;
 		padding: 0.5rem 0.75rem;
-		border: 1px solid var(--border);
+		border: 1px solid var(--borda-controle);
 		border-radius: 8px;
-		background: var(--surface);
-		color: var(--text);
+		background: var(--superficie);
+		color: var(--texto);
 	}
 	.tips {
 		margin: 0;
@@ -167,7 +173,7 @@
 		aspect-ratio: 16 / 9;
 		border-radius: 6px;
 		overflow: hidden;
-		background: var(--badge-neutral-bg);
+		background: var(--chip);
 	}
 	.thumb img {
 		width: 100%;
@@ -203,20 +209,14 @@
 	}
 	.moments a:hover,
 	.moments a:focus-visible {
-		background: var(--badge-neutral-bg);
+		background: var(--chip);
 	}
 	.time {
-		color: var(--accent);
+		color: var(--esmaecido);
+		font-family: var(--font-mono);
 		font-variant-numeric: tabular-nums;
-		font-size: 0.85rem;
+		font-size: 12px;
 		padding-top: 0.05rem;
-	}
-	mark {
-		background: var(--badge-busy-bg);
-		color: inherit;
-		font-weight: 600;
-		border-radius: 3px;
-		padding: 0 0.1em;
 	}
 	.more-in {
 		margin: 0.2rem 0.6rem 0.2rem 4.3rem;

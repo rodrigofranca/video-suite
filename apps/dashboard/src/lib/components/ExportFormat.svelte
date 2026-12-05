@@ -83,13 +83,13 @@
 	}
 	.status {
 		font-size: 0.8rem;
-		color: var(--muted);
+		color: var(--esmaecido);
 	}
 	.status.error {
-		color: var(--badge-err-fg);
+		color: var(--erro);
 	}
 	.status.warn {
-		color: var(--badge-busy-fg);
+		color: var(--aviso);
 	}
 	video {
 		width: 100%;

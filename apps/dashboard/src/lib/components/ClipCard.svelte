@@ -180,15 +180,15 @@
 		flex: 1;
 	}
 	.rank {
-		color: var(--accent);
+		color: var(--link);
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
 	.quote {
 		font-size: 0.75rem;
 		font-weight: 600;
-		color: var(--accent-fg);
-		background: var(--accent);
+		color: var(--texto);
+		background: var(--chip);
 		border-radius: 999px;
 		padding: 0.1rem 0.5rem;
 	}
@@ -197,13 +197,13 @@
 	}
 	.edited {
 		font-size: 0.75rem;
-		color: var(--badge-busy-fg);
-		background: var(--badge-busy-bg);
+		color: var(--aviso);
+		background: var(--chip);
 		border-radius: 999px;
 		padding: 0.1rem 0.45rem;
 	}
 	.score {
-		background: var(--badge-neutral-bg);
+		background: var(--chip);
 		border-radius: 999px;
 		padding: 0.1rem 0.5rem;
 		font-size: 0.8rem;
@@ -220,7 +220,7 @@
 		align-items: center;
 		gap: 0.5rem;
 		padding: 0.6rem 0.75rem;
-		border: 1px solid var(--badge-err-fg);
+		border: 1px solid var(--erro);
 		border-radius: 8px;
 	}
 	.confirm-delete p {
@@ -244,8 +244,8 @@
 		font: inherit;
 		padding: 0.2rem 0.3rem;
 		border-radius: 6px;
-		border: 1px solid var(--border);
-		background: var(--surface);
+		border: 1px solid var(--borda-controle);
+		background: var(--superficie);
 		color: inherit;
 	}
 	.hint {

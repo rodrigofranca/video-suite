@@ -75,13 +75,13 @@
 		gap: 0.25rem;
 		justify-items: center;
 		padding: 2rem 1rem;
-		border: 2px dashed var(--border);
+		border: 2px dashed var(--borda-controle);
 		border-radius: 10px;
 		cursor: pointer;
 		text-align: center;
 	}
 	.drop:hover {
-		border-color: var(--accent);
+		border-color: var(--texto);
 	}
 	.drop input {
 		max-width: 100%;
@@ -92,13 +92,13 @@
 	}
 	.progress {
 		height: 8px;
-		background: var(--badge-neutral-bg);
+		background: var(--chip);
 		border-radius: 999px;
 		overflow: hidden;
 	}
 	.bar {
 		height: 100%;
-		background: var(--accent);
+		background: var(--laranja);
 		transition: width 0.2s;
 	}
 	button {

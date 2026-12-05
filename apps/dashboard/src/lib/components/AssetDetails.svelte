@@ -80,7 +80,7 @@
 		font-size: 0.9rem;
 	}
 	dt {
-		color: var(--muted);
+		color: var(--esmaecido);
 	}
 	dd {
 		margin: 0;

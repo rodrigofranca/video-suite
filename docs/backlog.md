@@ -7,9 +7,20 @@ small (a day or less), medium (a few days), large (a week or more).
 The journalism, social media and newsroom ideas were added on 2026-11-09.
 On 2026-11-10 three of them were moved to the top, in this order, and all
 three are done: search the archive (docs/adr/0038), clip from a quote
-(docs/adr/0039) and jump cuts (docs/adr/0040). Suggested order from here:
+(docs/adr/0039) and jump cuts (docs/adr/0040). On 2026-12-05 the dashboard's
+new look was agreed, and the rest of it comes before the next feature.
+Suggested order from here: the dashboard's new look, steps 2 to 4;
 transcript correction and glossary; post copy; face blurring and source
 credits; sign-in with approval, then publishing to the networks.
+
+## Dashboard
+
+The new look, with the uol design system, comes in four steps (docs/adr/0041). The first, the base, is done: every screen wears the system, in a light and a dark theme, inside the new frame.
+
+- **Video page on a phone** (medium): tabs for the parts of the video, the transcript in the serif with the highlighter, the list of clips with the bar of the chosen clip, and the export drawer with every choice the page has today (preset, caption style, language and position, start and end). The design system gains a button that deletes, and the page puts its title and the way back in the top band. The page turns to Portuguese.
+- **Video page on a wide screen** (medium): two columns, and the clips as a table.
+- **The other screens** (medium): search, upload, the brand library, presets and AI usage, in Portuguese. The old button and card classes go, and the page's language becomes `pt-BR`.
+- **UOL Text files** (small): the font is for internal use, so its three files go into `apps/dashboard/src/lib/ds/fonts` when the repository is private. Until then the text falls back to Arial.
 
 ## Journalism
 

@@ -147,7 +147,7 @@
 		display: block;
 	}
 	.error {
-		color: var(--badge-err-fg);
+		color: var(--erro);
 		margin-top: 0.5rem;
 	}
 	.quality {
@@ -161,8 +161,8 @@
 		font: inherit;
 		padding: 0.2rem 0.3rem;
 		border-radius: 6px;
-		border: 1px solid var(--border);
-		background: var(--surface);
+		border: 1px solid var(--borda-controle);
+		background: var(--superficie);
 		color: inherit;
 	}
 </style>

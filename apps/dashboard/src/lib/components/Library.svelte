@@ -135,8 +135,8 @@
 		font: inherit;
 		padding: 0.35rem 0.5rem;
 		border-radius: 6px;
-		border: 1px solid var(--border);
-		background: var(--surface);
+		border: 1px solid var(--borda-controle);
+		background: var(--superficie);
 		color: inherit;
 		max-width: 100%;
 	}

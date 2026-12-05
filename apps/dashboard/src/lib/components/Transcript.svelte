@@ -193,10 +193,10 @@
 		min-width: 0;
 		font: inherit;
 		padding: 0.35rem 0.6rem;
-		border: 1px solid var(--border);
+		border: 1px solid var(--borda-controle);
 		border-radius: 6px;
-		background: var(--surface);
-		color: var(--text);
+		background: var(--superficie);
+		color: var(--texto);
 	}
 	.count {
 		font-size: 0.85rem;
@@ -241,28 +241,20 @@
 	}
 	.line:hover,
 	.line:focus-visible {
-		background: var(--badge-neutral-bg);
+		background: var(--chip);
 	}
 	.active .line {
-		background: var(--badge-busy-bg);
+		background: var(--chip);
 	}
 	.found .row {
-		background: var(--badge-neutral-bg);
+		background: var(--chip);
 	}
 	.time {
-		color: var(--accent);
+		color: var(--esmaecido);
+		font-family: var(--font-mono);
 		font-variant-numeric: tabular-nums;
-		font-size: 0.85rem;
+		font-size: 12px;
 		padding-top: 0.05rem;
-	}
-	mark {
-		background: var(--badge-busy-bg);
-		color: inherit;
-		font-weight: 600;
-		border-radius: 3px;
-	}
-	.active mark {
-		background: var(--badge-ok-bg);
 	}
 	.word {
 		all: unset;
@@ -273,14 +265,14 @@
 	}
 	.word:hover,
 	.word:focus-visible {
-		background: var(--badge-neutral-bg);
-		outline: 1px solid var(--border);
+		background: var(--chip);
+		outline: 1px solid var(--borda);
 	}
 	.word.picked {
-		background: var(--accent);
-		color: var(--accent-fg);
+		background: var(--grifo);
+		color: var(--sobre-marca);
 		box-shadow:
-			0.15em 0 0 var(--accent),
-			-0.15em 0 0 var(--accent);
+			0.15em 0 0 var(--grifo),
+			-0.15em 0 0 var(--grifo);
 	}
 </style>
