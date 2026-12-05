@@ -103,16 +103,16 @@
 		overflow: visible;
 	}
 	.grid {
-		stroke: var(--border);
+		stroke: var(--borda);
 		stroke-width: 1;
 	}
 	.axis {
-		fill: var(--muted);
+		fill: var(--esmaecido);
 		font-size: 11px;
 		font-variant-numeric: tabular-nums;
 	}
 	.bar {
-		fill: var(--chart-bar);
+		fill: var(--serie-1);
 		transition: opacity 0.15s;
 	}
 	.bar.dim {
@@ -124,7 +124,7 @@
 		outline: none;
 	}
 	.hit:focus-visible {
-		stroke: var(--accent);
+		stroke: var(--foco);
 		stroke-width: 1;
 	}
 	.tip {
@@ -135,9 +135,8 @@
 		gap: 0.1rem;
 		padding: 0.4rem 0.6rem;
 		border-radius: 8px;
-		border: 1px solid var(--border);
-		background: var(--surface);
-		box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+		border: 1px solid var(--borda-controle);
+		background: var(--superficie);
 		font-size: 0.8rem;
 		white-space: nowrap;
 		pointer-events: none;

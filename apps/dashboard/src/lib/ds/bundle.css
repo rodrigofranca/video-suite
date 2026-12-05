@@ -1,0 +1,438 @@
+/* DS uol: os componentes do site do projeto (site.css do kit site-do-projeto) e as adições do artefato
+   "O CLI uol". As cores, fontes, espaços e raios vêm do tokens.css gerado do tokens.json: este arquivo não
+   declara nenhum valor de token. O tema segue o data-theme da raiz (claro ou escuro). */
+
+:root { color-scheme: light; }
+[data-theme="escuro"] { color-scheme: dark; }
+
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--font-uol);
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+code, pre { font-family: var(--font-mono); font-size: 0.86em; }
+
+/* A linha fina das três cores, no alto da faixa escura. */
+.faixa {
+  height: 6px;
+  background: linear-gradient(90deg, var(--amarelo) 0 34%, var(--laranja) 34% 67%, var(--vermelho) 67% 100%);
+}
+
+header.topo, nav, main, footer {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+/* A faixa de abertura vai de ponta a ponta; o conteúdo dela segue a largura do site. */
+header.topo {
+  max-width: none;
+  margin: 0;
+  padding: 32px max(16px, calc((100% - 1100px) / 2 + 16px)) 28px;
+  background: var(--faixa);
+  color: var(--faixa-texto);
+}
+.marca { display: flex; gap: 5px; margin-bottom: 18px; }
+.marca i { width: 26px; height: 8px; border-radius: 2px; }
+.marca i:nth-child(1) { background: var(--amarelo); }
+.marca i:nth-child(2) { background: var(--laranja); }
+.marca i:nth-child(3) { background: var(--vermelho); }
+header.topo .projeto { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amarelo); }
+h1 { margin: 0; font-weight: 700; font-size: clamp(30px, 4.5vw, 52px); line-height: 1.05; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; }
+h2 { margin: 40px 0 12px; font-weight: 700; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.15; letter-spacing: -0.01em; }
+
+nav ul { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0 0; padding: 0 0 8px; list-style: none; border-bottom: 1px solid var(--borda); }
+nav a { display: inline-block; padding: 6px 0; color: var(--link); text-decoration: none; border-bottom: 3px solid transparent; }
+nav a:hover { text-decoration: underline; }
+nav a[aria-current="page"] { color: var(--texto); font-weight: 700; border-bottom-color: var(--laranja); }
+
+main { padding-bottom: 40px; }
+a { color: var(--link); }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+/* Indicadores: o número grande sob a borda nas cores da marca. */
+.indicadores { display: grid; grid-template-columns: 1fr; gap: 20px; margin: 24px 0 8px; }
+.indicador { display: grid; gap: 4px; padding-top: 12px; border-top: 4px solid var(--amarelo); }
+.indicador:nth-child(4n + 2) { border-top-color: var(--laranja); }
+.indicador:nth-child(4n + 3) { border-top-color: var(--vermelho); }
+.indicador:nth-child(4n) { border-top-color: var(--texto); }
+.indicador .rotulo-ind { display: block; color: var(--esmaecido); font-size: 0.9rem; line-height: 1.4; }
+.indicador strong { font-weight: 700; font-size: 2.4rem; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Tabela: dentro de .rolagem, com borda, cantos e cabeçalho em caixa alta pequena. */
+.rolagem { overflow-x: auto; border: 1px solid var(--borda); border-radius: 8px; background: var(--superficie); }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { padding: 8px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--borda); }
+thead th { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--esmaecido); white-space: nowrap; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.esmaecido { color: var(--esmaecido); }
+.vazio { color: var(--esmaecido); font-style: italic; }
+.aviso { padding: 10px 16px; background: var(--superficie); color: var(--esmaecido); font-size: 0.92rem; border-left: 4px solid var(--aviso); border-radius: 0 8px 8px 0; }
+.legenda { color: var(--esmaecido); font-size: 0.85rem; }
+
+.desfecho { display: inline-block; min-width: 1.2em; text-align: center; font-weight: 700; }
+.desfecho.ok { color: var(--ok); }
+.desfecho.erro { color: var(--erro); }
+.desfecho.aberto { color: var(--esmaecido); }
+.desfecho.atencao { color: var(--aviso); }
+
+/* Linha do tempo: ol.linha-do-tempo, um li por marco, estado no li. */
+.linha-do-tempo { margin: 0 0 16px; padding: 0; list-style: none; }
+.linha-do-tempo li { position: relative; margin: 0; padding: 0 0 16px 28px; border-left: 2px solid var(--borda); margin-left: 6px; }
+.linha-do-tempo li:last-child { padding-bottom: 0; border-left-color: transparent; }
+.linha-do-tempo li::before { content: ""; position: absolute; left: -8px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--fundo); border: 3px solid var(--esmaecido); }
+.linha-do-tempo li.ok::before { border-color: var(--ok); }
+.linha-do-tempo li.erro::before { border-color: var(--erro); }
+.linha-do-tempo li.aberto::before { border-color: var(--esmaecido); }
+.linha-do-tempo li.atencao::before { border-color: var(--aviso); }
+.linha-do-tempo li > time, .linha-do-tempo li > code, .linha-do-tempo li > .n { display: block; color: var(--esmaecido); font-size: 0.85rem; }
+.linha-do-tempo strong { display: block; overflow-wrap: anywhere; }
+.linha-do-tempo p { margin: 4px 0 0; }
+
+/* Cartões: div.cartoes com article.cartao; cartao destaque leva a borda laranja. */
+.cartoes { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
+.cartao { padding: 18px 20px; background: var(--superficie); border: 1px solid var(--borda); border-radius: 10px; overflow-wrap: anywhere; }
+.cartao h3 { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.25; }
+.cartao p { margin: 0; color: var(--esmaecido); }
+.cartao.destaque { border-color: var(--laranja); border-left: 4px solid var(--laranja); }
+
+/* Selos: span.selo inline, com um estado. */
+.selo { display: inline-block; padding: 1px 10px; white-space: nowrap; font-size: 0.85rem; font-weight: 700; line-height: 1.5; color: var(--esmaecido); background: var(--chip); border: 1px solid var(--esmaecido); border-radius: 999px; }
+.selo.ok { color: var(--ok); border-color: var(--ok); }
+.selo.erro { color: var(--erro); border-color: var(--erro); }
+.selo.aberto { color: var(--esmaecido); border-color: var(--esmaecido); }
+.selo.atencao { color: var(--aviso); border-color: var(--aviso); }
+
+/* Destaque: aside.destaque, a frase principal da página. */
+aside.destaque { margin: 24px 0; padding: 16px 20px; font-size: 1.25rem; line-height: 1.4; background: var(--superficie); border-left: 4px solid var(--laranja); border-radius: 0 10px 10px 0; overflow-wrap: anywhere; }
+aside.destaque p { margin: 0; }
+
+figure.grafico { margin: 0 0 16px; }
+figure.grafico svg { display: block; width: 100%; height: auto; max-width: 720px; }
+svg .serie-1 { fill: var(--serie-1); }
+svg .serie-2 { fill: var(--serie-2); }
+svg .eixo { stroke: var(--esmaecido); stroke-width: 1; }
+svg text { font-size: 12px; font-family: inherit; }
+svg text.rotulo { fill: var(--esmaecido); }
+svg text.valor { fill: var(--texto); font-variant-numeric: tabular-nums; }
+
+details.tabela { margin-top: 8px; }
+details.tabela summary { cursor: pointer; color: var(--link); font-weight: 700; font-size: 0.9rem; }
+details.tabela table { max-width: 560px; margin-top: 8px; }
+
+/* Olho: o rotulo em caixa alta acima do h2 de uma secao. */
+.olho { margin: 40px 0 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--link); }
+.olho + h2 { margin-top: 4px; }
+
+/* Pilares: div.pilares com article.pilar; o chip (span.chip) rotula o pilar. Uma coluna no celular, tres a partir de 861 px. */
+.pilares { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+.pilar { display: grid; gap: 8px; align-content: start; padding: 18px 20px; background: var(--superficie); border: 1px solid var(--borda); border-radius: 10px; overflow-wrap: anywhere; }
+.pilar h3 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
+.pilar p { margin: 0; color: var(--esmaecido); }
+.pilar ul { display: grid; gap: 5px; margin: 4px 0 0; padding-left: 18px; font-size: 0.92rem; color: var(--esmaecido); }
+.chip { justify-self: start; padding: 2px 8px; font-size: 0.82rem; color: var(--texto); background: var(--chip); border-radius: 6px; }
+
+/* Passos: ol.passos com li.passo, numerados por contador de CSS (sem digito na marcacao). */
+.passos { display: grid; gap: 32px; margin: 0 0 16px; padding: 0; list-style: none; counter-reset: passo; }
+.passo { display: grid; gap: 14px; min-width: 0; counter-increment: passo; }
+.passo-texto { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; max-width: 80ch; }
+.passo-texto::before { content: counter(passo); display: grid; place-items: center; width: 34px; height: 34px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sobre-marca); background: var(--amarelo); border-radius: 50%; }
+.passo h3 { margin: 0; font-size: 1.15rem; line-height: 1.25; }
+.passo-texto p { margin: 4px 0 0; color: var(--esmaecido); }
+
+/* Fluxo: ol.fluxo, etapas curtas encadeadas; empilhado no celular, em linha a partir de 1001 px. */
+.fluxo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 0 16px; padding: 0; list-style: none; }
+.fluxo li { display: grid; gap: 4px; padding: 14px 18px 14px 16px; background: var(--superficie); border: 1px solid var(--borda); border-radius: 10px; overflow-wrap: anywhere; }
+.fluxo strong { font-weight: 700; }
+.fluxo span { color: var(--esmaecido); font-size: 0.9rem; line-height: 1.4; }
+
+/* Etapas: ol.etapas com li.etapa e p.quando, as etapas de um plano; a borda de cima alterna as cores da marca. */
+.etapas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0 0 16px; padding: 0; list-style: none; counter-reset: etapa; }
+.etapa { display: grid; gap: 6px; align-content: start; padding-top: 12px; border-top: 4px solid var(--amarelo); counter-increment: etapa; overflow-wrap: anywhere; }
+.etapa:nth-child(4n + 2) { border-top-color: var(--laranja); }
+.etapa:nth-child(4n + 3) { border-top-color: var(--vermelho); }
+.etapa:nth-child(4n) { border-top-color: var(--texto); }
+.etapa::before { content: counter(etapa); color: var(--esmaecido); font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.etapa h3 { margin: 0; font-size: 1.1rem; line-height: 1.25; }
+.etapa p, .etapa ul { margin: 0; color: var(--esmaecido); }
+.etapa ul { display: grid; gap: 4px; padding-left: 18px; font-size: 0.92rem; }
+.quando { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--link); }
+.etapa p.quando { color: var(--link); }
+
+/* Terminal: figure.terminal, a barra (luzes, rotulo e codigo de saida) e o pre com o prompt; o pre rola dentro do componente. */
+figure.terminal { margin: 0 0 16px; min-width: 0; overflow: hidden; background: var(--terminal-fundo); border: 1px solid var(--terminal-borda); border-radius: 10px; }
+figure.terminal figcaption { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-family: var(--font-mono); font-size: 0.72rem; color: var(--terminal-barra-texto); background: var(--terminal-barra); border-bottom: 1px solid var(--terminal-borda); }
+.luzes { display: flex; gap: 5px; }
+.luzes i { width: 9px; height: 9px; background: var(--terminal-luz); border-radius: 50%; }
+.rotulo-terminal { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saida { padding: 0 7px; border: 1px solid currentColor; border-radius: 999px; }
+.saida.ok { color: var(--terminal-ok); }
+.saida.erro { color: var(--terminal-erro); }
+figure.terminal pre { margin: 0; padding: 14px 16px 16px; overflow-x: auto; font-size: 0.8rem; line-height: 1.45; color: var(--terminal-texto); white-space: pre; }
+figure.terminal code { font-size: inherit; }
+.prompt { color: var(--terminal-prompt); }
+
+footer { padding-top: 16px; padding-bottom: 32px; color: var(--esmaecido); font-size: 0.85rem; border-top: 1px solid var(--borda); }
+
+@media (min-width: 721px) {
+  .indicadores { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .cartoes { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+}
+
+@media (min-width: 481px) {
+  .etapas { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+}
+
+@media (min-width: 861px) {
+  .pilares { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1001px) {
+  .fluxo { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 0; }
+  .fluxo li:first-child { border-radius: 10px 0 0 10px; }
+  .fluxo li:last-child { border-radius: 0 10px 10px 0; }
+  .fluxo li:not(:first-child):not(:last-child) { border-radius: 0; }
+  .fluxo li + li { border-left-width: 0; }
+}
+
+/* --- Adições do artefato "O CLI uol" ------------------------------------------- */
+
+/* Tese: a frase de abertura sob o h1 da faixa, no peso 300. */
+.tese { margin: 18px 0 0; max-width: 40ch; font-weight: 300; font-size: clamp(18px, 1.7vw, 22px); line-height: 1.45; color: var(--faixa-texto); }
+
+/* Agentes: ul.agentes, as pílulas dos agentes suportados, sobre a faixa. */
+.agentes { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+.agentes li { padding: 3px 12px; font-size: 14px; color: var(--faixa-texto); border: 1px solid var(--faixa-borda); border-radius: var(--raio-pilula); }
+
+/* Comando: pre.comando, o comando para copiar, com a borda esquerda amarela. */
+pre.comando { margin: 0; padding: 12px 14px; overflow-x: auto; white-space: pre; font-family: var(--font-mono); font-size: 13px; line-height: 1.45; color: var(--codigo-texto); background: var(--codigo-fundo); border: 1px solid var(--codigo-borda); border-left: 3px solid var(--amarelo); border-radius: var(--raio-tabela); }
+pre.comando .c { color: var(--terminal-prompt); }
+
+/* Começar: section.comecar, o bloco escuro de fechamento com o comando. */
+.comecar { display: grid; gap: 18px; padding: 32px clamp(18px, 4vw, 44px); color: var(--faixa-texto); background: var(--faixa); border-radius: var(--raio-bloco); }
+.comecar h2 { margin: 0; color: var(--faixa-texto); }
+.comecar p { margin: 0; max-width: 70ch; color: var(--faixa-esmaecido); }
+
+/* Terminal pousado na faixa: a única sombra do sistema. */
+figure.terminal.elevado { box-shadow: var(--sombra-terminal); }
+
+/* Apresentação: header.topo.apresentacao, a faixa de capa de um artefato, em duas colunas a partir de 1001 px. */
+header.topo.apresentacao { padding: 0; }
+.apresentacao .colunas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; align-items: center; padding-block: 56px 48px; }
+.apresentacao h1 { font-size: clamp(38px, 6vw, 72px); line-height: .98; letter-spacing: -.025em; }
+.apresentacao h1 em { font-style: normal; color: var(--amarelo); }
+.apresentacao .instalar { display: grid; gap: 8px; margin-top: 26px; }
+.apresentacao .instalar p { margin: 0; font-size: 13px; color: var(--faixa-esmaecido); }
+@media (min-width: 1001px) { .apresentacao .colunas { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); } }
+
+/* Opções de um comando numa célula de tabela: td.opcoes com um code por opção. */
+td.opcoes code { display: inline-block; margin: 0 4px 4px 0; padding: 0 6px; font-size: 12px; background: var(--chip); border-radius: var(--raio-codigo); }
+
+/* Detalhe que abre uma tela ou uma tabela. */
+details > summary { cursor: pointer; color: var(--link); font-weight: 700; font-size: 0.9rem; }
+details > figure.terminal { margin-top: 10px; }
+
+/* Cores da saída do CLI, para o texto dentro do pre do terminal (tela.ts: green, red, yellow, cyan, dim, bold). */
+.t-ok { color: var(--terminal-ok); }
+.t-erro { color: var(--terminal-erro); }
+.t-aviso { color: var(--terminal-aviso); }
+.t-seta { color: var(--terminal-seta); }
+.t-fraco { opacity: .62; }
+.t-negrito { font-weight: 700; }
+
+/* O ícone do CLI no terminal: meio-blocos com a cor da frente (t-) e a do fundo (f-) nas três cores do UOL. */
+.t-amarelo { color: var(--amarelo); } .t-laranja { color: var(--laranja); } .t-vermelho { color: var(--vermelho); }
+.f-amarelo { background: var(--amarelo); } .f-laranja { background: var(--laranja); } .f-vermelho { background: var(--vermelho); }
+
+/* --- Adições para aplicativos (do protótipo do UltraMedia) --------------------- */
+/* Peças de tela de aplicativo: controles, navegação, leitura e vídeo. Usam os mesmos tokens, mais os que
+   entraram com elas: grifo, borda-controle, veu, alvo, raio-controle, largura-texto-longo e a família de
+   leitura (--font-leitura). */
+
+/* Só para leitor de tela: o rótulo que não aparece (o da busca, o de um botão só de ícone). */
+.so-leitor { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* O foco dos controles é o do sistema; nas linhas e nas abas ele fica por dentro, para não ser cortado. */
+.botao:focus-visible, .entrada:focus-visible, .campo :focus-visible, .escolha button:focus-visible, .marcar input:focus-visible, .tocar:focus-visible, .voltar:focus-visible { outline: var(--traco-foco) solid var(--foco); outline-offset: 2px; }
+.abas > :focus-visible, .falas li > :focus-visible, .lista li > :focus-visible, table.escolher th > button:focus-visible, .barra-inferior a:focus-visible { outline: var(--traco-foco) solid var(--foco); outline-offset: -2px; }
+
+/* Botão: button.botao ou a.botao. O principal é o mais escuro da tela; sobre a faixa ele inverte sozinho.
+   secundario tem contorno, discreto é só o texto na cor de link, largo ocupa a linha, icone é quadrado. */
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-2); min-height: var(--alvo); margin: 0; padding: 0 18px; font-family: var(--font-uol); font-size: 15px; font-weight: 700; line-height: 1.2; text-decoration: none; white-space: nowrap; color: var(--fundo); background: var(--texto); border: var(--traco) solid var(--texto); border-radius: var(--raio-controle); cursor: pointer; }
+.botao:hover { background: var(--esmaecido); border-color: var(--esmaecido); }
+.botao svg { flex: none; width: 20px; height: 20px; }
+.botao.secundario { color: var(--texto); background: var(--superficie); border-color: var(--borda-controle); }
+.botao.secundario:hover { background: var(--chip); }
+.botao.discreto { padding: 0 var(--espaco-1); color: var(--link); background: none; border-color: transparent; }
+.botao.discreto:hover { text-decoration: underline; background: none; border-color: transparent; }
+.botao.largo { display: flex; width: 100%; }
+.botao.icone { width: var(--alvo); padding: 0; }
+.botao:disabled, .botao[aria-disabled="true"] { color: var(--esmaecido); background: var(--chip); border-color: var(--chip); cursor: default; }
+.acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-2); }
+/* Sobre a faixa escura (o topo, o Começar) o principal fica claro e o secundário ganha contorno claro. */
+.topo .botao, .comecar .botao { color: var(--faixa); background: var(--faixa-texto); border-color: var(--faixa-texto); }
+.topo .botao:hover, .comecar .botao:hover { background: var(--faixa-esmaecido); border-color: var(--faixa-esmaecido); }
+.topo .botao.secundario, .comecar .botao.secundario { color: var(--faixa-texto); background: none; border-color: var(--faixa-esmaecido); }
+.topo .botao.discreto, .comecar .botao.discreto { color: var(--faixa-texto); background: none; border-color: transparent; }
+
+/* Campo: label.campo com o rótulo e um input, select ou textarea; .entrada é o campo sem rótulo à vista.
+   form.busca junta uma entrada e um botão de ícone. */
+.campo { display: grid; align-content: start; gap: var(--espaco-1); min-width: 0; font-size: 14px; line-height: 1.4; color: var(--esmaecido); }
+.campo input, .campo select, .campo textarea, .entrada { width: 100%; min-width: 0; min-height: var(--alvo); margin: 0; padding: 0 14px; font-family: var(--font-uol); font-size: 16px; line-height: 1.3; color: var(--texto); background: var(--superficie); border: var(--traco) solid var(--borda-controle); border-radius: var(--raio-controle); }
+.campo input, input.entrada { -webkit-appearance: none; appearance: none; }
+.campo textarea { min-height: 96px; padding: 10px 14px; resize: vertical; }
+.campo ::placeholder, .entrada::placeholder { color: var(--esmaecido); opacity: 1; }
+.campo small { font-size: 13px; }
+.campo.erro input, .campo.erro select, .campo.erro textarea { border-color: var(--erro); }
+.campo.erro small { color: var(--erro); }
+.busca { display: flex; gap: var(--espaco-2); min-width: 0; margin: 0; }
+.busca .entrada { flex: 1 1 0; }
+.topo .entrada, .topo .campo input, .topo .campo select { border-color: var(--faixa-esmaecido); }
+
+/* Abas: div.abas com um button (ou a) por aba; a ativa leva aria-selected="true" (ou aria-current="page")
+   e o sublinhado laranja. justas alinha as abas pelo texto, à esquerda, em tela larga. */
+.abas { display: flex; min-width: 0; border-bottom: var(--traco) solid var(--borda); }
+.abas > * { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: var(--alvo); margin: 0 0 calc(-1 * var(--traco)); padding: var(--traco-aba) var(--espaco-3) 0; font-family: var(--font-uol); font-size: 15px; font-weight: 400; line-height: 1.2; text-decoration: none; white-space: nowrap; color: var(--esmaecido); background: none; border: 0; border-bottom: var(--traco-aba) solid transparent; border-radius: 0; cursor: pointer; }
+.abas > :hover { color: var(--texto); }
+.abas > [aria-selected="true"], .abas > [aria-current="page"] { font-weight: 700; color: var(--texto); border-bottom-color: var(--laranja); }
+.abas.justas > * { flex: 0 0 auto; }
+
+/* Barra inferior: nav.barra-inferior, a navegação de um aplicativo no celular, com um a por destino;
+   o atual leva aria-current="page" e o traço laranja em cima. */
+.barra-inferior { display: flex; max-width: none; margin: 0; padding: 0; background: var(--superficie); border-top: var(--traco) solid var(--borda); }
+.barra-inferior a { flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: calc(var(--alvo) + var(--espaco-3)); padding: 0 var(--espaco-1); font-size: 14px; line-height: 1.2; text-decoration: none; color: var(--esmaecido); border-bottom: 0; border-top: var(--traco-aba) solid transparent; }
+.barra-inferior a:hover { color: var(--texto); text-decoration: none; }
+.barra-inferior a[aria-current="page"] { font-weight: 700; color: var(--texto); border-top-color: var(--laranja); }
+
+/* Topo compacto: header.topo.compacto, a barra de um aplicativo numa linha: voltar e título no celular;
+   marca, navegação, busca e ação em tela larga. Sem compacto, o topo também aceita a busca e um detalhe. */
+header.topo > .busca { max-width: 640px; margin-top: var(--espaco-4); }
+header.topo > .detalhe { margin: var(--espaco-3) 0 0; font-size: 14px; line-height: 1.4; color: var(--faixa-esmaecido); }
+header.topo.compacto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-2) var(--espaco-4); padding: var(--espaco-2) var(--espaco-4); }
+header.topo.compacto .marca, header.topo.compacto .projeto { margin: 0; }
+header.topo.compacto .titulo { flex: 1 1 0; display: grid; min-width: 0; }
+header.topo.compacto h1 { overflow: hidden; font-size: 17px; line-height: 1.25; letter-spacing: -0.01em; white-space: nowrap; text-overflow: ellipsis; }
+header.topo.compacto .detalhe { margin: 0; font-size: 12px; line-height: 1.4; color: var(--faixa-esmaecido); }
+header.topo.compacto > .busca { flex: 1 1 260px; max-width: 520px; margin: 0 0 0 auto; }
+header.topo .voltar { flex: none; display: grid; place-items: center; width: var(--alvo); height: var(--alvo); margin-left: calc(-1 * var(--espaco-2)); color: var(--faixa-texto); border-radius: var(--raio-controle); }
+header.topo .voltar svg { width: 22px; height: 22px; }
+header.topo nav { max-width: none; margin: 0; padding: 0; }
+header.topo nav ul { gap: 0 22px; margin: 0; padding: 0; border-bottom: 0; }
+header.topo nav a { padding: 10px 0 7px; color: var(--faixa-esmaecido); }
+header.topo nav a[aria-current="page"] { color: var(--faixa-texto); }
+
+/* Gaveta: div.veu com section.gaveta, o painel que sobe do pé da tela para uma tarefa curta (exportar,
+   filtrar). Em tela larga ela fica no centro. Sem sombra: o véu separa. */
+.veu { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; background: var(--veu); }
+.gaveta { display: grid; gap: var(--espaco-4); width: 100%; max-height: 90%; overflow-y: auto; padding: var(--espaco-4) var(--espaco-4) var(--espaco-5); color: var(--texto); background: var(--superficie); border: var(--traco) solid var(--borda); border-bottom: 0; border-radius: var(--raio-bloco) var(--raio-bloco) 0 0; }
+.gaveta > header { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-3); }
+.gaveta h2 { margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; }
+@media (min-width: 721px) {
+  .veu { align-items: center; padding: var(--espaco-6); }
+  .gaveta { max-width: 480px; max-height: 100%; border-bottom: var(--traco) solid var(--borda); border-radius: var(--raio-bloco); }
+}
+
+/* Escolha: div.escolha com um button por opção, lado a lado; a escolhida leva aria-pressed="true" e o grifo. */
+.escolha { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
+.escolha button { min-width: 0; min-height: var(--alvo); margin: 0; padding: 0 var(--espaco-1); font-family: var(--font-uol); font-size: 14px; font-weight: 400; line-height: 1.2; color: var(--texto); background: var(--superficie); border: var(--traco) solid var(--borda-controle); border-radius: var(--raio-controle); cursor: pointer; }
+.escolha button:hover { background: var(--chip); }
+.escolha button[aria-pressed="true"] { font-weight: 700; color: var(--sobre-marca); background: var(--grifo); border-color: var(--texto); }
+
+/* Marcar: label.marcar com um input de marcar e o texto; a linha inteira é o alvo. */
+.marcar { display: flex; align-items: center; gap: 10px; min-height: var(--alvo); font-size: 15px; line-height: 1.3; color: var(--texto); cursor: pointer; }
+.marcar input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--texto); }
+
+/* Grifo: mark, o trecho escolhido ou encontrado. */
+mark, .grifo { padding: 1px 2px; color: var(--sobre-marca); background: var(--grifo); border-radius: var(--raio-barra); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+/* Tempo: time.tempo, o instante de uma fala. */
+.tempo { font-family: var(--font-mono); font-size: 12px; font-style: normal; font-weight: 400; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--esmaecido); }
+
+/* Leitura: .leitura, texto longo na família de leitura; menor para lista densa. */
+.leitura { max-width: var(--largura-texto-longo); font-family: var(--font-leitura); font-size: 18px; line-height: 1.55; color: var(--texto); }
+.leitura.menor { font-size: 16px; line-height: 1.5; }
+.leitura p { margin: 0 0 var(--espaco-3); color: var(--texto); }
+.leitura p:last-child { margin-bottom: 0; }
+.leitura strong, .falas strong { font-weight: 600; }
+
+/* Falas: ol.falas, a transcrição: um li por fala, com time.tempo e o texto na família de leitura. A fala é
+   um button (toca dali) ou um a (abre o vídeo ali); a atual leva aria-current="true". menor é a lista densa,
+   linhas põe um fio entre as falas, ao-lado leva o tempo para uma coluna à esquerda. li.mais é a última
+   linha, a que leva ao resto ("Ver os outros 2 momentos →"), em texto de interface. */
+.falas { display: grid; align-content: start; margin: 0; padding: 0; list-style: none; }
+.falas li { margin: 0; min-width: 0; }
+.falas li > * { display: block; width: 100%; min-height: var(--alvo); margin: 0; padding: var(--espaco-2) var(--espaco-4); font-family: var(--font-leitura); font-size: 18px; font-weight: 400; line-height: 1.55; text-align: left; text-decoration: none; overflow-wrap: anywhere; color: var(--texto); background: none; border: 0; border-radius: 0; }
+.falas li > a, .falas li > button { cursor: pointer; }
+.falas li > a:hover, .falas li > button:hover, .falas [aria-current="true"] { background: var(--chip); }
+.falas .tempo { display: block; margin: 0 0 2px; }
+.falas.menor li > * { font-size: 16px; line-height: 1.5; }
+.falas li.mais > * { display: flex; align-items: center; font-family: var(--font-uol); font-size: 14px; font-weight: 700; line-height: 1.2; color: var(--link); }
+.falas.linhas li + li { border-top: var(--traco) solid var(--borda); }
+.falas.ao-lado li > * { padding-left: calc(var(--espaco-4) + 72px); }
+.falas.ao-lado .tempo { display: inline-block; width: 72px; margin: 0 0 0 -72px; }
+/* Dentro de um cartão as falas vão de borda a borda; no fim do cartão, até a borda de baixo. */
+.cartao > .falas { margin: var(--espaco-3) -20px 0; }
+.cartao > .falas:last-child { margin-bottom: -18px; }
+.cartao > .falas li > * { padding-inline: 20px; }
+.cartao > .falas.ao-lado li > * { padding-left: calc(20px + 72px); }
+.cartao > .falas.linhas li:first-child { border-top: var(--traco) solid var(--borda); }
+.cartao > .falas:last-child li:last-child > * { border-radius: 0 0 calc(var(--raio-cartao) - 1px) calc(var(--raio-cartao) - 1px); }
+/* O quando também rotula um cartão. */
+.cartao .quando { color: var(--link); }
+
+/* Quadro: figure.quadro, o quadro do vídeo, 16:9; vertical é 9:16, reto vai de ponta a ponta no celular,
+   miniatura é o quadro pequeno ao lado de um título. Dentro: o video ou a img, o button.tocar e o time.tempo. */
+figure.quadro { position: relative; display: grid; place-items: center; max-width: 100%; margin: 0; aspect-ratio: 16 / 9; overflow: hidden; color: var(--faixa-texto); background: var(--codigo-fundo); border-radius: var(--raio-cartao); }
+figure.quadro.vertical { aspect-ratio: 9 / 16; }
+figure.quadro.reto { border-radius: 0; }
+figure.quadro.miniatura { flex: none; width: 64px; border-radius: var(--raio-chip); }
+figure.quadro.miniatura.vertical { width: 54px; }
+figure.quadro video, figure.quadro img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+figure.quadro .tocar { position: relative; display: grid; place-items: center; width: 56px; height: 56px; margin: 0; padding: 0; color: var(--faixa); background: var(--faixa-texto); border: 0; border-radius: 50%; cursor: pointer; }
+figure.quadro .tocar svg { width: 22px; height: 22px; }
+figure.quadro .tempo { position: absolute; left: var(--espaco-3); bottom: var(--espaco-2); color: var(--faixa-texto); }
+figure.quadro figcaption { position: absolute; top: var(--espaco-2); right: var(--espaco-3); font-size: 12px; line-height: 1.4; color: var(--faixa-esmaecido); }
+
+/* Lista: ol.lista (ou ul.lista), os itens de uma coleção para escolher, como os cortes de um vídeo. Um li por
+   item, com um button (ou a) que leva o span.titulo e o span.meta: o time.tempo, um detalhe curto e, no fim,
+   o span.estado (ok é o pronto). O escolhido leva aria-current="true" e a barra laranja. div.grupo abre um
+   grupo: o h3.olho e, à direita, a .legenda que diz a ordem. */
+.lista { margin: 0; padding: 0; list-style: none; }
+.lista li { margin: 0; min-width: 0; }
+.lista li + li { border-top: var(--traco) solid var(--borda); }
+.lista li > * { display: block; width: 100%; min-height: var(--alvo); margin: 0; padding: var(--espaco-2) var(--espaco-4); font-family: var(--font-uol); font-size: 16px; font-weight: 400; line-height: 1.3; text-align: left; text-decoration: none; color: var(--texto); background: none; border: 0; border-radius: 0; cursor: pointer; }
+.lista li > :hover { background: var(--chip); }
+.lista [aria-current="true"] { background: var(--chip); box-shadow: inset var(--traco-aba) 0 0 var(--laranja); }
+.lista .titulo { display: block; font-weight: 700; overflow-wrap: anywhere; }
+.lista .meta { display: flex; align-items: center; gap: var(--espaco-2); margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--esmaecido); }
+.estado { white-space: nowrap; color: var(--esmaecido); }
+.estado.ok { font-weight: 700; color: var(--ok); }
+.lista .estado { margin-left: auto; }
+.grupo { display: flex; align-items: baseline; justify-content: space-between; gap: var(--espaco-2); padding: 14px var(--espaco-4) 6px; line-height: 1.4; }
+.grupo > h3, .grupo > .olho { margin: 0; }
+.lista + .grupo { border-top: var(--traco) solid var(--borda); }
+
+/* Tabela de escolher: table.escolher, a Lista em tela larga, com uma coluna por dado. O título do item é um
+   button no th da linha, e a linha escolhida leva a classe atual e a barra laranja. Um tbody por grupo,
+   aberto por um th de scope="rowgroup" com a .legenda da ordem. A ação de cada linha cabe na última coluna. */
+table.escolher th, table.escolher td { vertical-align: middle; }
+table.escolher thead th:first-child { width: 100%; }
+table.escolher tbody th, table.escolher tbody td { height: calc(var(--alvo) + var(--espaco-1)); padding-top: 0; padding-bottom: 0; }
+table.escolher tbody tr { cursor: pointer; }
+table.escolher tbody tr:hover, table.escolher tr.atual { background: var(--chip); }
+table.escolher tr.atual > th { box-shadow: inset var(--traco-aba) 0 0 var(--laranja); }
+table.escolher th[scope="row"] { min-width: 240px; padding: 0; }
+table.escolher th[scope="row"] > button { display: block; width: 100%; min-height: var(--alvo); margin: 0; padding: 0 12px; font: inherit; font-weight: 700; text-align: left; color: var(--texto); background: none; border: 0; border-radius: 0; cursor: pointer; }
+table.escolher th[scope="rowgroup"] { height: auto; padding: 14px 12px 6px; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--link); background: var(--superficie); cursor: default; }
+table.escolher tbody + tbody th[scope="rowgroup"] { border-top: var(--traco) solid var(--borda); }
+table.escolher th[scope="rowgroup"] .legenda { float: right; font-weight: 400; letter-spacing: 0; text-transform: none; }

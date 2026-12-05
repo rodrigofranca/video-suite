@@ -90,8 +90,8 @@
 		font: inherit;
 		padding: 0.2rem 0.3rem;
 		border-radius: 6px;
-		border: 1px solid var(--border);
-		background: var(--surface);
+		border: 1px solid var(--borda-controle);
+		background: var(--superficie);
 		color: inherit;
 	}
 	.swatches {
@@ -102,14 +102,14 @@
 		width: 1.6rem;
 		height: 1.6rem;
 		border-radius: 50%;
-		border: 2px solid var(--border);
+		border: 2px solid var(--borda);
 		background: var(--swatch);
 		padding: 0;
 		cursor: pointer;
 	}
 	.swatch.on {
-		border-color: var(--text);
-		box-shadow: 0 0 0 2px var(--surface) inset;
+		border-color: var(--texto);
+		box-shadow: 0 0 0 2px var(--superficie) inset;
 	}
 	.caps input {
 		width: 1.1rem;

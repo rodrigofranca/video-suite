@@ -48,7 +48,7 @@
 	.danger-zone {
 		margin-top: 2rem;
 		padding-top: 1rem;
-		border-top: 1px solid var(--border);
+		border-top: 1px solid var(--borda);
 	}
 	.danger-zone p {
 		margin: 0 0 0.75rem;

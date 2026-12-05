@@ -178,16 +178,16 @@
 		font-size: 0.85rem;
 		padding: 0.25rem 0.7rem;
 		border-radius: 999px;
-		border: 1px solid var(--border);
-		background: var(--surface);
-		color: var(--text);
+		border: 1px solid var(--borda-controle);
+		background: var(--superficie);
+		color: var(--texto);
 		cursor: pointer;
 	}
 	.period.on {
-		background: var(--accent);
-		border-color: var(--accent);
-		color: var(--accent-fg);
-		font-weight: 600;
+		background: var(--grifo);
+		border-color: var(--texto);
+		color: var(--sobre-marca);
+		font-weight: 700;
 	}
 	.intro {
 		margin: 0.4rem 0 1rem;
@@ -199,8 +199,8 @@
 		margin-bottom: 0.5rem;
 	}
 	.tile {
-		background: var(--surface);
-		border: 1px solid var(--border);
+		background: var(--superficie);
+		border: 1px solid var(--borda);
 		border-radius: 10px;
 		padding: 0.75rem 0.9rem;
 		display: grid;
@@ -208,7 +208,7 @@
 	}
 	.tile .label {
 		font-size: 0.8rem;
-		color: var(--muted);
+		color: var(--esmaecido);
 	}
 	.tile b {
 		font-size: clamp(1.1rem, 5vw, 1.4rem);
@@ -221,14 +221,21 @@
 	}
 	section.card {
 		display: grid;
+		align-content: start;
 		gap: 0.75rem;
 		margin-top: 0.75rem;
 		min-width: 0;
 	}
+	/* Two columns of tables where each has room for its names, one on a phone:
+	   the short tables pile up beside the long one. */
 	.groups {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-		gap: 0.75rem;
+		columns: 2 340px;
+		column-gap: 0.75rem;
+		margin-top: 0.75rem;
+	}
+	.groups section.card {
+		margin: 0 0 0.75rem;
+		break-inside: avoid;
 	}
 	.scroll {
 		overflow-x: auto;
@@ -243,7 +250,7 @@
 	td {
 		text-align: right;
 		padding: 0.35rem 0.4rem;
-		border-bottom: 1px solid var(--border);
+		border-bottom: 1px solid var(--borda);
 		white-space: nowrap;
 	}
 	th:first-child,
@@ -254,14 +261,14 @@
 		white-space: normal;
 		overflow-wrap: anywhere;
 	}
+	/* Until this page is rebuilt its tables keep their plain column titles: the
+	   design system's capitals are wider and take the room of the names on a
+	   phone. */
 	th {
 		font-size: 0.75rem;
-		color: var(--muted);
+		color: var(--esmaecido);
 		font-weight: 600;
-	}
-	details summary {
-		cursor: pointer;
-		font-size: 0.85rem;
-		color: var(--muted);
+		letter-spacing: 0;
+		text-transform: none;
 	}
 </style>

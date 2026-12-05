@@ -160,9 +160,9 @@
 		gap: 0.5rem;
 	}
 	.job {
-		border: 1px solid var(--border);
+		border: 1px solid var(--borda);
 		border-radius: 8px;
-		background: var(--surface);
+		background: var(--superficie);
 	}
 	.row {
 		all: unset;
@@ -176,7 +176,7 @@
 		cursor: pointer;
 	}
 	.row:focus-visible {
-		outline: 2px solid var(--accent);
+		outline: var(--traco-foco) solid var(--foco);
 		border-radius: 8px;
 	}
 	.name {
@@ -185,7 +185,7 @@
 	.attempt {
 		font-weight: 400;
 		font-size: 0.8rem;
-		color: var(--muted);
+		color: var(--esmaecido);
 		margin-left: 0.35rem;
 	}
 	.old {
@@ -209,23 +209,23 @@
 	.progress {
 		height: 4px;
 		margin: 0 0.85rem 0.65rem;
-		background: var(--badge-neutral-bg);
+		background: var(--chip);
 		border-radius: 999px;
 		overflow: hidden;
 	}
 	.bar {
 		height: 100%;
-		background: var(--accent);
+		background: var(--laranja);
 		transition: width 0.5s;
 	}
 	.job-error {
 		margin: 0 0.85rem 0.65rem;
-		color: var(--badge-err-fg);
+		color: var(--erro);
 		font-size: 0.85rem;
 		overflow-wrap: anywhere;
 	}
 	.logs {
-		border-top: 1px solid var(--border);
+		border-top: 1px solid var(--borda);
 		padding: 0.5rem 0.85rem 0.75rem;
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 		font-size: 0.78rem;
@@ -242,14 +242,14 @@
 		overflow-wrap: anywhere;
 	}
 	.log.warning .msg {
-		color: var(--badge-busy-fg);
+		color: var(--aviso);
 	}
 	.log.error .msg {
-		color: var(--badge-err-fg);
+		color: var(--erro);
 	}
 	.time,
 	.muted,
 	.chevron {
-		color: var(--muted);
+		color: var(--esmaecido);
 	}
 </style>

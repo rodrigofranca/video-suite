@@ -141,9 +141,9 @@
 		display: grid;
 		gap: 0.6rem;
 		padding: 0.75rem;
-		border: 1px solid var(--border);
+		border: 1px solid var(--borda);
 		border-radius: 8px;
-		background: var(--surface);
+		background: var(--superficie);
 	}
 	.title {
 		display: grid;
@@ -154,8 +154,8 @@
 		font: inherit;
 		padding: 0.4rem 0.5rem;
 		border-radius: 6px;
-		border: 1px solid var(--border);
-		background: var(--bg);
+		border: 1px solid var(--borda-controle);
+		background: var(--fundo);
 		color: inherit;
 		min-width: 0;
 	}
@@ -196,7 +196,7 @@
 		font-size: 0.85rem;
 	}
 	.error {
-		color: var(--badge-err-fg);
+		color: var(--erro);
 	}
 	.buttons {
 		display: flex;

@@ -1,0 +1,115 @@
+/* The dashboard's own base, loaded after the design system (src/lib/ds,
+   docs/adr/0041). */
+
+:root {
+	/* The column of the screens and of the top's content. */
+	--largura-app: 960px;
+	/* The room the bottom bar takes at the foot of a phone's screen
+	   (routes/+layout.svelte); none where the places are in the top. */
+	--altura-barra: 0px;
+}
+
+/* The design system sizes headings for a site. In the application a page's
+   title is its tipo-secao-site, a step smaller on a phone, and a section's
+   title is its tipo-subtitulo. */
+h1 {
+	font-size: clamp(24px, 3.2vw, 28px);
+	line-height: 1.15;
+	letter-spacing: -0.01em;
+}
+h2 {
+	margin: 0 0 var(--espaco-3);
+	font-size: 19px;
+	line-height: 1.25;
+	letter-spacing: 0;
+}
+
+main {
+	max-width: var(--largura-app);
+	padding-top: var(--espaco-5);
+}
+
+/* On a phone the bottom bar stays over the foot of the screen: the page ends
+   above it, and what sticks to the foot of the screen sticks above it. */
+@media (max-width: 900px) {
+	:root {
+		--altura-barra: calc(var(--alvo) + var(--espaco-3) + var(--traco) + env(safe-area-inset-bottom, 0px));
+	}
+	main {
+		padding-bottom: calc(var(--altura-barra) + var(--espaco-8));
+	}
+}
+
+/* Until every screen is rebuilt with the design system's classes, the ones
+   the screens already use keep their sizes and wear its looks: its main
+   button, its outlined button, its card. The button that deletes is the
+   outlined one in the color of an error. */
+.button,
+button.primary,
+button.secondary,
+button.danger {
+	font: inherit;
+	font-weight: 700;
+	text-decoration: none;
+	border: var(--traco) solid;
+	border-radius: var(--raio-controle);
+	cursor: pointer;
+}
+.button,
+button.primary {
+	display: inline-block;
+	padding: 0.5rem 1rem;
+	color: var(--fundo);
+	background: var(--texto);
+	border-color: var(--texto);
+}
+.button:hover,
+button.primary:hover {
+	background: var(--esmaecido);
+	border-color: var(--esmaecido);
+}
+button.secondary {
+	padding: 0.3rem 0.8rem;
+	font-size: 0.85rem;
+	color: var(--texto);
+	background: var(--superficie);
+	border-color: var(--borda-controle);
+}
+button.danger {
+	padding: 0.5rem 1rem;
+	font-size: 0.9rem;
+	color: var(--erro);
+	background: var(--superficie);
+	border-color: var(--erro);
+}
+button.secondary:hover,
+button.danger:hover {
+	background: var(--chip);
+}
+button.primary:disabled,
+button.secondary:disabled,
+button.danger:disabled {
+	color: var(--esmaecido);
+	background: var(--chip);
+	border-color: var(--chip);
+	cursor: default;
+}
+.button:focus-visible,
+button.primary:focus-visible,
+button.secondary:focus-visible,
+button.danger:focus-visible {
+	outline: var(--traco-foco) solid var(--foco);
+	outline-offset: 2px;
+}
+.card {
+	padding: var(--espaco-4);
+	background: var(--superficie);
+	border: var(--traco) solid var(--borda);
+	border-radius: var(--raio-cartao);
+}
+.muted {
+	color: var(--esmaecido);
+}
+.error {
+	color: var(--erro);
+}

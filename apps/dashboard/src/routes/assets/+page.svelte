@@ -58,7 +58,7 @@
 				<a class="card item" href="/assets/{asset.id}" data-testid="asset-row">
 					<div class="thumb">
 						{#if asset.thumbnailUrl}
-							<img src={asset.thumbnailUrl} alt="" loading="lazy" data-testid="thumbnail" />
+							<img crossorigin="anonymous" src={asset.thumbnailUrl} alt="" loading="lazy" data-testid="thumbnail" />
 						{/if}
 						{#if asset.metadata?.durationSeconds}
 							<span class="duration">{formatClock(asset.metadata.durationSeconds)}</span>
@@ -92,15 +92,21 @@
 		flex: 1 1 14rem;
 		max-width: 22rem;
 	}
+	/* On a wide screen the search is the field at the top (routes/+layout.svelte). */
+	@media (min-width: 901px) {
+		.search {
+			display: none;
+		}
+	}
 	.search input {
 		width: 100%;
 		box-sizing: border-box;
 		font: inherit;
 		padding: 0.45rem 0.75rem;
-		border: 1px solid var(--border);
+		border: 1px solid var(--borda-controle);
 		border-radius: 8px;
-		background: var(--surface);
-		color: var(--text);
+		background: var(--superficie);
+		color: var(--texto);
 	}
 	.empty {
 		text-align: center;
@@ -123,14 +129,14 @@
 		text-decoration: none;
 	}
 	.item:hover {
-		border-color: var(--accent);
+		border-color: var(--borda-controle);
 	}
 	.thumb {
 		position: relative;
 		aspect-ratio: 16 / 9;
 		border-radius: 6px;
 		overflow: hidden;
-		background: var(--badge-neutral-bg);
+		background: var(--chip);
 	}
 	.thumb img {
 		width: 100%;
