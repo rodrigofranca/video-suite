@@ -1,7 +1,5 @@
-// How the dashboard writes numbers, dates, times and names. The screens rebuilt
-// with the design system are in Brazilian Portuguese (docs/adr/0041, 0042):
-// numbers and dates are written that way everywhere, and the names that end in
-// En serve the screens still in English and go away with them.
+// How the dashboard writes numbers, dates, times and names: in Brazilian
+// Portuguese, as its screens are (docs/adr/0041, 0044).
 
 const locale = 'pt-BR';
 
@@ -112,6 +110,15 @@ const states: Record<string, { word: string; tone: 'ok' | 'erro' | 'atencao' | '
 
 export const stateOf = (status: string) => states[status] ?? { word: status, tone: 'aberto' as const };
 
+/** The symbol that goes before a state's word, by its tone: "✓ Concluída", "→ Processando". */
+export const stateSymbol = { ok: '✓', erro: '✗', aberto: '○', atencao: '→' } as const;
+
+/** A whole number with the thousands apart: 12.480. */
+export const formatNumber = (n: number) => n.toLocaleString(locale);
+
+/** "inglês" → "Inglês", for the start of a line or an option. */
+export const capital = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
 /** "1 corte", "3 cortes". */
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -168,30 +175,13 @@ export function formatUsd(v: number): string {
 	return `US$ ${decimal(v, digits)}`;
 }
 
-// Names for the screens still in English: Search and Presets.
-
-const captionStyleLabelsEn: Record<string, string> = {
-	highlight: 'Highlighted word',
-	box: 'Word box',
-	karaoke: 'Karaoke',
-	'one-word': 'One word at a time',
-	lines: 'Lines'
-};
-
-export const captionStyleLabelEn = (style: string) => captionStyleLabelsEn[style] ?? style;
-
-const languageNamesEn = new Intl.DisplayNames(['en'], { type: 'language' });
-
-/** "en" → "English"; falls back to the code. */
-export function languageNameEn(code: string): string {
-	try {
-		return languageNamesEn.of(code) ?? code;
-	} catch {
-		return code;
-	}
+/** The cost of a group of calls: "—" when no call had a price, with "+" when some did not. */
+export function formatCost(g: { calls: number; unpricedCalls: number; costUsd: number }): string {
+	if (g.unpricedCalls === g.calls) return '—';
+	return formatUsd(g.costUsd) + (g.unpricedCalls > 0 ? '+' : '');
 }
 
-/** What a preset does, on one line: "Word box, top, pink, caps · English". */
+/** What a preset's captions are, on one line: "Caixa na palavra, em cima, rosa, maiúsculas · inglês". */
 export function describeCaptions(p: {
 	captions: boolean;
 	captionStyle: string;
@@ -200,10 +190,10 @@ export function describeCaptions(p: {
 	captionCaps: boolean | null;
 	captionLanguage: string;
 }): string {
-	if (!p.captions) return 'No captions';
-	const parts = [captionStyleLabelEn(p.captionStyle)];
-	if (p.captionPosition && p.captionPosition !== 'bottom') parts.push(p.captionPosition);
-	if (p.captionColor) parts.push(p.captionColor);
-	if (p.captionCaps !== null) parts.push(p.captionCaps ? 'caps' : 'no caps');
-	return parts.join(', ') + (p.captionLanguage ? ` · ${languageNameEn(p.captionLanguage)}` : ' · spoken language');
+	if (!p.captions) return 'Sem legenda';
+	const parts = [captionStyleLabel(p.captionStyle)];
+	if (p.captionPosition && p.captionPosition !== 'bottom') parts.push(captionPositionLabel(p.captionPosition).toLowerCase());
+	if (p.captionColor) parts.push(captionColorLabel(p.captionColor).toLowerCase());
+	if (p.captionCaps !== null) parts.push(p.captionCaps ? 'maiúsculas' : 'sem maiúsculas');
+	return parts.join(', ') + (p.captionLanguage ? ` · ${languageName(p.captionLanguage)}` : ' · idioma do vídeo');
 }

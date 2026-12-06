@@ -1,4 +1,4 @@
-import { styleColor, type Clip, type ClipExport, type Preset, type Vignette, type Watermark } from './api';
+import { styleColor, type Clip, type ClipExport, type ClipFormat, type Preset, type Vignette, type Watermark } from './api';
 import {
 	captionColorLabel,
 	captionPositionLabel,
@@ -10,7 +10,7 @@ import {
 import { isActive } from './jobs';
 
 // What the clips show in words, and how their list is put together
-// (docs/adr/0037, 0042). Plain functions, so they are tested without a browser.
+// (docs/adr/0037, 0042, 0043). Plain functions, so they are tested without a browser.
 
 /** The two groups of the list: the clips made from a quote, in the order of the video, and the suggested ones, best first. */
 export function groupClips(clips: Clip[]): { quotes: Clip[]; suggested: Clip[] } {
@@ -52,6 +52,27 @@ export function stateInLine(state: ClipState): { text: string; tone: Tone } {
 			return { text: '✗ falhou', tone: 'erro' };
 		default:
 			return { text: '', tone: '' };
+	}
+}
+
+/** What a clip's row offers in the table of clips (docs/adr/0043): nothing while it exports, its file, its files, or an export. */
+export type RowAction =
+	| { kind: 'none' }
+	| { kind: 'export'; label: string }
+	| { kind: 'download'; format: ClipFormat }
+	| { kind: 'files'; label: string };
+
+export function rowAction(state: ClipState): RowAction {
+	switch (state.kind) {
+		case 'exporting':
+			return { kind: 'none' };
+		case 'ready':
+			if (state.outdated) return { kind: 'export', label: 'Exportar de novo' };
+			return state.files.length === 1
+				? { kind: 'download', format: state.files[0].format }
+				: { kind: 'files', label: `Baixar · ${state.files.length}` };
+		default:
+			return { kind: 'export', label: 'Exportar' };
 	}
 }
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { AIUsageGroup } from '$lib/api';
-	import { formatTokens, formatUsd } from '$lib/format';
+	import { formatCost, formatTokens, plural } from '$lib/format';
 
 	/** Tokens per day, one bar per day (days without calls included, at zero). */
 	let { days }: { days: AIUsageGroup[] } = $props();
@@ -32,8 +32,12 @@
 		return `M${x},${y0}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + barW - r}Q${x + barW},${y1} ${x + barW},${y1 + r}V${y0}Z`;
 	}
 
+	/** "4 dez", from a day's key (a date in UTC). */
 	const dayLabel = (key: string) =>
-		new Date(key + 'T00:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+		new Date(key + 'T00:00:00Z')
+			.toLocaleDateString('pt-BR', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+			.replace(' de ', ' ')
+			.replace('.', '');
 	let labelled = $derived(
 		days.length <= 2 ? days.map((_, i) => i) : [0, Math.floor((days.length - 1) / 2), days.length - 1]
 	);
@@ -42,7 +46,7 @@
 </script>
 
 <div class="chart" bind:clientWidth={width}>
-	<svg {width} {height} role="img" aria-label="Tokens per day">
+	<svg {width} {height} role="img" aria-label="Tokens por dia">
 		{#each ticks as t (t)}
 			<line class="grid" x1={m.left} x2={m.left + plotW} y1={y(t)} y2={y(t)} />
 			<text class="axis" x={m.left - 6} y={y(t)} text-anchor="end" dominant-baseline="middle">{formatTokens(t)}</text>
@@ -61,7 +65,7 @@
 				height={plotH}
 				tabindex="0"
 				role="button"
-				aria-label="{dayLabel(d.key)}: {formatTokens(tokens(d))} tokens, {formatUsd(d.costUsd)}"
+				aria-label="{dayLabel(d.key)}: {formatTokens(tokens(d))} tokens, {formatCost(d)}"
 				onpointerenter={() => (active = i)}
 				onpointerleave={() => (active = null)}
 				onfocus={() => (active = i)}
@@ -82,12 +86,12 @@
 		{@const d = days[active]}
 		<div
 			class="tip"
-			style="left: {Math.min(Math.max(m.left + active * slot + slot / 2, 90), width - 90)}px"
+			style="left: {Math.min(Math.max(m.left + active * slot + slot / 2, 120), Math.max(width - 120, 120))}px"
 			data-testid="usage-tip"
 		>
 			<strong>{dayLabel(d.key)}</strong>
-			<span>{formatTokens(d.promptTokens)} in · {formatTokens(d.completionTokens)} out</span>
-			<span>{d.calls} {d.calls === 1 ? 'call' : 'calls'} · {formatUsd(d.costUsd)}</span>
+			<span>{formatTokens(d.promptTokens)} de entrada · {formatTokens(d.completionTokens)} de saída</span>
+			<span>{plural(d.calls, 'chamada', 'chamadas')} · {formatCost(d)}</span>
 		</div>
 	{/if}
 </div>
@@ -133,9 +137,9 @@
 		transform: translate(-50%, -100%);
 		display: grid;
 		gap: 0.1rem;
-		padding: 0.4rem 0.6rem;
-		border-radius: 8px;
-		border: 1px solid var(--borda-controle);
+		padding: var(--espaco-2) var(--espaco-3);
+		border-radius: var(--raio-controle);
+		border: var(--traco) solid var(--borda-controle);
 		background: var(--superficie);
 		font-size: 0.8rem;
 		white-space: nowrap;

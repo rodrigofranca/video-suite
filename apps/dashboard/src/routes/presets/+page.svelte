@@ -65,18 +65,18 @@
 <svelte:head><title>Presets · UltraMedia</title></svelte:head>
 
 <h1>Presets</h1>
-<p class="muted intro">
-	A preset keeps how captions look, their language, and an opening and closing joined to the clip. Pick one on a clip
-	before exporting.
+<p class="legenda intro">
+	Um preset guarda o jeito da legenda, o idioma dela, os cortes secos, a abertura, o encerramento e a marca-d'água. Escolha
+	um ao exportar um corte.
 </p>
 
-{#if error}<p class="card error">{error}</p>{/if}
+{#if error}<p class="aviso" role="alert">{error}</p>{/if}
 
 <section>
-	<div class="section-head">
-		<h2>Presets</h2>
+	<div class="titulo">
+		<h2>Seus presets</h2>
 		{#if editing === null}
-			<button class="secondary" onclick={() => edit(null)} data-testid="new-preset">+ New preset</button>
+			<button class="botao" onclick={() => edit(null)} data-testid="new-preset">Criar preset</button>
 		{/if}
 	</div>
 
@@ -87,94 +87,136 @@
 	{/if}
 
 	{#if presets && presets.length > 0}
-		<ul class="list" data-testid="presets">
+		<ul class="presets" data-testid="presets">
 			{#each presets as p (p.id)}
-				<li class="card">
-					<div class="item-head">
-						<strong>{p.name}</strong>
-						<span class="spacer"></span>
-						<button class="secondary" onclick={() => edit(p)} disabled={editing !== null}>✎ Edit</button>
-						<button class="secondary" onclick={() => (confirming = p.id)}>🗑 Delete</button>
+				<li class="cartao">
+					<div class="linha">
+						<h3>{p.name}</h3>
+						<div class="acoes">
+							<button class="botao secundario" aria-label="Editar {p.name}" onclick={() => edit(p)} disabled={editing !== null}
+								>Editar</button
+							>
+							<button class="botao perigo" aria-label="Apagar {p.name}" onclick={() => (confirming = p.id)}>Apagar</button>
+						</div>
 					</div>
-					<p class="muted small">{describeCaptions(p)}{p.jumpCuts ? ' · jump cuts' : ''}</p>
-					<p class="muted small">
-						Opening: {describeVignettes(p.introHorizontalId, p.introVerticalId, vignettes ?? [])} · Closing: {describeVignettes(
-							p.outroHorizontalId,
-							p.outroVerticalId,
-							vignettes ?? []
-						)}
-					</p>
-					<p class="muted small">Watermark: {describeWatermark(p, watermarks ?? [])}</p>
+					<dl>
+						<div>
+							<dt>Legenda</dt>
+							<dd>{describeCaptions(p)}{p.jumpCuts ? ' · cortes secos' : ''}</dd>
+						</div>
+						<div>
+							<dt>Abertura</dt>
+							<dd>{describeVignettes(p.introHorizontalId, p.introVerticalId, vignettes ?? [])}</dd>
+						</div>
+						<div>
+							<dt>Encerramento</dt>
+							<dd>{describeVignettes(p.outroHorizontalId, p.outroVerticalId, vignettes ?? [], 'nenhum')}</dd>
+						</div>
+						<div>
+							<dt>Marca-d'água</dt>
+							<dd>{describeWatermark(p, watermarks ?? [])}</dd>
+						</div>
+					</dl>
 					{#if confirming === p.id}
-						<div class="confirm">
-							<span>Delete {p.name}? Its vignettes stay in the library, and exported files are kept.</span>
-							<button class="danger" onclick={() => remove(p.id)}>Yes, delete</button>
-							<button class="secondary" onclick={() => (confirming = '')}>Cancel</button>
+						<div class="confirmar" role="alert">
+							<p>Apagar o preset {p.name}? As vinhetas e as imagens ficam na biblioteca, e os arquivos já exportados também.</p>
+							<div class="acoes">
+								<button class="botao perigo" onclick={() => remove(p.id)} data-testid="delete-preset-yes">Apagar o preset</button>
+								<button class="botao secundario" onclick={() => (confirming = '')}>Cancelar</button>
+							</div>
 						</div>
 					{/if}
 				</li>
 			{/each}
 		</ul>
 	{:else if presets && editing === null}
-		<p class="card muted">No presets yet.</p>
+		<p class="legenda">Nenhum preset ainda.</p>
 	{/if}
 </section>
 
 <section>
-	<h2>Vignettes</h2>
-	<p class="muted small">
-		Openings and closings: short MP4 files, up to 100 MB and {vignetteLimits.maxSeconds} s, with or without sound.
+	<h2>Vinhetas</h2>
+	<p class="legenda">
+		Aberturas e encerramentos: arquivos MP4 curtos, de até 100 MB e {vignetteLimits.maxSeconds} s, com ou sem som.
 	</p>
-	<Library kind={vignetteKind} items={vignettes} emptyText="No vignettes yet." onchange={load} />
+	<Library kind={vignetteKind} items={vignettes} emptyText="Nenhuma vinheta ainda." onchange={load} />
 </section>
 
 <section>
-	<h2>Watermarks</h2>
-	<p class="muted small">
-		A logo laid over the clip: a PNG (keeps its transparency) or JPEG, up to 5 MB and 4096 px a side.
-	</p>
-	<Library kind={watermarkKind} items={watermarks} emptyText="No watermark images yet." onchange={load} />
+	<h2>Marcas-d'água</h2>
+	<p class="legenda">Um logo sobre o corte: PNG, que mantém a transparência, ou JPEG, de até 5 MB e 4096 px de lado.</p>
+	<Library kind={watermarkKind} items={watermarks} emptyText="Nenhuma imagem ainda." onchange={load} />
 </section>
 
 <style>
 	.intro {
-		margin: 0.25rem 0 1.25rem;
+		margin: var(--espaco-1) 0 var(--espaco-5);
+		max-width: var(--largura-texto-longo);
 	}
 	section {
-		margin-bottom: 2rem;
+		margin-bottom: var(--espaco-8);
 	}
-	.section-head {
+	section > .legenda {
+		margin: 0;
+	}
+	.titulo {
 		display: flex;
-		align-items: baseline;
+		flex-wrap: wrap;
+		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
+		gap: var(--espaco-2) var(--espaco-4);
+		margin-bottom: var(--espaco-3);
 	}
-	.list {
-		list-style: none;
+	.titulo h2 {
+		margin: 0;
+	}
+	.presets {
+		display: grid;
+		gap: var(--espaco-3);
 		margin: 0;
 		padding: 0;
+		list-style: none;
+	}
+	.presets .cartao {
 		display: grid;
-		gap: 0.6rem;
+		gap: var(--espaco-3);
 	}
-	.item-head {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-	.spacer {
-		flex: 1;
-	}
-	.small {
-		font-size: 0.85rem;
-		margin: 0.25rem 0 0;
-	}
-	.confirm {
+	.linha {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.5rem;
-		margin-top: 0.5rem;
-		font-size: 0.9rem;
+		justify-content: space-between;
+		gap: var(--espaco-2) var(--espaco-4);
+	}
+	.linha h3 {
+		margin: 0;
+	}
+	/* What the preset does: a name and what it is, a line each. */
+	dl {
+		display: grid;
+		gap: var(--espaco-1);
+		margin: 0;
+		font-size: 14px;
+		line-height: 1.5;
+	}
+	dl > div {
+		display: grid;
+		grid-template-columns: 112px minmax(0, 1fr);
+		gap: var(--espaco-3);
+	}
+	dt {
+		color: var(--esmaecido);
+	}
+	dd {
+		margin: 0;
+	}
+	.confirmar {
+		display: grid;
+		gap: var(--espaco-2);
+		padding-top: var(--espaco-3);
+		border-top: var(--traco) solid var(--borda);
+	}
+	.confirmar p {
+		color: var(--texto);
 	}
 </style>

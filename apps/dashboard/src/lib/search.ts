@@ -25,10 +25,14 @@ export function startTime(params: URLSearchParams): number | null {
 	return Number.isFinite(t) && t >= 0 ? t : null;
 }
 
-/** "3 moments", or how many more the video has than the ones shown. */
-export function matchesText(matches: number, shown: number): string {
-	if (matches > shown) return `${matches - shown} more in this video`;
-	return matches === 1 ? '1 moment' : `${matches} moments`;
+/** "3 momentos", for the line under a video's name. */
+export const momentsText = (matches: number): string => (matches === 1 ? '1 momento' : `${matches} momentos`);
+
+/** How many more moments a video has than the ones shown: "Mais 4 momentos neste vídeo", or ''. */
+export function moreText(matches: number, shown: number): string {
+	const more = matches - shown;
+	if (more <= 0) return '';
+	return more === 1 ? 'Mais 1 momento neste vídeo' : `Mais ${more} momentos neste vídeo`;
 }
 
 /** Index of the segment being said at a time, or -1. */

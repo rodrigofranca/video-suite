@@ -33,26 +33,31 @@ export function inputOf(p: Preset): PresetInput {
 	return { ...input };
 }
 
-/** "Top right" for "top-right". */
-export const cornerLabel = (position: string): string => {
-	const s = position.replace('-', ' ');
-	return s[0].toUpperCase() + s.slice(1);
+const corners: Record<string, string> = {
+	'top-right': 'Em cima, à direita',
+	'top-left': 'Em cima, à esquerda',
+	'bottom-right': 'Embaixo, à direita',
+	'bottom-left': 'Embaixo, à esquerda'
 };
 
-/** An opening or closing: "Logo (16:9) · Logo tall (9:16)", or "none". */
-export function describeVignettes(horizontal: string | null, vertical: string | null, vignettes: Vignette[]): string {
+/** "Em cima, à direita" for "top-right". */
+export const cornerLabel = (position: string): string => corners[position] ?? position;
+
+/** An opening or closing: "Logo (16:9) · Logo alto (9:16)", or "nenhuma" (or "nenhum"). */
+export function describeVignettes(horizontal: string | null, vertical: string | null, vignettes: Vignette[], none = 'nenhuma'): string {
 	const name = (id: string) => vignettes.find((v) => v.id === id)?.name ?? '';
 	const parts = [];
 	if (horizontal) parts.push(`${name(horizontal)} (16:9)`);
 	if (vertical) parts.push(`${name(vertical)} (9:16)`);
-	return parts.join(' · ') || 'none';
+	return parts.join(' · ') || none;
 }
 
-/** "Logo, top right, 15%, 80% opacity", or "none". */
+/** "Logo, em cima à direita, 15%, opacidade de 80%", or "nenhuma". */
 export function describeWatermark(p: PresetInput, watermarks: Watermark[]): string {
 	const name = watermarks.find((w) => w.id === p.watermarkId)?.name;
-	if (!p.watermarkId || !name) return 'none';
-	return `${name}, ${cornerLabel(p.watermarkPosition).toLowerCase()}, ${p.watermarkSize}%, ${p.watermarkOpacity}% opacity`;
+	if (!p.watermarkId || !name) return 'nenhuma';
+	const corner = cornerLabel(p.watermarkPosition).toLowerCase().replace(',', '');
+	return `${name}, ${corner}, ${p.watermarkSize}%, opacidade de ${p.watermarkOpacity}%`;
 }
 
 /** Where a preview of a 16:9 or 9:16 frame puts the watermark, as CSS: the

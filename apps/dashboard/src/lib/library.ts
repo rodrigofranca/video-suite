@@ -7,7 +7,7 @@ import {
 	vignetteLimits,
 	watermarkFileUrl
 } from './api';
-import { formatBytes } from './format';
+import { formatBytes, formatSeconds } from './format';
 
 // The brand library's kinds of file, as the API has them (docs/adr/0033,
 // 0037): what each accepts, how it is named and shown, and its calls. One
@@ -22,7 +22,7 @@ export interface LibraryItem {
 }
 
 export interface LibraryKind<T extends LibraryItem = LibraryItem> {
-	/** For test ids and messages: "vignette", "watermark". */
+	/** For test ids: "vignette", "watermark". */
 	id: string;
 	accept: string;
 	namePlaceholder: string;
@@ -44,13 +44,13 @@ export interface LibraryKind<T extends LibraryItem = LibraryItem> {
 export const vignettes: LibraryKind = {
 	id: 'vignette',
 	accept: 'video/mp4,.mp4',
-	namePlaceholder: 'e.g. Logo opening',
+	namePlaceholder: 'ex.: Abertura com o logo',
 	preview: 'video',
 	check: (file) =>
 		!file.name.toLowerCase().endsWith('.mp4')
-			? 'Only .mp4 files are accepted.'
+			? 'Só arquivos .mp4 são aceitos.'
 			: file.size > vignetteLimits.maxBytes
-				? 'A vignette can be up to 100 MB.'
+				? 'Uma vinheta pode ter até 100 MB.'
 				: '',
 	nameOf: (file) => file.name.replace(/\.mp4$/i, ''),
 	inspect: (file) =>
@@ -63,10 +63,10 @@ export const vignettes: LibraryKind = {
 				URL.revokeObjectURL(url);
 				const seconds = probe.duration;
 				resolve({
-					note: `${probe.videoWidth}x${probe.videoHeight} · ${seconds.toFixed(1)} s`,
+					note: `${probe.videoWidth}×${probe.videoHeight} · ${formatSeconds(seconds)}`,
 					problem:
 						seconds > vignetteLimits.maxSeconds
-							? `It lasts ${seconds.toFixed(1)} s; vignettes can last up to ${vignetteLimits.maxSeconds} s.`
+							? `Dura ${formatSeconds(seconds)}; uma vinheta pode durar até ${vignetteLimits.maxSeconds} s.`
 							: ''
 				});
 			};
@@ -85,17 +85,17 @@ export const vignettes: LibraryKind = {
 export const watermarks: LibraryKind<LibraryItem & { width: number; height: number }> = {
 	id: 'watermark',
 	accept: 'image/png,image/jpeg',
-	namePlaceholder: 'e.g. Channel logo',
+	namePlaceholder: 'ex.: Logo do canal',
 	preview: 'image',
 	check: (file) =>
 		!/\.(png|jpe?g)$/i.test(file.name)
-			? 'Only PNG and JPEG images are accepted.'
+			? 'Só imagens PNG e JPEG são aceitas.'
 			: file.size > 5 * 1024 ** 2
-				? 'An image can be up to 5 MB.'
+				? 'Uma imagem pode ter até 5 MB.'
 				: '',
 	nameOf: (file) => file.name.replace(/\.(png|jpe?g)$/i, ''),
 	upload: uploadWatermark,
 	remove: deleteWatermark,
 	fileUrl: watermarkFileUrl,
-	details: (w) => `${w.width}x${w.height} · ${formatBytes(w.sizeBytes)}`
+	details: (w) => `${w.width}×${w.height} · ${formatBytes(w.sizeBytes)}`
 };

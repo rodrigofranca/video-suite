@@ -10,7 +10,7 @@
 		type Vignette,
 		type Watermark
 	} from '$lib/api';
-	import { captionStyleLabelEn as captionStyleLabel, languageNameEn as languageName } from '$lib/format';
+	import { capital, captionColorLabel, captionPositionLabel, captionStyleLabel, languageName } from '$lib/format';
 	import { cornerLabel, watermarkOpacities, watermarkPreviewStyle, watermarkSizes } from '$lib/presets';
 
 	// A preset being made or changed (docs/adr/0030, 0031): its captions,
@@ -34,7 +34,11 @@
 	let form = $state<PresetInput>({ ...initial });
 	let saving = $state(false);
 	let formError = $state('');
-	const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+	const slots = [
+		{ id: 'opening', legend: 'Abertura', h: 'introHorizontalId', v: 'introVerticalId' },
+		{ id: 'closing', legend: 'Encerramento', h: 'outroHorizontalId', v: 'outroVerticalId' }
+	] as const;
 
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
@@ -50,39 +54,39 @@
 	}
 </script>
 
-<form class="card preset-form" onsubmit={save} data-testid="preset-form">
-	<label class="wide">
-		Name
-		<input bind:value={form.name} maxlength="60" required placeholder="e.g. My channel" data-testid="preset-name" />
+<form class="cartao destaque" onsubmit={save} data-testid="preset-form">
+	<label class="campo nome">
+		Nome
+		<input bind:value={form.name} maxlength="60" required placeholder="ex.: Meu canal" data-testid="preset-name" />
 	</label>
 	<fieldset>
-		<legend>Captions</legend>
-		<label class="check">
-			<input type="checkbox" bind:checked={form.captions} data-testid="preset-captions" /> Burn captions in
+		<legend>Legenda</legend>
+		<label class="marcar">
+			<input type="checkbox" bind:checked={form.captions} data-testid="preset-captions" />Gravar a legenda no vídeo
 		</label>
 		{#if form.captions}
-			<div class="row">
-				<label>
-					Style
+			<div class="grade">
+				<label class="campo">
+					Estilo
 					<select bind:value={form.captionStyle} data-testid="preset-style">
 						{#each captionStyles as s (s)}<option value={s}>{captionStyleLabel(s)}</option>{/each}
 					</select>
 				</label>
-				<label>
-					Position
+				<label class="campo">
+					Posição
 					<select bind:value={form.captionPosition}>
-						{#each captionPositions as p (p)}<option value={p}>{capitalize(p)}</option>{/each}
+						{#each captionPositions as p (p)}<option value={p}>{captionPositionLabel(p)}</option>{/each}
 					</select>
 				</label>
-				<label>
-					Color
+				<label class="campo">
+					Cor do destaque
 					<select bind:value={form.captionColor} data-testid="preset-color">
-						<option value="">The style's own</option>
-						{#each captionColors as c (c.name)}<option value={c.name}>{capitalize(c.name)}</option>{/each}
+						<option value="">A do estilo</option>
+						{#each captionColors as c (c.name)}<option value={c.name}>{captionColorLabel(c.name)}</option>{/each}
 					</select>
 				</label>
-				<label>
-					Capitals
+				<label class="campo">
+					Maiúsculas
 					<select
 						value={form.captionCaps === null ? '' : String(form.captionCaps)}
 						onchange={(e) => {
@@ -90,46 +94,45 @@
 							form.captionCaps = v === '' ? null : v === 'true';
 						}}
 					>
-						<option value="">The style's own</option>
-						<option value="true">CAPS</option>
-						<option value="false">Normal</option>
+						<option value="">Como no estilo</option>
+						<option value="true">Tudo em maiúsculas</option>
+						<option value="false">Como foi dito</option>
 					</select>
 				</label>
-				<label>
-					Language
+				<label class="campo">
+					Idioma
 					<select bind:value={form.captionLanguage} data-testid="preset-language">
-						<option value="">Spoken language</option>
-						{#each captionLanguages as l (l)}<option value={l}>{languageName(l)}</option>{/each}
+						<option value="">O do vídeo</option>
+						{#each captionLanguages as l (l)}<option value={l}>{capital(languageName(l))}</option>{/each}
 					</select>
 				</label>
 			</div>
 		{/if}
 	</fieldset>
 	<fieldset>
-		<legend>Editing</legend>
-		<label class="check">
-			<input type="checkbox" bind:checked={form.jumpCuts} data-testid="preset-jump-cuts" /> Jump cuts: cut the pauses and
-			filler sounds out
+		<legend>Edição</legend>
+		<label class="marcar">
+			<input type="checkbox" bind:checked={form.jumpCuts} data-testid="preset-jump-cuts" />Cortes secos: tirar as pausas
 		</label>
 	</fieldset>
-	{#each [{ legend: 'Opening', h: 'introHorizontalId', v: 'introVerticalId' }, { legend: 'Closing', h: 'outroHorizontalId', v: 'outroVerticalId' }] as const as slot (slot.legend)}
+	{#each slots as slot (slot.id)}
 		<fieldset>
 			<legend>{slot.legend}</legend>
 			{#if vignettes.length === 0}
-				<p class="muted small">Upload a vignette below to use it here.</p>
+				<p class="legenda">Envie uma vinheta, mais abaixo, para usar aqui.</p>
 			{:else}
-				<div class="row">
-					<label>
-						For 16:9 clips
-						<select bind:value={form[slot.h]} data-testid="preset-{slot.legend.toLowerCase()}-horizontal">
-							<option value={null}>None</option>
+				<div class="grade">
+					<label class="campo">
+						Para cortes 16:9
+						<select bind:value={form[slot.h]} data-testid="preset-{slot.id}-horizontal">
+							<option value={null}>Nenhuma</option>
 							{#each vignettes as v (v.id)}<option value={v.id}>{v.name}</option>{/each}
 						</select>
 					</label>
-					<label>
-						For 9:16 clips
-						<select bind:value={form[slot.v]} data-testid="preset-{slot.legend.toLowerCase()}-vertical">
-							<option value={null}>None</option>
+					<label class="campo">
+						Para cortes 9:16
+						<select bind:value={form[slot.v]} data-testid="preset-{slot.id}-vertical">
+							<option value={null}>Nenhuma</option>
 							{#each vignettes as v (v.id)}<option value={v.id}>{v.name}</option>{/each}
 						</select>
 					</label>
@@ -137,37 +140,35 @@
 			{/if}
 		</fieldset>
 	{/each}
-	<p class="muted small">
-		With only one version, clips in the other shape show it whole over a blurred copy of itself.
-	</p>
+	<p class="legenda">Com uma versão só, os cortes do outro formato mostram a vinheta inteira sobre uma cópia desfocada dela.</p>
 	<fieldset>
-		<legend>Watermark</legend>
+		<legend>Marca-d'água</legend>
 		{#if watermarks.length === 0}
-			<p class="muted small">Upload an image below to use it here.</p>
+			<p class="legenda">Envie uma imagem, mais abaixo, para usar aqui.</p>
 		{:else}
-			<div class="row">
-				<label>
-					Image
+			<div class="grade">
+				<label class="campo">
+					Imagem
 					<select bind:value={form.watermarkId} data-testid="preset-watermark">
-						<option value={null}>None</option>
+						<option value={null}>Nenhuma</option>
 						{#each watermarks as w (w.id)}<option value={w.id}>{w.name}</option>{/each}
 					</select>
 				</label>
 				{#if form.watermarkId}
-					<label>
-						Corner
+					<label class="campo">
+						Canto
 						<select bind:value={form.watermarkPosition} data-testid="preset-watermark-position">
 							{#each watermarkPositions as p (p)}<option value={p}>{cornerLabel(p)}</option>{/each}
 						</select>
 					</label>
-					<label>
-						Size
+					<label class="campo">
+						Tamanho
 						<select bind:value={form.watermarkSize} data-testid="preset-watermark-size">
 							{#each watermarkSizes as n (n)}<option value={n}>{n}%</option>{/each}
 						</select>
 					</label>
-					<label>
-						Opacity
+					<label class="campo">
+						Opacidade
 						<select bind:value={form.watermarkOpacity} data-testid="preset-watermark-opacity">
 							{#each watermarkOpacities as n (n)}<option value={n}>{n}%</option>{/each}
 						</select>
@@ -175,109 +176,86 @@
 				{/if}
 			</div>
 			{#if form.watermarkId}
-				<div class="previews" data-testid="watermark-preview">
-					{#each [true, false] as vertical (vertical)}
-						<div class="frame" class:vertical>
-							<img src={watermarkFileUrl(form.watermarkId)} alt="" style={watermarkPreviewStyle(form, vertical)} />
-							<span>{vertical ? '9:16' : '16:9'}</span>
+				<div class="previas" data-testid="watermark-preview">
+					{#each [false, true] as vertical (vertical)}
+						<div class="previa">
+							<figure class="quadro" class:vertical>
+								<img src={watermarkFileUrl(form.watermarkId)} alt="" style={watermarkPreviewStyle(form, vertical)} />
+							</figure>
+							<span class="legenda">{vertical ? '9:16' : '16:9'}</span>
 						</div>
 					{/each}
 				</div>
-				<p class="muted small">
-					The size is a share of the clip's shorter side, so it looks the same in both shapes. It goes under the
-					captions and not on the opening or closing.
+				<p class="legenda">
+					O tamanho é uma parte do lado menor do corte, então fica igual nos dois formatos. A marca fica sob a legenda e não
+					aparece na abertura nem no encerramento.
 				</p>
 			{/if}
 		{/if}
 	</fieldset>
-	{#if formError}<p class="error">{formError}</p>{/if}
-	<div class="buttons">
-		<button class="primary" disabled={saving} data-testid="preset-save">{saving ? 'Saving…' : 'Save preset'}</button>
-		<button type="button" class="secondary" onclick={oncancel}>Cancel</button>
+	{#if formError}<p class="erro" role="alert">✗ {formError}</p>{/if}
+	<div class="acoes">
+		<button class="botao" disabled={saving} data-testid="preset-save">{saving ? 'Salvando…' : 'Salvar preset'}</button>
+		<button type="button" class="botao secundario" onclick={oncancel}>Cancelar</button>
 	</div>
 </form>
 
 <style>
-	.previews {
+	form {
+		display: grid;
+		gap: var(--espaco-4);
+		margin-bottom: var(--espaco-4);
+	}
+	.nome {
+		max-width: 400px;
+	}
+	/* A part of the preset: its name over its fields, with a line above. */
+	fieldset {
+		display: grid;
+		gap: var(--espaco-2);
+		min-width: 0;
+		margin: 0;
+		padding: var(--espaco-3) 0 0;
+		border: 0;
+		border-top: var(--traco) solid var(--borda);
+	}
+	legend {
+		float: left;
+		width: 100%;
+		padding: 0;
+		font-weight: 700;
+	}
+	.grade {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+		gap: var(--espaco-3);
+	}
+	.legenda {
+		margin: 0;
+	}
+	.previas {
 		display: flex;
-		align-items: end;
-		gap: 1rem;
-		margin-top: 0.6rem;
+		align-items: flex-end;
+		gap: var(--espaco-4);
 	}
-	.frame {
-		position: relative;
+	.previa {
+		display: grid;
+		justify-items: center;
+		gap: var(--espaco-1);
+	}
+	.previa figure.quadro {
 		width: 160px;
-		aspect-ratio: 16 / 9;
-		background: linear-gradient(135deg, #3b4252, #1f2430);
-		border-radius: 6px;
-		overflow: hidden;
+		border-radius: var(--raio-chip);
 	}
-	.frame.vertical {
+	.previa figure.quadro.vertical {
 		width: 90px;
-		aspect-ratio: 9 / 16;
 	}
-	.frame img {
+	.previa img {
 		position: absolute;
 		height: auto;
 	}
-	.frame span {
-		position: absolute;
-		left: 50%;
-		bottom: 4px;
-		transform: translateX(-50%);
-		font-size: 0.7rem;
-		color: #c8ccd4;
-	}
-	.small {
-		font-size: 0.85rem;
-		margin: 0.25rem 0 0;
-	}
-	.preset-form {
-		display: grid;
-		gap: 0.75rem;
-		margin-bottom: 0.75rem;
-	}
-	fieldset {
-		border: 1px solid var(--borda);
-		border-radius: 8px;
-		padding: 0.5rem 0.75rem 0.75rem;
+	.erro {
 		margin: 0;
-		min-width: 0;
-	}
-	legend {
-		font-weight: 600;
-		padding: 0 0.25rem;
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.6rem 1rem;
-		margin-top: 0.4rem;
-	}
-	label {
-		display: grid;
-		gap: 0.2rem;
-		font-size: 0.9rem;
-		min-width: 0;
-	}
-	label.check {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-	}
-	input:not([type='checkbox']):not([type='file']),
-	select {
-		font: inherit;
-		padding: 0.35rem 0.5rem;
-		border-radius: 6px;
-		border: 1px solid var(--borda-controle);
-		background: var(--superficie);
-		color: inherit;
-		max-width: 100%;
-	}
-	.buttons {
-		display: flex;
-		gap: 0.5rem;
-		align-items: center;
+		color: var(--erro);
 	}
 </style>

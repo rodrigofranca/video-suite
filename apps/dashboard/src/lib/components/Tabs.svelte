@@ -6,7 +6,8 @@
 		tabs,
 		value = $bindable(),
 		label,
-		id
+		id,
+		few = false
 	}: {
 		tabs: { id: T; label: string }[];
 		value: T;
@@ -14,6 +15,8 @@
 		label: string;
 		/** A prefix for the ids of the tabs and of their panels. */
 		id: string;
+		/** Two or three tabs with room to spare: each takes the width of its name, from the left. */
+		few?: boolean;
 	} = $props();
 
 	let list: HTMLElement;
@@ -39,7 +42,7 @@
 
 <!-- The keys are handled where the tabs are, as the pattern of tabs asks. -->
 <!-- svelte-ignore a11y_interactive_supports_focus -->
-<div class="abas muitas" role="tablist" aria-label={label} bind:this={list} onkeydown={key}>
+<div class="abas" class:muitas={!few} class:justas={few} role="tablist" aria-label={label} bind:this={list} onkeydown={key}>
 	{#each tabs as t (t.id)}
 		<button
 			role="tab"

@@ -356,15 +356,18 @@ export class ApiError extends Error {
 	}
 }
 
+/** What the dashboard says when the API does not answer. The API's own messages come as it writes them, in English. */
+const unreachable = `Não consegui falar com a API em ${API_URL}. Ela está rodando (make dev-api)?`;
+
 async function getJSON<T>(path: string): Promise<T> {
 	let res: Response;
 	try {
 		res = await fetch(API_URL + path);
 	} catch {
-		throw new ApiError(`Could not reach the API at ${API_URL}. Is it running (make dev-api)?`, 0);
+		throw new ApiError(unreachable, 0);
 	}
 	const body = await res.json().catch(() => ({}));
-	if (!res.ok) throw new ApiError(body.error ?? `Request failed (${res.status})`, res.status);
+	if (!res.ok) throw new ApiError(body.error ?? `O pedido falhou (${res.status}).`, res.status);
 	return body as T;
 }
 
@@ -400,10 +403,10 @@ async function sendJSON<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: st
 			body: JSON.stringify(data)
 		});
 	} catch {
-		throw new ApiError(`Could not reach the API at ${API_URL}. Is it running (make dev-api)?`, 0);
+		throw new ApiError(unreachable, 0);
 	}
 	const body = await res.json().catch(() => ({}));
-	if (!res.ok) throw new ApiError(body.error ?? `Request failed (${res.status})`, res.status);
+	if (!res.ok) throw new ApiError(body.error ?? `O pedido falhou (${res.status}).`, res.status);
 	return body as T;
 }
 
@@ -504,10 +507,10 @@ function sendForm<T>(
 				/* not JSON */
 			}
 			if (xhr.status === okStatus) resolve(body);
-			else reject(new ApiError(body.error ?? `Upload failed (${xhr.status})`, xhr.status));
+			else reject(new ApiError(body.error ?? `O envio falhou (${xhr.status}).`, xhr.status));
 		};
 		xhr.onerror = () =>
-			reject(new ApiError(`Could not reach the API at ${API_URL}. Is it running (make dev-api)?`, 0));
+			reject(new ApiError(unreachable, 0));
 		const form = new FormData();
 		for (const [name, value] of fields) form.append(name, value);
 		xhr.send(form);

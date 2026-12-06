@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchesText, momentLink, searchLink, segmentAt, startTime } from './search';
+import { momentLink, momentsText, moreText, searchLink, segmentAt, startTime } from './search';
 
 describe('search links', () => {
 	it('opens the video at the moment, keeping the query', () => {
@@ -28,11 +28,13 @@ describe('startTime', () => {
 	});
 });
 
-describe('matchesText', () => {
-	it('counts the moments, or the ones not shown', () => {
-		expect(matchesText(1, 1)).toBe('1 moment');
-		expect(matchesText(2, 2)).toBe('2 moments');
-		expect(matchesText(7, 3)).toBe('4 more in this video');
+describe('the moments of a video', () => {
+	it('counts them, and the ones not shown', () => {
+		expect(momentsText(1)).toBe('1 momento');
+		expect(momentsText(5)).toBe('5 momentos');
+		expect(moreText(3, 3)).toBe('');
+		expect(moreText(4, 3)).toBe('Mais 1 momento neste vídeo');
+		expect(moreText(7, 3)).toBe('Mais 4 momentos neste vídeo');
 	});
 });
 

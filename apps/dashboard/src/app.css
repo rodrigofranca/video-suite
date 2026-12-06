@@ -63,77 +63,14 @@ main:has(> .tela-cheia) {
 		padding: 0;
 	}
 }
-
-/* Until every screen is rebuilt with the design system's classes, the ones
-   the screens already use keep their sizes and wear its looks: its main
-   button, its outlined button, its card. The button that deletes is the
-   outlined one in the color of an error. */
-.button,
-button.primary,
-button.secondary,
-button.danger {
-	font: inherit;
-	font-weight: 700;
-	text-decoration: none;
-	border: var(--traco) solid;
-	border-radius: var(--raio-controle);
-	cursor: pointer;
-}
-.button,
-button.primary {
-	display: inline-block;
-	padding: 0.5rem 1rem;
-	color: var(--fundo);
-	background: var(--texto);
-	border-color: var(--texto);
-}
-.button:hover,
-button.primary:hover {
-	background: var(--esmaecido);
-	border-color: var(--esmaecido);
-}
-button.secondary {
-	padding: 0.3rem 0.8rem;
-	font-size: 0.85rem;
-	color: var(--texto);
-	background: var(--superficie);
-	border-color: var(--borda-controle);
-}
-button.danger {
-	padding: 0.5rem 1rem;
-	font-size: 0.9rem;
-	color: var(--erro);
-	background: var(--superficie);
-	border-color: var(--erro);
-}
-button.secondary:hover,
-button.danger:hover {
-	background: var(--chip);
-}
-button.primary:disabled,
-button.secondary:disabled,
-button.danger:disabled {
-	color: var(--esmaecido);
-	background: var(--chip);
-	border-color: var(--chip);
-	cursor: default;
-}
-.button:focus-visible,
-button.primary:focus-visible,
-button.secondary:focus-visible,
-button.danger:focus-visible {
-	outline: var(--traco-foco) solid var(--foco);
-	outline-offset: 2px;
-}
-.card {
-	padding: var(--espaco-4);
-	background: var(--superficie);
-	border: var(--traco) solid var(--borda);
-	border-radius: var(--raio-cartao);
-}
-.muted {
-	color: var(--esmaecido);
-}
-.error {
-	color: var(--erro);
+/* With room for two columns (docs/adr/0043) such a screen, and the top's
+   content with it, is wider than the column of the others; and the height it
+   asks for before it scrolls is the one two columns need. */
+@media (min-width: 1200px) {
+	:root:has(main > .tela-cheia) {
+		--largura-app: 1440px;
+	}
+	main:has(> .tela-cheia) {
+		min-height: 640px;
+	}
 }

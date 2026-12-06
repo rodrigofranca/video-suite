@@ -456,3 +456,12 @@ table.escolher th[scope="row"] > button { display: block; width: 100%; min-heigh
 table.escolher th[scope="rowgroup"] { height: auto; padding: 14px 12px 6px; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--link); background: var(--superficie); cursor: default; }
 table.escolher tbody + tbody th[scope="rowgroup"] { border-top: var(--traco) solid var(--borda); }
 table.escolher th[scope="rowgroup"] .legenda { float: right; font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+/* Progresso: div.progresso com role="progressbar" e um div dentro, com a largura do que já foi feito. */
+.progresso { height: 6px; overflow: hidden; background: var(--chip); border-radius: var(--raio-barra); }
+.progresso > div { height: 100%; background: var(--laranja); transition: width 0.3s; }
+@media (prefers-reduced-motion: reduce) { .progresso > div { transition: none; } }
+
+/* Campo de arquivo: o input de arquivo do navegador dentro de label.campo, com o botão dele como um chip. */
+.campo input[type="file"] { padding: 6px; font-size: 14px; line-height: 30px; }
+.campo input[type="file"]::file-selector-button { height: 30px; margin: 0 10px 0 0; padding: 0 12px; font-family: var(--font-uol); font-size: 14px; font-weight: 700; color: var(--texto); background: var(--chip); border: 0; border-radius: var(--raio-chip); cursor: pointer; }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getJobLogs, type Job, type JobLog } from '$lib/api';
-	import { formatDuration, formatTime, languageName, stateOf } from '$lib/format';
+	import { formatDuration, formatTime, languageName, stateOf, stateSymbol } from '$lib/format';
 
 	// The steps a video went through, as the design system's timeline
 	// (docs/adr/0042): each with its state in words, and, opened, its records
@@ -24,7 +24,6 @@
 	let rerunError = $state('');
 
 	// A state is said with its symbol and its word, never by the color alone.
-	const symbols = { ok: '✓', erro: '✗', aberto: '○', atencao: '→' };
 
 	// Translations into different languages are different steps, not attempts.
 	const translation = (j: Job) =>
@@ -103,7 +102,7 @@
 					>{label(job)}{#if attempt && attempt.total > 1}<span class="tentativa">{` · tentativa ${attempt.n}`}</span>{/if}</strong
 				>
 				<span class="como">
-					<span class="estado {st.tone === 'aberto' ? '' : st.tone}" data-testid="job-state">{symbols[st.tone]} {st.word}</span
+					<span class="estado {st.tone === 'aberto' ? '' : st.tone}" data-testid="job-state">{stateSymbol[st.tone]} {st.word}</span
 					>{#if job.status === 'running' && job.progress > 0}{' '}· {job.progress}%{:else if took}{' '}· {took}{/if}
 				</span>
 			</button>
@@ -209,16 +208,7 @@
 		color: var(--esmaecido);
 	}
 	.progresso {
-		height: 6px;
 		margin-top: var(--espaco-1);
-		overflow: hidden;
-		background: var(--chip);
-		border-radius: var(--raio-barra);
-	}
-	.progresso div {
-		height: 100%;
-		background: var(--laranja);
-		transition: width 0.3s;
 	}
 	.erro {
 		color: var(--erro);
