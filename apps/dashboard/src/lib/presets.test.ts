@@ -7,13 +7,14 @@ const marks = [{ id: 'w', name: 'Badge', filename: '', sizeBytes: 1, width: 8, h
 
 describe('presets in words', () => {
 	it('names openings, closings and the watermark', () => {
-		expect(describeVignettes(null, null, vignettes)).toBe('none');
+		expect(describeVignettes(null, null, vignettes)).toBe('nenhuma');
+		expect(describeVignettes(null, null, vignettes, 'nenhum')).toBe('nenhum');
 		expect(describeVignettes('v', 'v', vignettes)).toBe('Logo (16:9) · Logo (9:16)');
-		expect(describeWatermark(blankPreset(), marks)).toBe('none');
+		expect(describeWatermark(blankPreset(), marks)).toBe('nenhuma');
 		expect(describeWatermark({ ...blankPreset(), watermarkId: 'w', watermarkPosition: 'bottom-left' }, marks)).toBe(
-			'Badge, bottom left, 15%, 80% opacity'
+			'Badge, embaixo à esquerda, 15%, opacidade de 80%'
 		);
-		expect(cornerLabel('top-right')).toBe('Top right');
+		expect(cornerLabel('top-right')).toBe('Em cima, à direita');
 	});
 
 	it('edits a preset without its id and dates', () => {

@@ -143,7 +143,7 @@
 
 <svelte:head><title>{v.asset?.filename ?? 'Vídeo'} · UltraMedia</title></svelte:head>
 
-<div class="tela-cheia video" lang="pt-BR">
+<div class="tela-cheia video">
 	{#if v.error}
 		<p class="aviso" role="alert">{v.error}</p>
 	{:else if !v.asset}

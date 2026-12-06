@@ -41,7 +41,7 @@
 
 <div class="faixa" aria-hidden="true"></div>
 
-<header class="topo compacto" class:da-pagina={!!top} lang="pt-BR">
+<header class="topo compacto" class:da-pagina={!!top}>
 	{#if top}
 		<a class="voltar" href={top.back.href} aria-label={top.back.label} data-testid="top-back">
 			<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -90,7 +90,7 @@
 	{@render children()}
 </main>
 
-<nav class="barra-inferior" aria-label="Principal" lang="pt-BR">
+<nav class="barra-inferior" aria-label="Principal">
 	<a href="/assets" aria-current={current('/assets')}>Vídeos</a>
 	<a href="/search" aria-current={current('/search')}>Buscar</a>
 	<a href="/upload" aria-current={current('/upload')}>Enviar</a>

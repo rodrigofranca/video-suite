@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends LibraryItem">
+	import { inWords } from '$lib/format';
 	import type { LibraryItem, LibraryKind } from '$lib/library';
 
 	// One kind of file in the brand library: the upload form and the list
@@ -67,121 +68,116 @@
 	}
 </script>
 
-<form class="card upload" onsubmit={upload}>
-	<label>
-		Name
+<form class="cartao envio" onsubmit={upload}>
+	<label class="campo">
+		Nome
 		<input bind:value={name} maxlength="60" placeholder={kind.namePlaceholder} data-testid="{kind.id}-name" />
 	</label>
-	<label class="file">
-		File
+	<label class="campo" class:erro={!!problem}>
+		Arquivo
 		<input type="file" accept={kind.accept} onchange={pick} disabled={progress !== null} data-testid="{kind.id}-file" />
+		{#if problem}
+			<small role="alert">✗ {problem}</small>
+		{:else if note}
+			<small>{note}</small>
+		{/if}
 	</label>
-	{#if note}<span class="muted small">{note}</span>{/if}
-	<button class="primary" disabled={!file || !!problem || progress !== null} data-testid="{kind.id}-upload">
-		{progress === null ? 'Upload' : `Uploading… ${Math.round(progress * 100)}%`}
+	<button class="botao secundario" disabled={!file || !!problem || progress !== null} data-testid="{kind.id}-upload">
+		{progress === null ? 'Enviar' : `Enviando… ${Math.round(progress * 100)}%`}
 	</button>
-	{#if problem}<p class="error wide">{problem}</p>{/if}
 </form>
 
-{#if listError}<p class="error">{listError}</p>{/if}
+{#if listError}<p class="aviso" role="alert">{listError}</p>{/if}
 {#if items && items.length > 0}
-	<ul class="list" data-testid="{kind.id}s">
+	<ul class="arquivos" data-testid="{kind.id}s">
 		{#each items as item (item.id)}
-			<li class="card">
-				<div class="item-head">
-					{#if kind.preview === 'image'}<img class="thumb" src={kind.fileUrl(item.id)} alt="" />{/if}
-					<strong>{item.name}</strong>
-					<span class="muted small">{kind.details(item)}</span>
-					<span class="spacer"></span>
-					{#if kind.preview === 'video'}
-						<button class="secondary" onclick={() => (playing = playing === item.id ? '' : item.id)}>
-							{playing === item.id ? 'Hide' : '▶ Play'}
-						</button>
-					{/if}
-					<button
-						class="secondary"
-						disabled={item.usedBy.length > 0}
-						title={item.usedBy.length > 0 ? 'Used by a preset: take it out first' : `Delete this ${kind.id}`}
-						onclick={() => remove(item.id)}>🗑 Delete</button
-					>
+			{@const used = item.usedBy.length > 0}
+			<li class="cartao">
+				<div class="linha">
+					{#if kind.preview === 'image'}<img class="amostra" src={kind.fileUrl(item.id)} alt="" />{/if}
+					<div class="sobre">
+						<strong>{item.name}</strong>
+						<span class="legenda">{kind.details(item)}</span>
+					</div>
+					<div class="acoes">
+						{#if kind.preview === 'video'}
+							<button
+								class="botao secundario"
+								aria-expanded={playing === item.id}
+								onclick={() => (playing = playing === item.id ? '' : item.id)}>{playing === item.id ? 'Fechar' : 'Ver'}</button
+							>
+						{/if}
+						<button class="botao perigo" disabled={used} aria-label="Apagar {item.name}" onclick={() => remove(item.id)}
+							>Apagar</button
+						>
+					</div>
 				</div>
-				{#if item.usedBy.length > 0}<p class="muted small">Used by {item.usedBy.join(', ')}</p>{/if}
+				{#if used}
+					<p class="legenda">Em uso no preset {inWords(item.usedBy)}: tire de lá antes de apagar.</p>
+				{/if}
 				{#if playing === item.id}
-					<!-- svelte-ignore a11y_media_has_caption -->
-					<video src={kind.fileUrl(item.id)} controls playsinline autoplay></video>
+					<figure class="quadro">
+						<!-- svelte-ignore a11y_media_has_caption -->
+						<video src={kind.fileUrl(item.id)} controls playsinline autoplay></video>
+					</figure>
 				{/if}
 			</li>
 		{/each}
 	</ul>
 {:else if items}
-	<p class="card muted">{emptyText}</p>
+	<p class="legenda vazio">{emptyText}</p>
 {/if}
 
 <style>
-	.upload {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		gap: 0.75rem;
-		margin: 0.5rem 0 0.75rem;
-	}
-	label {
+	.envio {
 		display: grid;
-		gap: 0.2rem;
-		font-size: 0.9rem;
-		min-width: 0;
+		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+		align-items: end;
+		gap: var(--espaco-3);
+		margin: var(--espaco-3) 0;
 	}
-	input:not([type='file']) {
-		font: inherit;
-		padding: 0.35rem 0.5rem;
-		border-radius: 6px;
-		border: 1px solid var(--borda-controle);
-		background: var(--superficie);
-		color: inherit;
-		max-width: 100%;
+	.envio .campo {
+		align-self: start;
 	}
-	input[type='file'] {
-		max-width: 100%;
-		font-size: 0.85rem;
+	.envio .botao {
+		justify-self: start;
 	}
-	.wide {
-		flex-basis: 100%;
-		margin: 0;
-	}
-	.list {
-		list-style: none;
+	.arquivos {
+		display: grid;
+		gap: var(--espaco-2);
 		margin: 0;
 		padding: 0;
+		list-style: none;
+	}
+	.arquivos .cartao {
 		display: grid;
-		gap: 0.6rem;
+		gap: var(--espaco-2);
+		padding: var(--espaco-3) var(--espaco-4);
 	}
-	.item-head {
+	.linha {
 		display: flex;
-		align-items: center;
 		flex-wrap: wrap;
-		gap: 0.5rem;
+		align-items: center;
+		gap: var(--espaco-2) var(--espaco-3);
 	}
-	.spacer {
-		flex: 1;
-	}
-	.small {
-		font-size: 0.85rem;
-		margin: 0.25rem 0 0;
+	.sobre {
+		flex: 1 1 160px;
+		display: grid;
+		min-width: 0;
 	}
 	/* A checkerboard shows the image's transparency. */
-	.thumb {
-		height: 32px;
+	.amostra {
+		height: 40px;
 		max-width: 96px;
 		object-fit: contain;
-		border-radius: 4px;
-		background: repeating-conic-gradient(#c8ccd4 0% 25%, #f1f2f5 0% 50%) 50% / 12px 12px;
+		border-radius: var(--raio-codigo);
+		background: repeating-conic-gradient(var(--borda) 0% 25%, var(--superficie) 0% 50%) 50% / 12px 12px;
 	}
-	video {
-		display: block;
+	figure.quadro {
 		width: 100%;
-		max-height: 360px;
-		margin-top: 0.5rem;
-		border-radius: 8px;
-		background: #000;
+		max-width: 480px;
+	}
+	.vazio {
+		margin: 0;
 	}
 </style>

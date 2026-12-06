@@ -8,13 +8,14 @@
 	let file = $state<File | null>(null);
 	let progress = $state<number | null>(null);
 	let error = $state('');
+	let percent = $derived(Math.round((progress ?? 0) * 100));
 
 	function pick(e: Event) {
 		const input = e.currentTarget as HTMLInputElement;
 		file = input.files?.[0] ?? null;
 		error = '';
-		if (file && !file.name.toLowerCase().endsWith('.mp4')) error = 'Only .mp4 files are accepted.';
-		else if (file && file.size > MAX_BYTES) error = 'The file is larger than 2 GB.';
+		if (file && !file.name.toLowerCase().endsWith('.mp4')) error = 'Só arquivos .mp4 são aceitos.';
+		else if (file && file.size > MAX_BYTES) error = 'O arquivo tem mais de 2 GB.';
 	}
 
 	async function submit(e: SubmitEvent) {
@@ -31,80 +32,47 @@
 	}
 </script>
 
-<svelte:head><title>Upload · UltraMedia</title></svelte:head>
+<svelte:head><title>Enviar vídeo · UltraMedia</title></svelte:head>
 
-<h1>Upload a video</h1>
-<p class="muted">MP4 up to 2 GB. Processing starts as soon as the upload finishes.</p>
+<h1>Enviar vídeo</h1>
+<p class="legenda intro">MP4 de até 2 GB. O processamento começa assim que o envio termina.</p>
 
-<form class="card" onsubmit={submit}>
-	<label class="drop">
+<form class="cartao" onsubmit={submit}>
+	<label class="campo" class:erro={!!error}>
+		Arquivo
 		<input type="file" accept="video/mp4,.mp4" onchange={pick} disabled={progress !== null} data-testid="file" />
-		{#if file}
-			<span class="name">{file.name}</span>
-			<span class="muted">{formatBytes(file.size)}</span>
-		{:else}
-			<span>Choose an MP4 file</span>
+		{#if error}
+			<small role="alert" data-testid="upload-error">✗ {error}</small>
+		{:else if file}
+			<small>{file.name} · {formatBytes(file.size)}</small>
 		{/if}
 	</label>
 
 	{#if progress !== null}
-		<div class="progress" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
-			<div class="bar" style="width: {progress * 100}%"></div>
+		<div>
+			<div class="progresso" role="progressbar" aria-label="Envio do vídeo" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+				<div style="width: {percent}%"></div>
+			</div>
+			<p class="legenda" role="status">{progress < 1 ? `Enviando… ${percent}%` : 'Salvando…'}</p>
 		</div>
-		<p class="muted">{progress < 1 ? `Uploading… ${Math.round(progress * 100)}%` : 'Saving…'}</p>
 	{/if}
 
-	{#if error}
-		<p class="error" data-testid="upload-error">{error}</p>
-	{/if}
-
-	<button class="primary" type="submit" disabled={!file || !!error || progress !== null}>Upload</button>
+	<button class="botao" type="submit" disabled={!file || !!error || progress !== null}>Enviar vídeo →</button>
 </form>
 
 <style>
-	h1 {
-		margin-bottom: 0.25rem;
+	.intro {
+		margin: var(--espaco-1) 0 var(--espaco-4);
 	}
 	form {
-		margin-top: 1rem;
 		display: grid;
-		gap: 1rem;
+		gap: var(--espaco-4);
+		max-width: 560px;
 	}
-	.drop {
-		display: grid;
-		gap: 0.25rem;
-		justify-items: center;
-		padding: 2rem 1rem;
-		border: 2px dashed var(--borda-controle);
-		border-radius: 10px;
-		cursor: pointer;
-		text-align: center;
+	.progresso + p {
+		margin-top: var(--espaco-1);
 	}
-	.drop:hover {
-		border-color: var(--texto);
-	}
-	.drop input {
-		max-width: 100%;
-	}
-	.name {
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-	.progress {
-		height: 8px;
-		background: var(--chip);
-		border-radius: 999px;
-		overflow: hidden;
-	}
-	.bar {
-		height: 100%;
-		background: var(--laranja);
-		transition: width 0.2s;
-	}
-	button {
+	.botao {
 		justify-self: start;
-	}
-	p {
-		margin: 0;
 	}
 </style>

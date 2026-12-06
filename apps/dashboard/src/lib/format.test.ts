@@ -1,20 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	formatBytes,
-	formatClock,
-	formatClockTenths,
-	formatDay,
-	formatDuration,
-	formatLength,
-	formatSeconds,
-	formatTokens,
-	formatUsd,
-	inWords,
-	isoDuration,
-	languageName,
-	plural,
-	stateOf
-} from './format';
+import { describeCaptions, formatBytes, formatClock, formatCost, formatClockTenths, formatDay, formatDuration, formatLength, formatSeconds, formatTokens, formatUsd, inWords, isoDuration, languageName, plural, stateOf } from './format';
 
 describe('numbers and names, as Brazilian Portuguese writes them', () => {
 	it('uses the decimal comma', () => {
@@ -70,5 +55,24 @@ describe('times', () => {
 		expect(isoDuration(3737)).toBe('PT1H2M17S');
 		expect(isoDuration(5)).toBe('PT5S');
 		expect(isoDuration(3600)).toBe('PT1H0M0S');
+	});
+});
+
+describe('the cost of a group of calls', () => {
+	it('marks what has no price', () => {
+		expect(formatCost({ calls: 3, unpricedCalls: 0, costUsd: 0.00039 })).toBe('US$ 0,00039');
+		expect(formatCost({ calls: 3, unpricedCalls: 1, costUsd: 0.00039 })).toBe('US$ 0,00039+');
+		expect(formatCost({ calls: 3, unpricedCalls: 3, costUsd: 0 })).toBe('—');
+	});
+});
+
+describe('a preset in words', () => {
+	const captions = { captions: true, captionStyle: 'box', captionPosition: 'bottom', captionColor: '', captionCaps: null, captionLanguage: '' };
+	it('says what its captions are', () => {
+		expect(describeCaptions(captions)).toBe('Caixa na palavra · idioma do vídeo');
+		expect(describeCaptions({ ...captions, captionPosition: 'top', captionColor: 'pink', captionCaps: true, captionLanguage: 'en' })).toBe(
+			'Caixa na palavra, em cima, rosa, maiúsculas · inglês'
+		);
+		expect(describeCaptions({ ...captions, captions: false })).toBe('Sem legenda');
 	});
 });
