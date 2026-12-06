@@ -267,7 +267,8 @@ details > figure.terminal { margin-top: 10px; }
 .abas > :focus-visible, .falas li > :focus-visible, .lista li > :focus-visible, table.escolher th > button:focus-visible, .barra-inferior a:focus-visible { outline: var(--traco-foco) solid var(--foco); outline-offset: -2px; }
 
 /* Botão: button.botao ou a.botao. O principal é o mais escuro da tela; sobre a faixa ele inverte sozinho.
-   secundario tem contorno, discreto é só o texto na cor de link, largo ocupa a linha, icone é quadrado. */
+   secundario tem contorno, discreto é só o texto na cor de link, largo ocupa a linha, icone é quadrado.
+   perigo é o que apaga: contorno e rótulo na cor de erro. */
 .botao { display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-2); min-height: var(--alvo); margin: 0; padding: 0 18px; font-family: var(--font-uol); font-size: 15px; font-weight: 700; line-height: 1.2; text-decoration: none; white-space: nowrap; color: var(--fundo); background: var(--texto); border: var(--traco) solid var(--texto); border-radius: var(--raio-controle); cursor: pointer; }
 .botao:hover { background: var(--esmaecido); border-color: var(--esmaecido); }
 .botao svg { flex: none; width: 20px; height: 20px; }
@@ -275,6 +276,8 @@ details > figure.terminal { margin-top: 10px; }
 .botao.secundario:hover { background: var(--chip); }
 .botao.discreto { padding: 0 var(--espaco-1); color: var(--link); background: none; border-color: transparent; }
 .botao.discreto:hover { text-decoration: underline; background: none; border-color: transparent; }
+.botao.perigo { color: var(--erro); background: var(--superficie); border-color: var(--erro); }
+.botao.perigo:hover { background: var(--chip); }
 .botao.largo { display: flex; width: 100%; }
 .botao.icone { width: var(--alvo); padding: 0; }
 .botao:disabled, .botao[aria-disabled="true"] { color: var(--esmaecido); background: var(--chip); border-color: var(--chip); cursor: default; }
@@ -300,12 +303,18 @@ details > figure.terminal { margin-top: 10px; }
 .topo .entrada, .topo .campo input, .topo .campo select { border-color: var(--faixa-esmaecido); }
 
 /* Abas: div.abas com um button (ou a) por aba; a ativa leva aria-selected="true" (ou aria-current="page")
-   e o sublinhado laranja. justas alinha as abas pelo texto, à esquerda, em tela larga. */
+   e o sublinhado laranja. justas alinha as abas pelo texto, à esquerda, em tela larga. muitas serve a quatro
+   abas no celular: cada uma toma a largura do nome e uma parte do que sobra, e a barra rola de lado se
+   não couberem. */
 .abas { display: flex; min-width: 0; border-bottom: var(--traco) solid var(--borda); }
 .abas > * { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: var(--alvo); margin: 0 0 calc(-1 * var(--traco)); padding: var(--traco-aba) var(--espaco-3) 0; font-family: var(--font-uol); font-size: 15px; font-weight: 400; line-height: 1.2; text-decoration: none; white-space: nowrap; color: var(--esmaecido); background: none; border: 0; border-bottom: var(--traco-aba) solid transparent; border-radius: 0; cursor: pointer; }
 .abas > :hover { color: var(--texto); }
 .abas > [aria-selected="true"], .abas > [aria-current="page"] { font-weight: 700; color: var(--texto); border-bottom-color: var(--laranja); }
 .abas.justas > * { flex: 0 0 auto; }
+/* A barra que rola corta o que passa da borda: o fio de baixo vira um traço por dentro, e a aba ativa o cobre. */
+.abas.muitas { overflow-x: auto; scrollbar-width: none; border-bottom: 0; box-shadow: inset 0 calc(-1 * var(--traco)) 0 var(--borda); }
+.abas.muitas::-webkit-scrollbar { display: none; }
+.abas.muitas > * { flex: 1 0 auto; margin-bottom: 0; padding-inline: var(--espaco-2); }
 
 /* Barra inferior: nav.barra-inferior, a navegação de um aplicativo no celular, com um a por destino;
    o atual leva aria-current="page" e o traço laranja em cima. */
@@ -368,7 +377,8 @@ mark, .grifo { padding: 1px 2px; color: var(--sobre-marca); background: var(--gr
 /* Falas: ol.falas, a transcrição: um li por fala, com time.tempo e o texto na família de leitura. A fala é
    um button (toca dali) ou um a (abre o vídeo ali); a atual leva aria-current="true". menor é a lista densa,
    linhas põe um fio entre as falas, ao-lado leva o tempo para uma coluna à esquerda. li.mais é a última
-   linha, a que leva ao resto ("Ver os outros 2 momentos →"), em texto de interface. */
+   linha, a que leva ao resto ("Ver os outros 2 momentos →"), em texto de interface. Para marcar uma citação,
+   a fala é um div e cada palavra, um button.palavra: as marcadas levam aria-pressed="true" e o grifo. */
 .falas { display: grid; align-content: start; margin: 0; padding: 0; list-style: none; }
 .falas li { margin: 0; min-width: 0; }
 .falas li > * { display: block; width: 100%; min-height: var(--alvo); margin: 0; padding: var(--espaco-2) var(--espaco-4); font-family: var(--font-leitura); font-size: 18px; font-weight: 400; line-height: 1.55; text-align: left; text-decoration: none; overflow-wrap: anywhere; color: var(--texto); background: none; border: 0; border-radius: 0; }
@@ -380,6 +390,11 @@ mark, .grifo { padding: 1px 2px; color: var(--sobre-marca); background: var(--gr
 .falas.linhas li + li { border-top: var(--traco) solid var(--borda); }
 .falas.ao-lado li > * { padding-left: calc(var(--espaco-4) + 72px); }
 .falas.ao-lado .tempo { display: inline-block; width: 72px; margin: 0 0 0 -72px; }
+.falas .palavra { display: inline; margin: 0; padding: 3px 0; font: inherit; color: inherit; background: none; border: 0; border-radius: var(--raio-barra); cursor: pointer; }
+.falas .palavra:hover { background: var(--chip); }
+.falas .palavra:focus-visible { outline: var(--traco-foco) solid var(--foco); outline-offset: 1px; }
+/* O grifo de uma palavra alcança o da seguinte, por cima do espaço entre elas. */
+.falas .palavra[aria-pressed="true"] { color: var(--sobre-marca); background: var(--grifo); box-shadow: 0.15em 0 0 var(--grifo), -0.15em 0 0 var(--grifo); }
 /* Dentro de um cartão as falas vão de borda a borda; no fim do cartão, até a borda de baixo. */
 .cartao > .falas { margin: var(--espaco-3) -20px 0; }
 .cartao > .falas:last-child { margin-bottom: -18px; }
@@ -391,13 +406,15 @@ mark, .grifo { padding: 1px 2px; color: var(--sobre-marca); background: var(--gr
 .cartao .quando { color: var(--link); }
 
 /* Quadro: figure.quadro, o quadro do vídeo, 16:9; vertical é 9:16, reto vai de ponta a ponta no celular,
-   miniatura é o quadro pequeno ao lado de um título. Dentro: o video ou a img, o button.tocar e o time.tempo. */
+   miniatura é o quadro pequeno ao lado de um título. Dentro: o video ou a img, o button.tocar e o time.tempo.
+   A img preenche o quadro; o video aparece inteiro, com o fundo do quadro nas sobras. */
 figure.quadro { position: relative; display: grid; place-items: center; max-width: 100%; margin: 0; aspect-ratio: 16 / 9; overflow: hidden; color: var(--faixa-texto); background: var(--codigo-fundo); border-radius: var(--raio-cartao); }
 figure.quadro.vertical { aspect-ratio: 9 / 16; }
 figure.quadro.reto { border-radius: 0; }
 figure.quadro.miniatura { flex: none; width: 64px; border-radius: var(--raio-chip); }
 figure.quadro.miniatura.vertical { width: 54px; }
 figure.quadro video, figure.quadro img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+figure.quadro video { object-fit: contain; }
 figure.quadro .tocar { position: relative; display: grid; place-items: center; width: 56px; height: 56px; margin: 0; padding: 0; color: var(--faixa); background: var(--faixa-texto); border: 0; border-radius: 50%; cursor: pointer; }
 figure.quadro .tocar svg { width: 22px; height: 22px; }
 figure.quadro .tempo { position: absolute; left: var(--espaco-3); bottom: var(--espaco-2); color: var(--faixa-texto); }
@@ -405,8 +422,9 @@ figure.quadro figcaption { position: absolute; top: var(--espaco-2); right: var(
 
 /* Lista: ol.lista (ou ul.lista), os itens de uma coleção para escolher, como os cortes de um vídeo. Um li por
    item, com um button (ou a) que leva o span.titulo e o span.meta: o time.tempo, um detalhe curto e, no fim,
-   o span.estado (ok é o pronto). O escolhido leva aria-current="true" e a barra laranja. div.grupo abre um
-   grupo: o h3.olho e, à direita, a .legenda que diz a ordem. */
+   o span.estado (ok é o pronto, erro o que falhou, atencao o que pede uma ação). O escolhido leva
+   aria-current="true" e a barra laranja. div.grupo abre um grupo: o h3.olho e, à direita, a .legenda que diz
+   a ordem. */
 .lista { margin: 0; padding: 0; list-style: none; }
 .lista li { margin: 0; min-width: 0; }
 .lista li + li { border-top: var(--traco) solid var(--borda); }
@@ -417,6 +435,8 @@ figure.quadro figcaption { position: absolute; top: var(--espaco-2); right: var(
 .lista .meta { display: flex; align-items: center; gap: var(--espaco-2); margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--esmaecido); }
 .estado { white-space: nowrap; color: var(--esmaecido); }
 .estado.ok { font-weight: 700; color: var(--ok); }
+.estado.erro { font-weight: 700; color: var(--erro); }
+.estado.atencao { font-weight: 700; color: var(--aviso); }
 .lista .estado { margin-left: auto; }
 .grupo { display: flex; align-items: baseline; justify-content: space-between; gap: var(--espaco-2); padding: 14px var(--espaco-4) 6px; line-height: 1.4; }
 .grupo > h3, .grupo > .olho { margin: 0; }

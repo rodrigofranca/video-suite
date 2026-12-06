@@ -1,83 +1,99 @@
 <script lang="ts">
-	import { metadataUrl, type AssetDetail } from '$lib/api';
-	import { formatBitrate, formatBytes, formatClock, formatDate, formatResolution, formatTokens, formatUsd } from '$lib/format';
+	import { metadataUrl, type AssetDetail, type Transcript } from '$lib/api';
+	import {
+		formatBitrate,
+		formatBytes,
+		formatClock,
+		formatDate,
+		formatResolution,
+		formatTokens,
+		formatUsd,
+		languageName,
+		plural
+	} from '$lib/format';
 
-	// What is known about a video: its media, its file, the AI it used.
-	let { asset }: { asset: AssetDetail } = $props();
+	// What is known about a video: its media, its file, its transcript, the AI it used.
+	let { asset, transcript = null }: { asset: AssetDetail; transcript?: Transcript | null } = $props();
 	let meta = $derived(asset.metadata ?? null);
 </script>
 
-<dl class="card details" data-testid="details">
+<dl class="detalhes" data-testid="details">
 	{#if meta}
-		<dt>Duration</dt>
+		<dt>Duração</dt>
 		<dd>{formatClock(meta.durationSeconds)}</dd>
 		{#if meta.width}
-			<dt>Resolution</dt>
+			<dt>Resolução</dt>
 			<dd>{formatResolution(meta.width, meta.height)}</dd>
 		{/if}
 		{#if asset.playback && asset.playback.renditions.length > 0}
-			<dt>Qualities</dt>
+			<dt>Qualidades</dt>
 			<dd data-testid="qualities">{asset.playback.renditions.map((r) => r.name).join(' · ')}</dd>
 		{/if}
-		<dt>Video</dt>
+		<dt>Vídeo</dt>
 		<dd>{meta.videoCodec}{meta.frameRate ? ` · ${meta.frameRate} fps` : ''}</dd>
 		{#if meta.audioCodec}
-			<dt>Audio</dt>
+			<dt>Áudio</dt>
 			<dd>{meta.audioCodec}</dd>
 		{/if}
 		{#if meta.bitRate}
-			<dt>Bitrate</dt>
+			<dt>Taxa de bits</dt>
 			<dd>{formatBitrate(meta.bitRate)}</dd>
 		{/if}
 	{/if}
 	{#if asset.source}
-		<dt>Size</dt>
+		<dt>Tamanho</dt>
 		<dd>{formatBytes(asset.source.sizeBytes)}</dd>
 	{/if}
-	<dt>Uploaded</dt>
+	<dt>Enviado em</dt>
 	<dd>{formatDate(asset.createdAt)}</dd>
-	<dt>AI usage</dt>
+	{#if transcript}
+		<dt>Transcrição</dt>
+		<dd data-testid="transcript-meta">
+			{languageName(transcript.language)} · Whisper {transcript.model} · {plural(transcript.segments.length, 'fala', 'falas')}
+		</dd>
+	{/if}
+	<dt>Uso de IA</dt>
 	<dd data-testid="ai-usage">
 		{#if asset.aiUsage.calls === 0}
-			<span class="muted">None yet</span>
+			<span class="esmaecido">Nenhum ainda</span>
 		{:else}
 			{formatTokens(asset.aiUsage.promptTokens + asset.aiUsage.completionTokens)} tokens · {formatUsd(
 				asset.aiUsage.costUsd
-			)}{asset.aiUsage.unpricedCalls > 0 ? ' + unpriced' : ''}
-			<span class="muted usage-detail">
+			)}{asset.aiUsage.unpricedCalls > 0 ? ' + chamadas sem preço' : ''}
+			<span class="legenda">
 				{asset.aiUsage.byAction
 					.map((a) => `${a.label || a.key} ${formatTokens(a.promptTokens + a.completionTokens)}`)
-					.join(' · ')} · {asset.aiUsage.calls}
-				{asset.aiUsage.calls === 1 ? 'call' : 'calls'}
+					.join(' · ')} · {plural(asset.aiUsage.calls, 'chamada', 'chamadas')}
 			</span>
 		{/if}
 	</dd>
 	{#if asset.source}
 		<dt>SHA-256</dt>
-		<dd class="mono">{asset.source.checksum.slice(0, 16)}…</dd>
+		<dd class="codigo">{asset.source.checksum.slice(0, 16)}…</dd>
 	{/if}
 	{#if asset.playback || meta}
-		<dt>Files</dt>
+		<dt>Arquivos</dt>
 		<dd class="links">
 			{#if asset.playback}
-				<a href={asset.playback.manifestUrl} target="_blank" rel="noreferrer">HLS playlist</a>
+				<a href={asset.playback.manifestUrl} target="_blank" rel="noreferrer">Lista HLS</a>
 			{/if}
 			{#if meta}
-				<a href={metadataUrl(asset.id)} target="_blank" rel="noreferrer">ffprobe JSON</a>
+				<a href={metadataUrl(asset.id)} target="_blank" rel="noreferrer">JSON do ffprobe</a>
 			{/if}
 		</dd>
 	{/if}
-	<dt>Asset ID</dt>
-	<dd class="mono">{asset.id}</dd>
+	<dt>ID</dt>
+	<dd class="codigo">{asset.id}</dd>
 </dl>
 
 <style>
-	.details {
+	.detalhes {
 		display: grid;
-		grid-template-columns: auto 1fr;
-		gap: 0.4rem 1rem;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--espaco-2) var(--espaco-4);
 		margin: 0;
-		font-size: 0.9rem;
+		font-size: 15px;
+		line-height: 1.4;
 	}
 	dt {
 		color: var(--esmaecido);
@@ -86,17 +102,16 @@
 		margin: 0;
 		overflow-wrap: anywhere;
 	}
-	.usage-detail {
+	.legenda {
 		display: block;
-		font-size: 0.85rem;
 	}
 	.links {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.75rem;
+		gap: var(--espaco-1) var(--espaco-4);
 	}
-	.mono {
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 0.8rem;
+	.codigo {
+		font-family: var(--font-mono);
+		font-size: 13px;
 	}
 </style>

@@ -16,6 +16,6 @@ describe('library kinds', () => {
 	it('names a file after itself', () => {
 		expect(vignettes.nameOf(file('Logo opening.mp4'))).toBe('Logo opening');
 		expect(watermarks.nameOf(file('badge.PNG'))).toBe('badge');
-		expect(watermarks.details({ id: 'w', name: 'b', sizeBytes: 2048, usedBy: [], width: 260, height: 80 })).toBe('260x80 · 2.0 KB');
+		expect(watermarks.details({ id: 'w', name: 'b', sizeBytes: 2048, usedBy: [], width: 260, height: 80 })).toBe('260x80 · 2,0 KB');
 	});
 });

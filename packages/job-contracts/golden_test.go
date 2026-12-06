@@ -107,7 +107,7 @@ func TestJobTypesTable(t *testing.T) {
 			t.Fatalf("After names %s and %s; both must be in JobTypes", first, then)
 		}
 	}
-	if Label(JobTypeTranscodeHLS) != "HLS encoding" || Label("make-coffee") != "make-coffee" {
+	if Label(JobTypeTranscodeHLS) != "Codificação do vídeo" || Label("make-coffee") != "make-coffee" {
 		t.Fatal("Label")
 	}
 	if got := TypesOf(WorkerAI); !slices.Equal(got, []string{JobTypeTranscribeAudio, JobTypeAnalyzeTranscript,

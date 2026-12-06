@@ -1,46 +1,54 @@
 <script lang="ts">
-	import { clipLimits } from '$lib/api';
-	import { formatClockTenths } from '$lib/format';
-	import { quoteProblem, quoteTitle } from '$lib/quote';
+	import { formatClockTenths, formatSeconds } from '$lib/format';
+	import { quoteProblem } from '$lib/quote';
 
-	// The quote picked in the transcript, about to become a clip
-	// (docs/adr/0039): what was said, its range, a title, and the buttons.
+	// The bar at the foot of the transcript while a quote is marked
+	// (docs/adr/0039, 0042): what to tap next, then the quote's range and the
+	// way to hear it and to make the clip. The clip is named after the quote;
+	// the name can be changed later, with the clip.
 	let {
-		text,
-		start,
-		end,
+		range,
+		done,
+		units,
 		busy = false,
 		onpreview,
 		oncreate,
 		oncancel
 	}: {
-		/** What was said; a new quote resets the title to it. */
-		text: string;
-		start: number;
-		end: number;
-		/** Another job of the video is pending or running: the clip must wait. */
+		/** The range of what is marked, or null before the first tap. */
+		range: { start: number; end: number } | null;
+		/** The last word was tapped too. */
+		done: boolean;
+		/** What is tapped: words, or whole sentences in a transcript without word timings. */
+		units: 'words' | 'sentences';
+		/** Another step of the video is pending or running: the clip must wait. */
 		busy?: boolean;
 		onpreview?: (start: number, end: number) => void;
-		oncreate: (title: string) => Promise<void>;
+		oncreate: () => Promise<void>;
 		oncancel: () => void;
 	} = $props();
 
-	let title = $state('');
 	let saving = $state(false);
 	let error = $state('');
 
-	$effect(() => {
-		title = quoteTitle(text);
-		error = '';
-	});
-
-	let problem = $derived(quoteProblem(start, end) || (title.trim() === '' ? 'The title cannot be empty.' : ''));
+	let problem = $derived(range && done ? quoteProblem(range.start, range.end) : '');
+	let hint = $derived(
+		!range
+			? units === 'words'
+				? 'Toque na primeira palavra da citação.'
+				: 'Esta transcrição não tem o tempo de cada palavra: toque na primeira frase da citação.'
+			: !done
+				? units === 'words'
+					? 'Agora toque na última palavra.'
+					: 'Agora toque na última frase.'
+				: ''
+	);
 
 	async function create() {
 		saving = true;
 		error = '';
 		try {
-			await oncreate(title.trim());
+			await oncreate();
 		} catch (e) {
 			error = (e as Error).message;
 		} finally {
@@ -49,76 +57,57 @@
 	}
 </script>
 
-<div class="bar" data-testid="quote-bar">
-	<p class="quote">“{text}”</p>
-	<p class="muted when" data-testid="quote-range">
-		{formatClockTenths(start)}–{formatClockTenths(end)} · {(end - start).toFixed(1)} s
-	</p>
-	<label class="title">
-		Title
-		<input bind:value={title} maxlength={clipLimits.maxTitle} data-testid="quote-title" />
-	</label>
-	{#if problem}<p class="error" data-testid="quote-problem">{problem}</p>{/if}
-	{#if busy && !problem}<p class="muted note">Wait until the video's jobs finish to make the clip.</p>{/if}
-	{#if error}<p class="error">{error}</p>{/if}
-	<div class="buttons">
-		<button class="secondary" onclick={() => onpreview?.(start, end)} data-testid="quote-preview">▶ Preview</button>
-		<button class="primary" disabled={!!problem || busy || saving} onclick={create} data-testid="quote-create">
-			{saving ? 'Making the clip…' : '✂ Make the clip'}
+<div class="cartao destaque citacao" data-testid="quote-bar">
+	<div class="sobre">
+		<strong>{range && done ? 'Citação marcada' : 'Marcando a citação'}</strong>
+		{#if range}
+			<span class="tempo" data-testid="quote-range"
+				>{formatClockTenths(range.start)}–{formatClockTenths(range.end)} · {formatSeconds(range.end - range.start)}</span
+			>
+		{/if}
+		{#if hint}<p data-testid="pick-hint">{hint}</p>{/if}
+		{#if problem}<p class="problema" data-testid="quote-problem">{problem}</p>{/if}
+		{#if busy && range && done && !problem}<p>Espere o processamento do vídeo terminar para criar o corte.</p>{/if}
+		{#if error}<p class="problema" role="alert">{error}</p>{/if}
+	</div>
+	<div class="acoes">
+		<button class="botao secundario icone" aria-label="Parar de marcar" onclick={oncancel} data-testid="quote-cancel">
+			<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+				<path d="M6 6l12 12M18 6L6 18" />
+			</svg>
 		</button>
-		<button class="secondary" onclick={oncancel}>Cancel</button>
+		{#if range}
+			<button class="botao secundario" onclick={() => onpreview?.(range.start, range.end)} data-testid="quote-preview"
+				>Ouvir</button
+			>
+			<button class="botao" disabled={!done || !!problem || busy || saving} onclick={create} data-testid="quote-create">
+				{saving ? 'Criando…' : 'Criar corte →'}
+			</button>
+		{/if}
 	</div>
 </div>
 
 <style>
-	.bar {
-		position: sticky;
-		bottom: var(--altura-barra);
-		display: grid;
-		gap: 0.4rem;
-		margin: 0.5rem 0.5rem 0;
-		padding: 0.75rem;
-		border: var(--traco) solid var(--laranja);
-		border-left-width: var(--traco-marca);
-		border-radius: var(--raio-cartao);
-		background: var(--superficie);
-	}
-	p {
-		margin: 0;
-	}
-	.quote {
-		font-weight: 600;
-		display: -webkit-box;
-		-webkit-line-clamp: 3;
-		line-clamp: 3;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-	}
-	.when,
-	.note {
-		font-size: 0.85rem;
-	}
-	.title {
-		display: grid;
-		gap: 0.2rem;
-		font-size: 0.85rem;
-	}
-	.title input {
-		font: inherit;
-		font-size: 1rem;
-		padding: 0.4rem 0.6rem;
-		border: 1px solid var(--borda-controle);
-		border-radius: 6px;
-		background: var(--superficie);
-		color: var(--texto);
-	}
-	.error {
-		font-size: 0.9rem;
-	}
-	.buttons {
+	.citacao {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.5rem;
 		align-items: center;
+		justify-content: space-between;
+		gap: var(--espaco-2) var(--espaco-3);
+		padding: var(--espaco-3);
+	}
+	.sobre {
+		flex: 1 1 200px;
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+		line-height: 1.3;
+	}
+	.sobre p {
+		font-size: 14px;
+		line-height: 1.4;
+	}
+	.sobre .problema {
+		color: var(--erro);
 	}
 </style>

@@ -81,8 +81,8 @@ export function quoteTitle(quote: string): string {
 /** Why the range cannot be a clip yet, or ''. */
 export function quoteProblem(start: number, end: number): string {
 	const length = end - start;
-	if (length < clipLimits.minSeconds) return `A clip lasts at least ${clipLimits.minSeconds} s: pick more words.`;
-	if (length > clipLimits.maxSeconds) return `A clip lasts at most ${clipLimits.maxSeconds / 60} minutes: pick fewer words.`;
+	if (length < clipLimits.minSeconds) return `Um corte dura pelo menos ${clipLimits.minSeconds} s: marque mais palavras.`;
+	if (length > clipLimits.maxSeconds) return `Um corte dura no máximo ${clipLimits.maxSeconds / 60} minutos: marque menos palavras.`;
 	return '';
 }
 

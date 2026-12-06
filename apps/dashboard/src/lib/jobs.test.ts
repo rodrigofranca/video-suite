@@ -38,9 +38,9 @@ describe('jobs', () => {
 	});
 
 	it('says how encoding goes', () => {
-		expect(encodingText(undefined)).toMatch(/appears here when HLS encoding finishes/);
-		expect(encodingText(job('transcode-hls', 'running'))).toBe('Encoding HLS…');
-		expect(encodingText(job('transcode-hls', 'running', { progress: 42 }))).toBe('Encoding HLS… 42%');
+		expect(encodingText(undefined)).toMatch(/aparece aqui quando a codificação terminar/);
+		expect(encodingText(job('transcode-hls', 'running'))).toBe('Codificando o vídeo…');
+		expect(encodingText(job('transcode-hls', 'running', { progress: 42 }))).toBe('Codificando o vídeo… 42%');
 	});
 
 	it('says what suggesting clips again does', () => {
@@ -50,10 +50,10 @@ describe('jobs', () => {
 		});
 		expect(resuggestNote(null)).toBe('');
 		expect(resuggestNote([])).toBe('');
-		expect(resuggestNote([clip(false), clip(false)])).toBe('This replaces the 2 clips below with new suggestions.');
-		expect(resuggestNote([clip(true)])).toBe('The 1 clip you made or edited stays; new suggestions are added around it.');
+		expect(resuggestNote([clip(false), clip(false)])).toBe('Isso troca os 2 cortes sugeridos por sugestões novas.');
+		expect(resuggestNote([clip(true)])).toBe('O corte que você criou ou editou fica; as sugestões novas entram ao lado dele.');
 		expect(resuggestNote([clip(true), clip(false, 'quote'), clip(false)])).toBe(
-			'This replaces the other 1 clip with new suggestions. The 2 clips you made or edited stay.'
+			'Isso troca o outro corte por sugestões novas. Os 2 cortes que você criou ou editou ficam.'
 		);
 	});
 });

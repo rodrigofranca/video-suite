@@ -25,7 +25,7 @@ What the dashboard needs and the system does not have goes into the system first
 
 The system reads the theme from `data-theme` on the root: `claro` or `escuro`. `src/app.html` sets it from the operating system's preference before the first paint, and follows a change.
 
-A part of a screen wears the other theme with the same attribute: the words over a thumbnail in `VideoPlaceholder` wear `escuro` in both.
+A part of a screen can wear the other theme with the same attribute. Nothing does today: the words over a thumbnail in `VideoPlaceholder` sit on the veil, in the colors of the top band, which are the same in both themes.
 
 ## UOL Text
 

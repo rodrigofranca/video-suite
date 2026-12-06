@@ -5,6 +5,7 @@
 	import favicon from '$lib/assets/favicon.svg';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { pageTop } from '$lib/page-top.svelte';
 	import { maxSearchLength, searchLink } from '$lib/search';
 
 	let { children } = $props();
@@ -12,8 +13,10 @@
 	// The frame of every screen, made of the design system's pieces
 	// (docs/adr/0041): on a wide screen the compact top carries the places, the
 	// search and the upload; on a phone the places are the bottom bar, and the
-	// search is the field of the Search page.
+	// search is the field of the Search page. On a phone a page can put its
+	// title and the way back in the top, in place of the brand (docs/adr/0042).
 	let typed = $state('');
+	let top = $derived(pageTop.current);
 
 	// On the Search page the top's field shows what was searched (docs/adr/0038);
 	// leaving it empties the field.
@@ -38,7 +41,18 @@
 
 <div class="faixa" aria-hidden="true"></div>
 
-<header class="topo compacto" lang="pt-BR">
+<header class="topo compacto" class:da-pagina={!!top} lang="pt-BR">
+	{#if top}
+		<a class="voltar" href={top.back.href} aria-label={top.back.label} data-testid="top-back">
+			<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<path d="M15 5l-7 7 7 7" />
+			</svg>
+		</a>
+		<div class="titulo">
+			<h1 data-testid="top-title">{top.title}</h1>
+			{#if top.detail}<p class="detalhe" data-testid="top-detail">{top.detail}</p>{/if}
+		</div>
+	{/if}
 	<a class="home" href="/assets">
 		<span class="marca" aria-hidden="true"><i></i><i></i><i></i></span>
 		<span class="projeto">UltraMedia</span>
@@ -102,6 +116,10 @@
 	header > .botao {
 		display: none;
 	}
+	/* On a phone the page's title takes the place of the brand. */
+	.da-pagina .home {
+		display: none;
+	}
 	.barra-inferior {
 		position: fixed;
 		inset: auto 0 0;
@@ -114,8 +132,16 @@
 		flex: 1 1 auto;
 		white-space: nowrap;
 	}
-	/* From here the places fit in the top, in one line. */
+	/* From here the places fit in the top, in one line, and a page shows its
+	   own title. */
 	@media (min-width: 901px) {
+		header.topo.compacto > .voltar,
+		header.topo.compacto > .titulo {
+			display: none;
+		}
+		.da-pagina .home {
+			display: flex;
+		}
 		header nav {
 			display: block;
 		}
