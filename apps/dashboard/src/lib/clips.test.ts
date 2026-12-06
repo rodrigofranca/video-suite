@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Clip, ClipExport, Preset } from './api';
-import { clipState, describeExport, faceStatus, groupClips, presetExtras, stateInBar, stateInLine } from './clips';
+import { clipState, describeExport, faceStatus, groupClips, presetExtras, rowAction, stateInBar, stateInLine } from './clips';
 import { blankPreset } from './presets';
 
 const ex = (extra: Partial<ClipExport>): ClipExport => ({
@@ -68,6 +68,17 @@ describe('the list of clips', () => {
 
 		expect(stateInLine(clipState({ exports: [] }))).toEqual({ text: '', tone: '' });
 		expect(stateInBar(clipState({ exports: [] }))).toEqual({ text: '', tone: '' });
+	});
+});
+
+describe('the table of clips', () => {
+	it('offers each row its next step', () => {
+		expect(rowAction(clipState({ exports: [] }))).toEqual({ kind: 'export', label: 'Exportar' });
+		expect(rowAction(clipState({ exports: [ex({ status: 'failed', ready: false })] }))).toEqual({ kind: 'export', label: 'Exportar' });
+		expect(rowAction(clipState({ exports: [ex({ status: 'running', ready: false, progress: 40 })] }))).toEqual({ kind: 'none' });
+		expect(rowAction(clipState({ exports: [ex({ format: 'vertical-face' })] }))).toEqual({ kind: 'download', format: 'vertical-face' });
+		expect(rowAction(clipState({ exports: [ex({}), ex({ format: 'original' })] }))).toEqual({ kind: 'files', label: 'Baixar · 2' });
+		expect(rowAction(clipState({ exports: [ex({ outdated: true })] }))).toEqual({ kind: 'export', label: 'Exportar de novo' });
 	});
 });
 

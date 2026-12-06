@@ -103,4 +103,18 @@
 		flex: 1 1 auto;
 		padding-inline: var(--espaco-3);
 	}
+	/* Beside the video, on a wide screen (docs/adr/0043), the bar is one line. */
+	@media (min-width: 1200px) {
+		.barra {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+			padding: var(--espaco-2) var(--espaco-3);
+		}
+		.acoes {
+			flex-wrap: nowrap;
+		}
+		.acoes .botao {
+			flex: none;
+		}
+	}
 </style>

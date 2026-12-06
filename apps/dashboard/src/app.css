@@ -63,6 +63,17 @@ main:has(> .tela-cheia) {
 		padding: 0;
 	}
 }
+/* With room for two columns (docs/adr/0043) such a screen, and the top's
+   content with it, is wider than the column of the others; and the height it
+   asks for before it scrolls is the one two columns need. */
+@media (min-width: 1200px) {
+	:root:has(main > .tela-cheia) {
+		--largura-app: 1440px;
+	}
+	main:has(> .tela-cheia) {
+		min-height: 640px;
+	}
+}
 
 /* Until every screen is rebuilt with the design system's classes, the ones
    the screens already use keep their sizes and wear its looks: its main

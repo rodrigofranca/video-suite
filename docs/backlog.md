@@ -9,15 +9,14 @@ On 2026-11-10 three of them were moved to the top, in this order, and all
 three are done: search the archive (docs/adr/0038), clip from a quote
 (docs/adr/0039) and jump cuts (docs/adr/0040). On 2026-12-05 the dashboard's
 new look was agreed, and the rest of it comes before the next feature.
-Suggested order from here: the dashboard's new look, steps 3 and 4;
+Suggested order from here: the dashboard's new look, step 4;
 transcript correction and glossary; post copy; face blurring and source
 credits; sign-in with approval, then publishing to the networks.
 
 ## Dashboard
 
-The new look, with the uol design system, comes in four steps (docs/adr/0041). The first two are done: the base, in which every screen wears the system, in a light and a dark theme, inside the new frame; and the video page on a phone, in Portuguese, with the video at the top and tabs for the transcript, the clips, the summary and the details (docs/adr/0042).
+The new look, with the uol design system, comes in four steps (docs/adr/0041). The first three are done: the base, in which every screen wears the system, in a light and a dark theme, inside the new frame; the video page on a phone, in Portuguese, with the video at the top and tabs for the transcript, the clips, the summary and the details (docs/adr/0042); and the video page on a wide screen, in two columns, with the clips as a table (docs/adr/0043).
 
-- **Video page on a wide screen** (medium): two columns, and the clips as a table. Until then a wide screen shows the phone's page in the 960 px column.
 - **The other screens** (medium): search, upload, the brand library, presets and AI usage, in Portuguese. The old button and card classes go, and the page's language becomes `pt-BR`. The English versions of the shared names (`captionStyleLabelEn`, `languageNameEn`) go too.
 - **UOL Text files** (small): the font is for internal use, so its three files go into `apps/dashboard/src/lib/ds/fonts` when the repository is private. Until then the text falls back to Arial.
 

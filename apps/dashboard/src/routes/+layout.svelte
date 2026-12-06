@@ -145,6 +145,11 @@
 		header nav {
 			display: block;
 		}
+		/* A place is as tall as the other controls of the line, so the top
+		   keeps the height the pages count on (--altura-topo). */
+		header nav a {
+			line-height: 1.5;
+		}
 		header .busca {
 			display: flex;
 		}
