@@ -3,6 +3,7 @@
 **/node_modules
 **/.svelte-kit
 apps/dashboard/build
+apps/listener/build
 samples
 *.mp4
 openspec

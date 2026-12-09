@@ -36,3 +36,6 @@ samples/
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Redis snapshots of a local redis-server
+dump.rdb
