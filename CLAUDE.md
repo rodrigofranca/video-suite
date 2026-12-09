@@ -24,6 +24,7 @@ Infrastructure runs in Docker: PostgreSQL, Redis, S3 (RustFS) and the LiteLLM ga
 - `CONTEXT.md`: the glossary.
 - `docs/adr/`: decisions, in Portuguese. Listening is in 0045 (pipeline, narration, catalog), 0046 (the listening app), 0047 (UOL articles by link) and 0048 (voice kind and several voice services).
 - `docs/teste-local.md`: the manual test, in Portuguese.
+- `docs/prompt-local.md`: the person's prompt for bringing it up and testing Edge and ElevenLabs side by side.
 
 ## Bring it up (Docker: the default path)
 
