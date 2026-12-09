@@ -44,12 +44,15 @@ func TestParseMessageRejectsBadInput(t *testing.T) {
 	}
 }
 
-func TestNextJobType(t *testing.T) {
+func TestNextJobTypes(t *testing.T) {
 	cases := map[string]string{
+		JobTypeWriteScript:       JobTypeSynthesizeSpeech,
+		JobTypeSynthesizeSpeech:  JobTypeExtractMetadata,
 		JobTypeExtractMetadata:   JobTypeGenerateThumbnail,
 		JobTypeGenerateThumbnail: JobTypeTranscodeHLS,
 		JobTypeTranscodeHLS:      JobTypeExtractAudio,
-		JobTypeExtractAudio:      JobTypeTranscribeAudio,
+		JobTypeExtractAudio:      JobTypePackageAudio,
+		JobTypePackageAudio:      JobTypeTranscribeAudio,
 		JobTypeTranscribeAudio:   JobTypeAnalyzeTranscript,
 		JobTypeAnalyzeTranscript: JobTypeSuggestClips,
 		JobTypeSuggestClips:      JobTypeTrackFaces,
@@ -60,10 +63,13 @@ func TestNextJobType(t *testing.T) {
 		"unknown":                  "",
 	}
 	for in, want := range cases {
-		got, ok := NextJobType(in)
-		if got != want || ok != (want != "") {
-			t.Errorf("NextJobType(%q) = %q, %v; want %q", in, got, ok, want)
+		got := NextJobTypes(in)
+		if (want == "" && len(got) != 0) || (want != "" && (len(got) == 0 || got[0] != want)) {
+			t.Errorf("NextJobTypes(%q) = %v; want %q first", in, got, want)
 		}
+	}
+	if got := NextJobTypes(JobTypeExtractAudio); len(got) != 5 {
+		t.Errorf("NextJobTypes(extract-audio) = %v; want every later step", got)
 	}
 }
 

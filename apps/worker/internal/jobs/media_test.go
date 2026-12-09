@@ -351,3 +351,35 @@ func TestExtractAudioRejectsForeignKey(t *testing.T) {
 		t.Fatalf("want invalid input, got %v", err)
 	}
 }
+
+func TestPackageAudio(t *testing.T) {
+	f := newFixture(t, 4, "320x240")
+	in := jobcontracts.PackageAudioInput{AssetID: f.asset, InputKey: f.src, OutputKey: storage.ListenKey(f.asset), AudioKey: storage.AudioKey(f.asset)}
+	if err := f.media.PackageAudio(f.ctx, f.job(jobcontracts.JobTypePackageAudio), in); err != nil {
+		t.Fatalf("PackageAudio: %v\n%s", err, f.logs.String())
+	}
+	art, err := f.st.LatestArtifact(f.ctx, f.asset, domain.ArtifactListen)
+	if err != nil || art.StorageKey != storage.ListenKey(f.asset) || !strings.Contains(string(art.MetadataJSON), "durationSeconds") {
+		t.Fatalf("listen artifact = %+v, %v", art, err)
+	}
+	if ok, _ := f.files.Exists(f.ctx, storage.AudioKey(f.asset)); !ok {
+		t.Fatal("the audio for transcription was not stored")
+	}
+	if strings.Contains(f.logs.String(), "X-Amz") {
+		t.Fatal("the signed URL leaked into the job logs")
+	}
+}
+
+func TestPackageAudioRejectsForeignKeys(t *testing.T) {
+	id := domain.NewID()
+	for _, in := range []jobcontracts.PackageAudioInput{
+		{AssetID: id, InputKey: "assets/other/source/input.mp4", OutputKey: storage.ListenKey(id)},
+		{AssetID: id, InputKey: storage.SourceKey(id), OutputKey: "assets/" + id + "/hls/index.m3u8"},
+		{AssetID: id, InputKey: storage.SourceKey(id), OutputKey: storage.ListenKey(id), AudioKey: "assets/other/audio/audio.flac"},
+	} {
+		err := Media{}.PackageAudio(context.Background(), Job{Log: slog.New(slog.DiscardHandler)}, in)
+		if err == nil || !strings.Contains(err.Error(), "invalid input") {
+			t.Fatalf("%+v: err = %v", in, err)
+		}
+	}
+}

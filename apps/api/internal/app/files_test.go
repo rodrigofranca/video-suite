@@ -40,7 +40,7 @@ func TestInputsMatchTheJobTable(t *testing.T) {
 			t.Errorf("%s: input builder %v, rerun %v", kind.Name, ok, kind.Rerun)
 		}
 	}
-	if len(inputs) != len(jobcontracts.Pipeline) {
-		t.Errorf("%d input builders for %d pipeline steps", len(inputs), len(jobcontracts.Pipeline))
+	if len(inputs) != len(jobcontracts.Steps) {
+		t.Errorf("%d input builders for %d pipeline steps", len(inputs), len(jobcontracts.Steps))
 	}
 }

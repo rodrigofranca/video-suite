@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -10,6 +11,7 @@ import (
 	"io"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -30,46 +32,78 @@ var (
 	ErrNotRerunnable  = errors.New("job type cannot be run again by hand")
 )
 
-// inputs builds, for each job type that can run again by hand (Rerun in
-// jobcontracts.JobTypes), its input from the video alone. A test checks
-// that it covers exactly those types.
-var inputs = map[string]func(assetID, sourceKey string) any{
-	jobcontracts.JobTypeExtractMetadata: func(a, k string) any { return jobcontracts.ExtractMetadataInput{AssetID: a, StorageKey: k} },
-	jobcontracts.JobTypeGenerateThumbnail: func(a, k string) any {
-		return jobcontracts.GenerateThumbnailInput{AssetID: a, StorageKey: k, AtSecond: thumbnailAtSecond}
-	},
-	jobcontracts.JobTypeTranscodeHLS: func(a, k string) any { return jobcontracts.TranscodeHLSInput{AssetID: a, StorageKey: k} },
-	jobcontracts.JobTypeExtractAudio: func(a, k string) any {
-		return jobcontracts.ExtractAudioInput{AssetID: a, StorageKey: k, AudioKey: storage.AudioKey(a)}
-	},
-	// Empty language: Whisper detects it.
-	jobcontracts.JobTypeTranscribeAudio: func(a, _ string) any {
-		return jobcontracts.TranscribeAudioInput{AssetID: a, AudioKey: storage.AudioKey(a)}
-	},
-	jobcontracts.JobTypeAnalyzeTranscript: func(a, _ string) any { return jobcontracts.AnalyzeTranscriptInput{AssetID: a} },
-	jobcontracts.JobTypeSuggestClips:      func(a, _ string) any { return jobcontracts.SuggestClipsInput{AssetID: a} },
-	jobcontracts.JobTypeTrackFaces:        func(a, k string) any { return jobcontracts.TrackFacesInput{AssetID: a, StorageKey: k} },
+// subject is what a pipeline job's input is built from: the asset, its
+// kind and where its source is stored.
+type subject struct {
+	AssetID, SourceKey, Kind string
 }
 
-// JobInput builds the JSON input of a pipeline job for an asset.
+// inputs builds, for each job type that can run again by hand (Rerun in
+// jobcontracts.JobTypes), its input from the asset alone. A test checks
+// that it covers exactly those types.
+var inputs = map[string]func(s subject) any{
+	jobcontracts.JobTypeWriteScript: func(s subject) any {
+		return jobcontracts.WriteScriptInput{AssetID: s.AssetID, SourceKey: s.SourceKey}
+	},
+	jobcontracts.JobTypeSynthesizeSpeech: func(s subject) any {
+		return jobcontracts.SynthesizeSpeechInput{AssetID: s.AssetID, NarrationKey: storage.NarrationKey(s.AssetID)}
+	},
+	jobcontracts.JobTypeExtractMetadata: func(s subject) any {
+		return jobcontracts.ExtractMetadataInput{AssetID: s.AssetID, StorageKey: s.SourceKey}
+	},
+	jobcontracts.JobTypeGenerateThumbnail: func(s subject) any {
+		return jobcontracts.GenerateThumbnailInput{AssetID: s.AssetID, StorageKey: s.SourceKey, AtSecond: thumbnailAtSecond}
+	},
+	jobcontracts.JobTypeTranscodeHLS: func(s subject) any {
+		return jobcontracts.TranscodeHLSInput{AssetID: s.AssetID, StorageKey: s.SourceKey}
+	},
+	jobcontracts.JobTypeExtractAudio: func(s subject) any {
+		return jobcontracts.ExtractAudioInput{AssetID: s.AssetID, StorageKey: s.SourceKey, AudioKey: storage.AudioKey(s.AssetID)}
+	},
+	// A video or a sound file is listened to from its source; a text from
+	// its narration, which also gives the audio to transcribe (docs/adr/0045).
+	jobcontracts.JobTypePackageAudio: func(s subject) any {
+		in := jobcontracts.PackageAudioInput{AssetID: s.AssetID, InputKey: s.SourceKey, OutputKey: storage.ListenKey(s.AssetID)}
+		if s.Kind == jobcontracts.KindText {
+			in.InputKey, in.AudioKey = storage.NarrationKey(s.AssetID), storage.AudioKey(s.AssetID)
+		}
+		return in
+	},
+	// Empty language: Whisper detects it.
+	jobcontracts.JobTypeTranscribeAudio: func(s subject) any {
+		return jobcontracts.TranscribeAudioInput{AssetID: s.AssetID, AudioKey: storage.AudioKey(s.AssetID)}
+	},
+	jobcontracts.JobTypeAnalyzeTranscript: func(s subject) any { return jobcontracts.AnalyzeTranscriptInput{AssetID: s.AssetID} },
+	jobcontracts.JobTypeSuggestClips:      func(s subject) any { return jobcontracts.SuggestClipsInput{AssetID: s.AssetID} },
+	jobcontracts.JobTypeTrackFaces: func(s subject) any {
+		return jobcontracts.TrackFacesInput{AssetID: s.AssetID, StorageKey: s.SourceKey}
+	},
+}
+
+// JobInput builds the JSON input of a pipeline job for a video.
 func JobInput(jobType, assetID, sourceKey string) ([]byte, error) {
+	return jobInput(jobType, subject{AssetID: assetID, SourceKey: sourceKey, Kind: jobcontracts.KindVideo})
+}
+
+func jobInput(jobType string, s subject) ([]byte, error) {
 	build, ok := inputs[jobType]
 	if !ok {
 		return nil, fmt.Errorf("%w %q", ErrUnknownJobType, jobType)
 	}
-	return json.Marshal(build(assetID, sourceKey))
+	return json.Marshal(build(s))
 }
 
-// pipelineJobs builds one pending job per pipeline step, in order, with
-// distinct times that keep the order when the jobs are listed.
-func pipelineJobs(assetID, sourceKey string, base time.Time, newID func() string) ([]domain.Job, error) {
-	jobs := make([]domain.Job, 0, len(jobcontracts.Pipeline))
-	for i, jobType := range jobcontracts.Pipeline {
-		payload, err := JobInput(jobType, assetID, sourceKey)
+// pipelineJobs builds one pending job per step of the asset kind's pipeline,
+// in order, with distinct times that keep the order when the jobs are listed.
+func pipelineJobs(s subject, base time.Time, newID func() string) ([]domain.Job, error) {
+	steps := jobcontracts.PipelineFor(s.Kind)
+	jobs := make([]domain.Job, 0, len(steps))
+	for i, jobType := range steps {
+		payload, err := jobInput(jobType, s)
 		if err != nil {
 			return nil, err
 		}
-		jobs = append(jobs, domain.Job{ID: newID(), AssetID: assetID, Type: jobType, InputJSON: payload,
+		jobs = append(jobs, domain.Job{ID: newID(), AssetID: s.AssetID, Type: jobType, InputJSON: payload,
 			Status: domain.JobPending, CreatedAt: base.Add(time.Duration(i) * time.Millisecond)})
 	}
 	return jobs, nil
@@ -97,10 +131,11 @@ func (c clock) newID() string {
 
 // ---- Upload ----
 
-// UploadVideo stores an uploaded MP4 and starts its pipeline (docs/adr/0009):
-// it creates the asset, streams the file to storage while counting and
-// hashing it, and records the source with one job per pipeline step, the
-// first one queued (docs/adr/0034).
+// UploadVideo stores an uploaded MP4 video, or a sound file (MP3, M4A or
+// WAV: a podcast episode, docs/adr/0045), and starts its pipeline
+// (docs/adr/0009): it creates the asset, streams the file to storage while
+// counting and hashing it, and records the source with one job per step of
+// its kind's pipeline, the first one queued (docs/adr/0034).
 type UploadVideo struct {
 	Assets   AssetWriter
 	Files    Files
@@ -119,21 +154,26 @@ type UploadRequest struct {
 func (uc UploadVideo) Run(ctx context.Context, req UploadRequest) (string, error) {
 	log := orDiscard(uc.Log)
 	filename := CleanFilename(req.Filename)
-	if !strings.EqualFold(filepath.Ext(filename), ".mp4") {
-		return "", fail(Unsupported, "only .mp4 files are accepted")
+	ext := strings.ToLower(filepath.Ext(filename))
+	format, ok := uploadFormats[ext]
+	if !ok {
+		return "", fail(Unsupported, "only .mp4 videos and .mp3, .m4a or .wav sound files are accepted")
 	}
 	head := make([]byte, 12)
-	if _, err := io.ReadFull(req.Body, head); err != nil || !isMP4(head) {
-		return "", fail(Unsupported, "the file is not an MP4 video")
+	if _, err := io.ReadFull(req.Body, head); err != nil || !format.sniff(head) {
+		return "", fail(Unsupported, "the file is not "+format.what)
 	}
 
-	asset := domain.Asset{ID: uc.newID(), Filename: filename, Status: domain.AssetUploading}
+	asset := domain.Asset{ID: uc.newID(), Filename: filename, Kind: format.kind, Status: domain.AssetUploading}
 	if err := uc.Assets.CreateAsset(ctx, asset); err != nil {
 		return "", err
 	}
 	key := storage.SourceKey(asset.ID)
+	if format.kind == jobcontracts.KindAudio {
+		key = storage.SourceAudioKey(asset.ID, ext)
+	}
 	body := &countingReader{r: io.MultiReader(strings.NewReader(string(head)), req.Body), hash: sha256.New(), limit: uc.MaxBytes}
-	err := uc.Files.Upload(ctx, key, body, "video/mp4")
+	err := uc.Files.Upload(ctx, key, body, format.mime)
 	if err == nil && body.err != nil {
 		err = body.err
 	}
@@ -150,9 +190,9 @@ func (uc UploadVideo) Run(ctx context.Context, req UploadRequest) (string, error
 		return "", &Error{Kind: Unavailable, Msg: "upload failed", Err: cause}
 	}
 
-	src := domain.Source{ID: uc.newID(), AssetID: asset.ID, StorageKey: key, MimeType: "video/mp4",
+	src := domain.Source{ID: uc.newID(), AssetID: asset.ID, StorageKey: key, MimeType: format.mime,
 		SizeBytes: body.n, Checksum: hex.EncodeToString(body.hash.Sum(nil))}
-	jobs, err := pipelineJobs(asset.ID, key, uc.now(), uc.newID)
+	jobs, err := pipelineJobs(subject{AssetID: asset.ID, SourceKey: key, Kind: format.kind}, uc.now(), uc.newID)
 	if err == nil {
 		err = uc.Assets.CompleteUpload(ctx, src, jobs)
 	}
@@ -264,6 +304,13 @@ func (uc RerunJob) Run(ctx context.Context, assetID, jobType string) (domain.Job
 	if err := assetExists(ctx, uc.Assets, assetID); err != nil {
 		return domain.Job{}, err
 	}
+	asset, err := uc.Assets.GetAsset(ctx, assetID)
+	if err != nil {
+		return domain.Job{}, err
+	}
+	if !slices.Contains(jobcontracts.PipelineFor(asset.Kind), jobType) {
+		return domain.Job{}, fail(Invalid, fmt.Sprintf("%s jobs do not run for a %s", jobType, cmp.Or(asset.Kind, jobcontracts.KindVideo)))
+	}
 	src, err := uc.Assets.GetSource(ctx, assetID)
 	if isNotFound(err) {
 		return domain.Job{}, fail(Conflict, "the asset has no source file")
@@ -271,7 +318,8 @@ func (uc RerunJob) Run(ctx context.Context, assetID, jobType string) (domain.Job
 	if err != nil {
 		return domain.Job{}, err
 	}
-	input, err := JobInput(jobType, assetID, src.StorageKey)
+	subj := subject{AssetID: assetID, SourceKey: src.StorageKey, Kind: asset.Kind}
+	input, err := jobInput(jobType, subj)
 	if errors.Is(err, ErrUnknownJobType) {
 		return domain.Job{}, &Error{Kind: Invalid, Msg: err.Error(), Err: err}
 	}
@@ -282,14 +330,14 @@ func (uc RerunJob) Run(ctx context.Context, assetID, jobType string) (domain.Job
 	job := domain.Job{ID: uc.newID(), AssetID: assetID, Type: jobType, InputJSON: input, Status: domain.JobPending, CreatedAt: now}
 	var then []domain.Job
 	for _, typ := range jobcontracts.RerunWith[jobType] {
-		in, err := JobInput(typ, assetID, src.StorageKey)
+		in, err := jobInput(typ, subj)
 		if err != nil {
 			return domain.Job{}, err
 		}
 		then = append(then, domain.Job{ID: uc.newID(), AssetID: assetID, Type: typ, InputJSON: in, CreatedAt: now})
 	}
 	assetStatus := ""
-	if jobType == jobcontracts.JobTypeTranscodeHLS {
+	if jobType == jobcontracts.PlayableStep(asset.Kind) {
 		assetStatus = domain.AssetProcessing
 	}
 	err = uc.Jobs.CreateJobIfIdle(ctx, job, assetStatus, then...)

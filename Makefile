@@ -1,4 +1,4 @@
-.PHONY: help up down demo demo-logs sample sample-speech llm-check migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard build test test-go test-ai test-dashboard env-check
+.PHONY: help up down demo demo-logs sample sample-speech llm-check text migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard build test test-go test-ai test-dashboard env-check
 
 # Load local settings (copy .env.example to .env first).
 -include .env
@@ -52,6 +52,11 @@ llm-check: ## Ask the language model one short question through the gateway (che
 		-H "Authorization: Bearer $${LITELLM_MASTER_KEY:-sk-ultramedia-dev}" -H "Content-Type: application/json" \
 		-d '{"model": "ultramedia-text", "max_tokens": 20, "messages": [{"role": "user", "content": "Reply with: OK"}]}' \
 		| python3 -c 'import json, sys; d = json.load(sys.stdin); print(d["choices"][0]["message"]["content"] if "choices" in d else d)'
+
+text: ## Narrate a text file: make text FILE=livro.txt TITLE="O alienista" [AUTHOR=... MODE=full MINUTES=12]
+	@test -n "$(FILE)" -a -n "$(TITLE)" || (echo 'Usage: make text FILE=livro.txt TITLE="O alienista" [AUTHOR=... CATEGORY=... MODE=summary|full MINUTES=12]' && exit 1)
+	@python3 scripts/send_text.py "$(FILE)" --title "$(TITLE)" --author "$(AUTHOR)" --category "$(CATEGORY)" \
+		--mode "$(or $(MODE),summary)" --minutes "$(or $(MINUTES),0)"
 
 migrate: env-check ## Apply all pending database migrations
 	@$(MIGRATE) -path $(MIGRATIONS) -database "$(DATABASE_URL)" up

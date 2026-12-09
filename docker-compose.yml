@@ -47,9 +47,10 @@ services:
       retries: 30
 
   # One-shot job: creates the bucket, applies CORS and makes only the HLS
-  # output and thumbnails (assets/*/hls/*, assets/*/thumbnails/*) publicly
+  # output, thumbnails, subtitles and listening files (assets/*/hls/*,
+  # assets/*/thumbnails/*, assets/*/subtitles/*, assets/*/listen/*) publicly
   # readable, so the dashboard (localhost:5173) loads them straight from
-  # storage. See docs/adr/0010 and 0013.
+  # storage. See docs/adr/0010, 0013 and 0045.
   storage-init:
     image: amazon/aws-cli:2.39.6
     depends_on:
@@ -178,6 +179,13 @@ services:
       LLM_BASE_URL: http://litellm:4000/v1
       LLM_API_KEY: ${LITELLM_MASTER_KEY:-sk-ultramedia-dev}
       LLM_MODEL: ultramedia-text
+      # Text-to-speech for narrated texts (docs/adr/0045), from .env.
+      TTS_PROVIDER: ${TTS_PROVIDER:-}
+      TTS_API_KEY: ${TTS_API_KEY:-}
+      TTS_VOICE: ${TTS_VOICE:-}
+      TTS_MODEL: ${TTS_MODEL:-}
+      TTS_REGION: ${TTS_REGION:-}
+      TTS_BASE_URL: ${TTS_BASE_URL:-}
     volumes:
       # Downloaded Whisper models, the face detector and the speaker model survive restarts and rebuilds.
       - whisper_models:/models

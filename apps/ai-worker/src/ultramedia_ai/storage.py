@@ -49,6 +49,10 @@ class Storage:
     def upload_text(self, key: str, text: str, content_type: str) -> None:
         self.s3.put_object(Bucket=self.bucket, Key=key, Body=text.encode("utf-8"), ContentType=content_type)
 
+    def read_text(self, key: str) -> str:
+        """An object's content as UTF-8 text."""
+        return self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read().decode("utf-8")
+
     def delete(self, key: str) -> None:
         self.s3.delete_object(Bucket=self.bucket, Key=key)
 

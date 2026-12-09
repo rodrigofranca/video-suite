@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -60,15 +61,20 @@ func newHarness(t *testing.T) *harness {
 
 // upload creates a video with the whole pipeline, as the API does.
 func (h *harness) upload() (string, []domain.Job) {
+	return h.uploadKind(jobcontracts.KindVideo)
+}
+
+// uploadKind creates an asset of a kind with its pipeline.
+func (h *harness) uploadKind(kind string) (string, []domain.Job) {
 	ctx := context.Background()
-	asset := domain.Asset{ID: domain.NewID(), Filename: "talk.mp4", Status: domain.AssetUploading}
+	asset := domain.Asset{ID: domain.NewID(), Filename: "talk.mp4", Kind: kind, Status: domain.AssetUploading}
 	if err := h.store.CreateAsset(ctx, asset); err != nil {
 		h.t.Fatal(err)
 	}
 	h.t.Cleanup(func() { h.store.DeleteAsset(context.Background(), asset.ID) })
 	base := time.Now()
 	var jobs []domain.Job
-	for i, typ := range jobcontracts.Pipeline {
+	for i, typ := range jobcontracts.PipelineFor(kind) {
 		jobs = append(jobs, domain.Job{ID: domain.NewID(), AssetID: asset.ID, Type: typ, InputJSON: fmt.Appendf(nil, `{"step":%d}`, i),
 			Status: domain.JobPending, CreatedAt: base.Add(time.Duration(i) * time.Millisecond)})
 	}
@@ -327,5 +333,54 @@ func TestRetryDelayGrows(t *testing.T) {
 	}
 	if !(waits[0] < waits[1] && waits[1] < waits[2] && waits[2] <= 4*time.Second+time.Second) {
 		t.Fatalf("waits %v, want about 1 s, 2 s, 4 s", waits)
+	}
+}
+
+// A sound file and a text run their own steps, one after the other, and are
+// ready once their listening file is made; a video's listening file does
+// not decide anything (docs/adr/0045).
+func TestEachKindRunsItsPipeline(t *testing.T) {
+	for _, kind := range []string{jobcontracts.KindAudio, jobcontracts.KindText, jobcontracts.KindVideo} {
+		t.Run(kind, func(t *testing.T) {
+			h := newHarness(t)
+			ctx := context.Background()
+			h.asset, h.jobs = h.uploadKind(kind)
+			h.assets = []string{h.asset}
+			r := h.relay()
+			r.Drain(ctx)
+			for i, job := range h.jobs {
+				h.store.StartJob(ctx, job.ID)
+				var jobErr error
+				if kind == jobcontracts.KindVideo && job.Type == jobcontracts.JobTypePackageAudio {
+					jobErr = errors.New("no sound")
+				}
+				if err := h.store.FinishJob(ctx, job.ID, jobErr); err != nil {
+					t.Fatal(err)
+				}
+				r.Drain(ctx)
+				ids := h.sentIDs()
+				if i+1 < len(h.jobs) && (len(ids) != i+2 || ids[i+1] != h.jobs[i+1].ID) {
+					t.Fatalf("after %s: sent %d messages, want the next step %s", job.Type, len(ids), h.jobs[i+1].Type)
+				}
+				playable := i >= slices.IndexFunc(h.jobs, func(j domain.Job) bool {
+					return j.Type == jobcontracts.PlayableStep(kind)
+				})
+				if want := map[bool]string{true: domain.AssetReady, false: domain.AssetProcessing}[playable]; h.status() != want {
+					t.Fatalf("after %s the asset is %s, want %s", job.Type, h.status(), want)
+				}
+			}
+		})
+	}
+}
+
+func TestAFailedListeningFileFailsAText(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	h.asset, h.jobs = h.uploadKind(jobcontracts.KindText)
+	pkg := h.jobs[slices.IndexFunc(h.jobs, func(j domain.Job) bool { return j.Type == jobcontracts.JobTypePackageAudio })]
+	h.store.FinishJob(ctx, pkg.ID, errors.New("no narration"))
+	h.relay().Drain(ctx)
+	if h.status() != domain.AssetFailed {
+		t.Fatalf("asset %s, want failed", h.status())
 	}
 }

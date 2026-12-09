@@ -268,3 +268,44 @@ class Store:
         if not row or row[0] is None:
             return None
         return row[0] if not isinstance(row[0], str) else json.loads(row[0])
+
+    # ---- Listening (docs/adr/0045) ----
+
+    def get_script(self, asset_id: str) -> dict | None:
+        """A text asset's script settings, script and narration; None for an
+        asset that is not a text."""
+        row = self.conn.execute(
+            "SELECT mode, minutes, language, voice, chapters, narration FROM scripts WHERE asset_id = %s", (asset_id,)
+        ).fetchone()
+        if not row:
+            return None
+        chapters = row[4] if not isinstance(row[4], str) else json.loads(row[4])
+        narration = row[5] if not isinstance(row[5], str) else json.loads(row[5])
+        return {"mode": row[0], "minutes": row[1], "language": row[2], "voice": row[3],
+                "chapters": chapters, "narration": narration}
+
+    def save_script(self, asset_id: str, job_id: str, chapters: list[dict], model: str) -> None:
+        """Saves a script; the earlier narration no longer matches it and is cleared."""
+        self.conn.execute(
+            """UPDATE scripts SET chapters = %s, model = %s, script_job_id = %s,
+                   narration = '[]', narrator = '', narration_seconds = 0, characters = 0, narration_job_id = NULL,
+                   updated_at = NOW()
+               WHERE asset_id = %s""",
+            (Jsonb(chapters), model, job_id, asset_id),
+        )
+
+    def save_narration(
+        self, asset_id: str, job_id: str, narration: list[dict], narrator: str, seconds: float, characters: int
+    ) -> None:
+        self.conn.execute(
+            """UPDATE scripts SET narration = %s, narrator = %s, narration_seconds = %s, characters = %s,
+                   narration_job_id = %s, updated_at = NOW()
+               WHERE asset_id = %s""",
+            (Jsonb(narration), narrator, seconds, characters, job_id, asset_id),
+        )
+
+    def get_catalog_entry(self, asset_id: str) -> dict | None:
+        row = self.conn.execute(
+            "SELECT title, author, category, format FROM catalog_entries WHERE asset_id = %s", (asset_id,)
+        ).fetchone()
+        return {"title": row[0], "author": row[1], "category": row[2], "format": row[3]} if row else None

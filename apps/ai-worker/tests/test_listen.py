@@ -1,0 +1,430 @@
+"""Listening (docs/adr/0045): the script of a text, read in full or retold
+by the model, its narration by a text-to-speech provider, and the providers'
+requests and answers. No database, storage or provider is needed."""
+
+import base64
+import io
+import json
+import logging
+import struct
+import threading
+import wave
+from dataclasses import replace
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
+from fake_llm import FakeLLM, demo_answer
+from test_analyze import make_ctx
+
+from ultramedia_ai import contracts, narrate, script, tts
+from ultramedia_ai.answers import InvalidAnswer, NotConfigured
+from ultramedia_ai.llm import ChatClient
+
+ASSET = "11111111-1111-4111-8111-111111111111"
+
+BOOK = """O ALIENISTA
+
+CAPÍTULO I
+De como Itaguaí ganhou uma casa de Orates
+
+As crônicas da vila de Itaguaí dizem que em tempos remotos vivera ali um
+certo médico, o Dr. Simão Bacamarte, filho da nobreza da terra.
+
+Estudara em Coimbra e Pádua. Aos trinta e quatro anos regressou ao Brasil.
+
+* * *
+
+CAPÍTULO II
+Torrente de loucos
+
+Três dias depois, numa expansão íntima com o boticário Crispim Soares,
+desvendou o alienista o mistério do seu coração.
+"""
+
+
+# ---- Fakes ----
+
+
+class FakeStore:
+    def __init__(self, mode="full", minutes=12, chapters=None, voice="", title="O Alienista", author="Machado de Assis"):
+        self.script = {"mode": mode, "minutes": minutes, "language": "pt", "voice": voice,
+                       "chapters": chapters or [], "narration": []}
+        self.entry = {"title": title, "author": author, "category": "Clássicos", "format": "audiobook"}
+        self.saved, self.narrated, self.artifacts, self.usage = None, None, [], []
+
+    def get_script(self, asset_id):
+        return dict(self.script)
+
+    def get_catalog_entry(self, asset_id):
+        return self.entry
+
+    def save_script(self, asset_id, job_id, chapters, model):
+        self.saved = (chapters, model)
+        self.script["chapters"] = chapters
+
+    def save_narration(self, asset_id, job_id, narration, narrator, seconds, characters):
+        self.narrated = {"narration": narration, "narrator": narrator, "seconds": seconds, "characters": characters}
+
+    def create_artifact(self, *args):
+        self.artifacts.append(args)
+
+
+class FakeStorage:
+    def __init__(self, text=""):
+        self.text, self.uploaded = text, {}
+
+    def read_text(self, key):
+        return self.text
+
+    def upload_file(self, key, path, content_type):
+        with open(path, "rb") as f:
+            self.uploaded[key] = (f.read(), content_type)
+
+
+class FakeVoice(tts.Provider):
+    """One second of sound for every 20 characters, at 8 kHz."""
+
+    name = "fake"
+    default_voice = "narrador"
+    max_chars = 60
+
+    def check(self):
+        pass
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.spoken = []
+
+    def speak(self, text, *, voice="", language="pt", sleep=None, check=None):
+        self.spoken.append((text, voice, language))
+        return tts.Speech(b"\x10\x00" * int(len(text) / 20 * 8000), 8000)
+
+
+def payload(job, **kw):
+    if job == "script":
+        return json.dumps({"asset_id": ASSET, "source_key": contracts.source_text_key(ASSET), **kw})
+    return json.dumps({"asset_id": ASSET, "narration_key": contracts.narration_key(ASSET), **kw})
+
+
+# ---- A text read in full ----
+
+
+def test_split_text_finds_chapters_and_joins_wrapped_lines():
+    chapters = script.split_text(BOOK, default_title="O Alienista")
+    assert [c["title"] for c in chapters] == [
+        "CAPÍTULO I. De como Itaguaí ganhou uma casa de Orates",  # the book's title is read in the opening
+        "CAPÍTULO II. Torrente de loucos",
+    ]
+    assert script.split_text(BOOK)[0]["title"].startswith("O ALIENISTA. CAPÍTULO I")
+    assert chapters[0]["paragraphs"][0].startswith("As crônicas da vila de Itaguaí dizem que em tempos remotos vivera ali um certo")
+    assert len(chapters[0]["paragraphs"]) == 2  # the separator is not read
+    assert chapters[1]["paragraphs"] == [
+        "Três dias depois, numa expansão íntima com o boticário Crispim Soares, desvendou o alienista o mistério do seu coração."
+    ]
+
+
+def test_split_text_without_headings_or_blank_lines():
+    assert script.split_text("Primeira frase.\nSegunda linha, outro parágrafo.", "Artigo") == [
+        {"title": "Artigo", "paragraphs": ["Primeira frase.", "Segunda linha, outro parágrafo."]}
+    ]
+    assert script.split_text("# Título\n\nTexto.\n\n## Parte dois\n\nMais.") == [
+        {"title": "Título", "paragraphs": ["Texto."]}, {"title": "Parte dois", "paragraphs": ["Mais."]}
+    ]
+    assert script.split_text("   \n\n ") == []
+
+
+def test_full_script_is_saved_without_a_model():
+    store = FakeStore(mode="full")
+    writer = script.ScriptWriter(None, FakeStorage(BOOK), store, None, logging.getLogger("test"))
+    writer(make_ctx("job"), payload("script"))
+    chapters, model = store.saved
+    assert len(chapters) == 2 and model == ""
+
+
+def test_script_rejects_a_foreign_key():
+    writer = script.ScriptWriter(None, FakeStorage(BOOK), FakeStore(), None, logging.getLogger("test"))
+    with pytest.raises(ValueError, match="invalid input"):
+        writer(make_ctx("job"), payload("script", source_key="assets/other/source/input.txt"))
+
+
+# ---- A summary ----
+
+
+def test_parse_summary_cleans_markdown_and_checks_length():
+    answer = {"chapters": [
+        {"title": "## 1. Abertura", "paragraphs": ["**Simão Bacamarte** volta  a Itaguaí.", "- Funda a Casa Verde."]},
+        {"title": "Fim", "paragraphs": "Primeiro parágrafo.\n\nSegundo parágrafo."},
+        {"title": "Vazio", "paragraphs": []},
+    ]}
+    chapters = script.parse_summary(json.dumps(answer, ensure_ascii=False), 10)
+    assert chapters == [
+        {"title": "1. Abertura", "paragraphs": ["Simão Bacamarte volta a Itaguaí.", "Funda a Casa Verde."]},
+        {"title": "Fim", "paragraphs": ["Primeiro parágrafo.", "Segundo parágrafo."]},
+    ]
+    with pytest.raises(InvalidAnswer, match="words"):
+        script.parse_summary(json.dumps(answer), 1800)
+    with pytest.raises(InvalidAnswer):
+        script.parse_summary('{"chapters": []}', 10)
+
+
+def test_summary_asks_the_model_for_the_minutes_asked(cfg):
+    store = FakeStore(mode="summary", minutes=3)
+    text = " ".join(f"Frase número {i} do livro sobre a loucura em Itaguaí." for i in range(300))
+    with FakeLLM() as fake:
+        fake.default = demo_answer
+        client = ChatClient(fake.base_url, "sk-test", "ultramedia-text", timeout=5, backoff=0.01)
+        writer = script.ScriptWriter(cfg, FakeStorage(text), store, client, logging.getLogger("test"))
+        writer(make_ctx("job"), payload("script"))
+        prompt = fake.requests[-1]["body"]["messages"][1]["content"]
+    assert "in Brazilian Portuguese" in prompt and "about 3 minutes: about 450 words" in prompt
+    assert "and its author, Machado de Assis," in prompt and "Title: O Alienista" in prompt
+    chapters, model = store.saved
+    assert len(chapters) == 4 and model == "fake-model"
+    assert script.count_words(chapters) >= 450
+
+
+def test_summary_needs_a_model(cfg):
+    writer = script.ScriptWriter(cfg, FakeStorage(BOOK), FakeStore(mode="summary"), None, logging.getLogger("test"))
+    with pytest.raises(NotConfigured):
+        writer(make_ctx("job"), payload("script"))
+
+
+# ---- Narration ----
+
+
+def test_split_for_speech_cuts_at_sentences():
+    text = "Primeira frase curta. Segunda frase, um pouco maior que a primeira! Terceira? Sim."
+    pieces = narrate.split_for_speech(text, 40)
+    assert pieces == ["Primeira frase curta.", "Segunda frase, um pouco maior que a", "primeira! Terceira? Sim."] or all(
+        len(p) <= 40 for p in pieces
+    )
+    assert " ".join(pieces) == text
+    assert narrate.split_for_speech("curto", 40) == ["curto"]
+    long_word_run = "palavra " * 30
+    assert all(len(p) <= 40 for p in narrate.split_for_speech(long_word_run, 40))
+
+
+def test_narration_reads_opening_chapters_and_paragraphs_with_times():
+    chapters = [
+        {"title": "Abertura", "paragraphs": ["Um parágrafo de quarenta caracteres....", "Outro parágrafo, este com sessenta caracteres no total......"]},
+        {"title": "Fim", "paragraphs": ["Último parágrafo, mais longo que um pedido aceita, então ele vai em duas partes. Assim."]},
+    ]
+    store, storage, voice = FakeStore(chapters=chapters, voice="Kore"), FakeStorage(), FakeVoice()
+    cfg = type("C", (), {"temp_dir": None})()
+    narrate.Narrator(cfg, storage, store, voice, logging.getLogger("test"))(make_ctx("job"), payload("speech"))
+
+    said = [t for t, _, _ in voice.spoken]
+    assert said[:2] == ["O Alienista, de Machado de Assis.", "Capítulo 1. Abertura."]
+    assert "Capítulo 2. Fim." in said
+    assert {v for _, v, _ in voice.spoken} == {"Kore"}  # the script's voice wins over the provider's
+    last_paragraph = chapters[1]["paragraphs"][0]
+    pieces = said[said.index("Capítulo 2. Fim.") + 1 :]
+    assert len(pieces) == 2 and all(len(p) <= voice.max_chars for p in pieces) and " ".join(pieces) == last_paragraph
+
+    n = store.narrated
+    assert n["narrator"] == "fake/Kore" and n["characters"] == sum(len(t) for t in said)
+    first, last = n["narration"]
+    assert first["title"] == "Abertura" and first["start"] == pytest.approx(narrate.LEAD_IN)
+    assert [p["text"] for p in first["paragraphs"]] == [c for c in chapters[0]["paragraphs"]]
+    p1, p2 = first["paragraphs"]
+    assert first["start"] < p1["start"] < p1["end"] < p2["start"] < p2["end"] <= first["end"] < last["start"]
+    assert p2["start"] - p1["end"] == pytest.approx(narrate.PAUSE_PARAGRAPH, abs=0.01)
+    assert last["paragraphs"][0]["end"] == pytest.approx(last["end"])
+
+    raw, content_type = storage.uploaded[contracts.narration_key(ASSET)]
+    with wave.open(io.BytesIO(raw)) as w:
+        assert (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (1, 2, 8000)
+        assert w.getnframes() / 8000 == pytest.approx(n["seconds"], abs=0.01)
+    assert content_type == "audio/wav" and store.artifacts[0][2] == narrate.ARTIFACT_NARRATION
+
+
+def test_a_named_chapter_is_not_numbered_again():
+    plan = narrate.reading_plan(
+        [{"title": "CAPÍTULO I. Início", "paragraphs": ["a"]}, {"title": "Meio", "paragraphs": ["b"]}], "", "", "pt", 100)
+    assert [i["text"] for i in plan if i["kind"] == "chapter"] == ["CAPÍTULO I. Início.", "Capítulo 2. Meio."]
+
+
+def test_a_single_chapter_is_read_without_its_title():
+    store, voice = FakeStore(chapters=[{"title": "Artigo", "paragraphs": ["Só um parágrafo."]}], title=""), FakeVoice()
+    cfg = type("C", (), {"temp_dir": None})()
+    narrate.Narrator(cfg, FakeStorage(), store, voice, logging.getLogger("test"))(make_ctx("job"), payload("speech"))
+    assert [t for t, _, _ in voice.spoken] == ["Só um parágrafo."]
+    assert [c["title"] for c in store.narrated["narration"]] == ["Artigo"]
+
+
+def test_narration_needs_a_provider_and_a_script():
+    cfg = type("C", (), {"temp_dir": None})()
+    with pytest.raises(NotConfigured):
+        narrate.Narrator(cfg, FakeStorage(), FakeStore(), None, logging.getLogger("test"))(make_ctx("j"), payload("speech"))
+    with pytest.raises(ValueError, match="empty"):
+        narrate.Narrator(cfg, FakeStorage(), FakeStore(), FakeVoice(), logging.getLogger("test"))(make_ctx("j"), payload("speech"))
+    with pytest.raises(ValueError, match="invalid input"):
+        narrate.Narrator(cfg, FakeStorage(), FakeStore(), FakeVoice(), logging.getLogger("test"))(
+            make_ctx("j"), payload("speech", narration_key="assets/x/narration/narration.wav"))
+
+
+# ---- Providers ----
+
+
+def wav_bytes(seconds=0.1, rate=24000, channels=1):
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(channels)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(struct.pack("<h", 1000) * int(seconds * rate) * channels)
+    return buf.getvalue()
+
+
+class FakeProvider:
+    """An HTTP server that records requests and answers from a queue."""
+
+    def __init__(self):
+        self.requests, self.answers = [], []
+        fake = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                headers = {k.lower(): v for k, v in self.headers.items()}
+                fake.requests.append({"path": self.path, "headers": headers, "body": body})
+                status, raw, content_type = fake.answers.pop(0) if fake.answers else (500, b"{}", "application/json")
+                self.send_response(status)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.fixture
+def server():
+    s = FakeProvider()
+    yield s
+    s.close()
+
+
+def provider(name, server, **kw):
+    return tts.create(name, api_key="key-123", base_url=server.url, timeout=5, **kw)
+
+
+def test_google_request_and_answer(server):
+    server.answers.append((200, json.dumps({"audioContent": base64.b64encode(wav_bytes(0.5)).decode()}).encode(), "application/json"))
+    speech = provider("google", server).speak("Olá, mundo.")
+    req = server.requests[0]
+    body = json.loads(req["body"])
+    assert req["path"] == "/v1/text:synthesize" and req["headers"]["x-goog-api-key"] == "key-123"
+    assert body["voice"] == {"languageCode": "pt-BR", "name": "pt-BR-Chirp3-HD-Charon"}
+    assert body["input"] == {"text": "Olá, mundo."} and body["audioConfig"]["audioEncoding"] == "LINEAR16"
+    assert speech.rate == 24000 and speech.seconds == pytest.approx(0.5)
+
+
+def test_azure_sends_escaped_ssml(server):
+    server.answers.append((200, wav_bytes(0.2), "audio/wav"))
+    speech = provider("azure", server, region="brazilsouth").speak("Arroz & feijão <bom>", language="pt")
+    req = server.requests[0]
+    assert req["path"] == "/cognitiveservices/v1"
+    assert req["headers"]["ocp-apim-subscription-key"] == "key-123"
+    assert req["headers"]["x-microsoft-outputformat"] == "riff-24khz-16bit-mono-pcm"
+    ssml = req["body"].decode()
+    assert "<voice name='pt-BR-FranciscaNeural'>Arroz &amp; feijão &lt;bom&gt;</voice>" in ssml and "xml:lang='pt-BR'" in ssml
+    assert speech.seconds == pytest.approx(0.2)
+
+
+def test_elevenlabs_reads_raw_pcm_and_needs_a_voice(server):
+    with pytest.raises(tts.TTSError, match="TTS_VOICE"):
+        provider("elevenlabs", server).check()
+    server.answers.append((200, b"\x01\x00" * 2400 + b"\x00", "audio/pcm"))
+    speech = provider("elevenlabs", server, voice="abc123").speak("Oi.")
+    req = server.requests[0]
+    assert req["path"] == "/v1/text-to-speech/abc123?output_format=pcm_24000" and req["headers"]["xi-api-key"] == "key-123"
+    assert json.loads(req["body"])["model_id"] == "eleven_multilingual_v2"
+    assert speech.seconds == pytest.approx(0.1)
+
+
+def test_gemini_and_openai(server):
+    pcm = b"\x01\x00" * 4800
+    server.answers.append((200, json.dumps({"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": "audio/L16;rate=24000", "data": base64.b64encode(pcm).decode()}}]}}]}).encode(), "application/json"))
+    assert provider("gemini", server).speak("Oi.").seconds == pytest.approx(0.2)
+    req = server.requests[-1]
+    assert req["path"] == "/v1beta/models/gemini-2.5-flash-preview-tts:generateContent"
+    assert json.loads(req["body"])["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "Kore"
+
+    server.answers.append((200, wav_bytes(0.3, channels=2), "audio/wav"))
+    speech = provider("openai", server, model="ultramedia-voice").speak("Oi.")
+    req = server.requests[-1]
+    assert req["path"] == "/audio/speech" and req["headers"]["authorization"] == "Bearer key-123"
+    assert json.loads(req["body"]) == {"model": "ultramedia-voice", "input": "Oi.", "voice": "alloy", "response_format": "wav"}
+    assert speech.seconds == pytest.approx(0.3)  # one channel of two kept
+
+
+def test_retries_quota_errors_and_stops_on_bad_keys(server):
+    server.answers += [(429, b'{"error": {"message": "slow down"}}', "application/json"), (200, wav_bytes(), "audio/wav")]
+    waits = []
+    p = provider("azure", server, region="x")
+    assert p.speak("Oi.", sleep=waits.append).seconds == pytest.approx(0.1)
+    assert len(server.requests) == 2 and len(waits) == 1
+
+    server.answers.append((401, b'{"error": {"message": "invalid key"}}', "application/json"))
+    with pytest.raises(tts.TTSError, match=r"401: invalid key \(check TTS_API_KEY"):
+        p.speak("Oi.", sleep=waits.append)
+
+
+def test_create_and_check():
+    with pytest.raises(tts.TTSError, match="unknown"):
+        tts.create("acme")
+    with pytest.raises(tts.TTSError, match="TTS_API_KEY"):
+        tts.create("google").check()
+    with pytest.raises(tts.TTSError, match="TTS_REGION"):
+        tts.create("azure", api_key="k").check()
+    tone = tts.create("tone")
+    tone.check()
+    assert tone.speak("x" * 30).seconds == pytest.approx(2.0)
+    assert tone.narrator == "tone/tone"
+
+
+def test_build_handlers_takes_the_voice(cfg):
+    from ultramedia_ai.__main__ import build_handlers, text_to_speech
+
+    voice = text_to_speech(replace(cfg, tts_provider="tone"))
+    handlers = build_handlers(cfg, None, None, None, logging.getLogger("test"), object(), object(), voice)
+    assert handlers[contracts.JOB_SYNTHESIZE_SPEECH].provider is voice
+
+
+# ---- The database ----
+
+
+def test_store_keeps_a_texts_script_and_narration(store):
+    import uuid
+
+    asset_id = str(uuid.uuid4())
+    store.conn.execute("INSERT INTO media_assets (id, filename, kind, status) VALUES (%s, 'livro.txt', 'text', 'processing')", (asset_id,))
+    try:
+        store.conn.execute("INSERT INTO scripts (asset_id, mode, minutes, voice) VALUES (%s, 'summary', 10, 'Kore')", (asset_id,))
+        store.conn.execute(
+            "INSERT INTO catalog_entries (asset_id, title, author, format) VALUES (%s, 'O Alienista', 'Machado', 'microbook')",
+            (asset_id,),
+        )
+        assert store.get_script(asset_id) == {"mode": "summary", "minutes": 10, "language": "pt", "voice": "Kore",
+                                              "chapters": [], "narration": []}
+        assert store.get_catalog_entry(asset_id)["title"] == "O Alienista"
+        store.save_narration(asset_id, None, [{"title": "x"}], "fake/Kore", 12.5, 300)
+        chapters = [{"title": "Um", "paragraphs": ["Texto."]}]
+        store.save_script(asset_id, None, chapters, "fake-model")
+        got = store.get_script(asset_id)
+        assert got["chapters"] == chapters and got["narration"] == []  # a new script clears the narration
+        store.save_narration(asset_id, None, [{"title": "Um", "start": 0.4}], "fake/Kore", 12.5, 300)
+        assert store.get_script(asset_id)["narration"] == [{"title": "Um", "start": 0.4}]
+        assert store.get_script(str(uuid.uuid4())) is None and store.get_catalog_entry(str(uuid.uuid4())) is None
+    finally:
+        store.conn.execute("DELETE FROM media_assets WHERE id = %s", (asset_id,))

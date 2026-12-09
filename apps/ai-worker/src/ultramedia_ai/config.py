@@ -32,6 +32,14 @@ class Config:
     llm_model: str = "ultramedia-text"
     llm_timeout_seconds: float = 120
     llm_max_input_chars: int = 200_000
+    # Text-to-speech (docs/adr/0045). Empty provider: not configured.
+    tts_provider: str = ""
+    tts_api_key: str = ""
+    tts_voice: str = ""
+    tts_model: str = ""
+    tts_region: str = ""
+    tts_base_url: str = ""
+    tts_timeout_seconds: float = 120
 
 
 def from_env(env: dict[str, str] | None = None) -> Config:
@@ -64,6 +72,14 @@ def from_env(env: dict[str, str] | None = None) -> Config:
         llm_model=env.get("LLM_MODEL") or "ultramedia-text",
         llm_timeout_seconds=_number(env, "LLM_TIMEOUT_SECONDS", 120),
         llm_max_input_chars=int(_number(env, "LLM_MAX_INPUT_CHARS", 200_000)),
+        # google, azure, elevenlabs, gemini, openai or tone (see tts.py).
+        tts_provider=(env.get("TTS_PROVIDER") or "").strip().lower(),
+        tts_api_key=env.get("TTS_API_KEY") or "",
+        tts_voice=env.get("TTS_VOICE") or "",
+        tts_model=env.get("TTS_MODEL") or "",
+        tts_region=env.get("TTS_REGION") or "",
+        tts_base_url=(env.get("TTS_BASE_URL") or "").rstrip("/"),
+        tts_timeout_seconds=_number(env, "TTS_TIMEOUT_SECONDS", 120),
     )
 
 

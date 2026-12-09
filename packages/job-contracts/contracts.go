@@ -18,6 +18,45 @@ const (
 	// JobTypeTranslateTranscript runs before an export with captions in a
 	// language the transcript has no translation into yet (docs/adr/0029).
 	JobTypeTranslateTranscript = "translate-transcript"
+
+	// Listening (docs/adr/0045). A text asset's script is written from its
+	// source text, then narrated; every asset's sound is then packaged as a
+	// file to listen to.
+	JobTypeWriteScript      = "write-script"
+	JobTypeSynthesizeSpeech = "synthesize-speech"
+	JobTypePackageAudio     = "package-audio"
+)
+
+// Asset kinds (media_assets.kind, docs/adr/0045): what was uploaded or
+// written, which decides the asset's pipeline.
+const (
+	// KindVideo: an MP4 video, with the whole pipeline.
+	KindVideo = "video"
+	// KindAudio: a sound file (a podcast episode): no picture, no clips.
+	KindAudio = "audio"
+	// KindText: a text (an article, a book) that becomes a narrated script.
+	KindText = "text"
+)
+
+// Kinds lists the asset kinds.
+var Kinds = []string{KindVideo, KindAudio, KindText}
+
+// Script modes (scripts.mode): how a text becomes the script that is read.
+const (
+	// ScriptSummary: a language model retells the text in about the minutes
+	// asked for, in chapters, as a spoken summary ("microbook").
+	ScriptSummary = "summary"
+	// ScriptFull: the text is read as written, split into its chapters and
+	// paragraphs (an audiobook, an article read in full). No model is asked.
+	ScriptFull = "full"
+)
+
+// ScriptModes lists the script modes; the first is the default.
+var ScriptModes = []string{ScriptSummary, ScriptFull}
+
+// Limits of a summary's length, in minutes of speech.
+const (
+	MinScriptMinutes, MaxScriptMinutes, DefaultScriptMinutes = 3, 30, 12
 )
 
 // Clip export formats (ExportClipInput.Format).
@@ -197,20 +236,86 @@ type TranslateTranscriptInput struct {
 	Language string `json:"language"`
 }
 
-// Pipeline is the order in which an upload's jobs run. The API creates one
-// job row per entry and enqueues the first; when a job ends (done or failed),
-// the worker that ran it enqueues the next one. Transcription and analysis
-// come after HLS so the video is playable before the slower AI steps
-// (docs/adr/0017).
-var Pipeline = []string{
+// WriteScriptInput asks the AI worker for the script of a text asset: the
+// text at SourceKey retold or split into chapters, as the asset's script
+// settings say (mode, minutes). The script replaces an earlier one.
+type WriteScriptInput struct {
+	AssetID   string `json:"asset_id"`
+	SourceKey string `json:"source_key"`
+}
+
+// SynthesizeSpeechInput asks the AI worker to narrate the asset's script
+// with a text-to-speech provider, as a WAV file at NarrationKey, with the
+// time each chapter and paragraph starts (docs/adr/0045).
+type SynthesizeSpeechInput struct {
+	AssetID      string `json:"asset_id"`
+	NarrationKey string `json:"narration_key"`
+}
+
+// PackageAudioInput asks the media worker for the file people listen to:
+// the sound of InputKey (a video, a sound file or a narration) at an even
+// loudness, as AAC at OutputKey. With AudioKey, it also writes the 16 kHz
+// mono FLAC that transcription reads, for assets that have no extract-audio
+// step.
+type PackageAudioInput struct {
+	AssetID   string `json:"asset_id"`
+	InputKey  string `json:"input_key"`
+	OutputKey string `json:"output_key"`
+	AudioKey  string `json:"audio_key,omitempty"`
+}
+
+// Steps is the order of every pipeline step. Each asset kind runs some of
+// them, in this order (Pipelines). Transcription and analysis come after HLS
+// so a video is playable before the slower AI steps (docs/adr/0017).
+var Steps = []string{
+	JobTypeWriteScript,
+	JobTypeSynthesizeSpeech,
 	JobTypeExtractMetadata,
 	JobTypeGenerateThumbnail,
 	JobTypeTranscodeHLS,
 	JobTypeExtractAudio,
+	JobTypePackageAudio,
 	JobTypeTranscribeAudio,
 	JobTypeAnalyzeTranscript,
 	JobTypeSuggestClips,
 	JobTypeTrackFaces,
+}
+
+// Pipelines lists, for each asset kind, the steps its upload runs. The API
+// creates one job row per entry and enqueues the first; when a job ends
+// (done or failed), the relay enqueues the asset's next pending step.
+var Pipelines = map[string][]string{
+	KindVideo: {
+		JobTypeExtractMetadata, JobTypeGenerateThumbnail, JobTypeTranscodeHLS, JobTypeExtractAudio,
+		JobTypePackageAudio, JobTypeTranscribeAudio, JobTypeAnalyzeTranscript, JobTypeSuggestClips, JobTypeTrackFaces,
+	},
+	KindAudio: {
+		JobTypeExtractMetadata, JobTypeExtractAudio, JobTypePackageAudio, JobTypeTranscribeAudio, JobTypeAnalyzeTranscript,
+	},
+	KindText: {
+		JobTypeWriteScript, JobTypeSynthesizeSpeech, JobTypePackageAudio, JobTypeTranscribeAudio, JobTypeAnalyzeTranscript,
+	},
+}
+
+// Pipeline is a video's pipeline (Pipelines[KindVideo]).
+var Pipeline = Pipelines[KindVideo]
+
+// PipelineFor returns a kind's pipeline; an unknown kind is a video.
+func PipelineFor(kind string) []string {
+	if p, ok := Pipelines[kind]; ok {
+		return p
+	}
+	return Pipeline
+}
+
+// PlayableStep names the step that makes an asset of a kind playable, and
+// so decides whether it is ready or failed (docs/adr/0003): the HLS
+// encoding for a video, the listening file for the others.
+func PlayableStep(kind string) string {
+	if kind == KindAudio || kind == KindText {
+		return JobTypePackageAudio
+	}
+	return JobTypeTranscodeHLS
 }
 
 // RerunWith lists, for a job run again by hand, the jobs that run again
@@ -227,16 +332,19 @@ var After = map[string]string{
 	JobTypeTranslateTranscript: JobTypeExportClip,
 }
 
-// NextJobType returns the job type that follows jobType in the Pipeline, or
-// in After.
-func NextJobType(jobType string) (string, bool) {
-	for i, t := range Pipeline {
-		if t == jobType && i+1 < len(Pipeline) {
-			return Pipeline[i+1], true
+// NextJobTypes returns the job types that may follow jobType, nearest
+// first: the steps after it (an asset runs only some of them, so the relay
+// queues the first one the asset has pending), or the job in After.
+func NextJobTypes(jobType string) []string {
+	for i, t := range Steps {
+		if t == jobType {
+			return Steps[i+1:]
 		}
 	}
-	next, ok := After[jobType]
-	return next, ok
+	if next, ok := After[jobType]; ok {
+		return []string{next}
+	}
+	return nil
 }
 
 // Domain events (docs/adr/0034). A change that should lead to more work

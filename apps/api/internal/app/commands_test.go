@@ -31,6 +31,8 @@ type fakeWriter struct {
 	metadata  []byte
 	nameTaken bool
 	inUse     bool
+	entry     *domain.CatalogEntry
+	script    *domain.Script
 }
 
 func newWriter() *fakeWriter {

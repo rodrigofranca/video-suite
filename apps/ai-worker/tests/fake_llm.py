@@ -136,12 +136,32 @@ def demo_translation(prompt: str) -> dict:
     return {"lines": [f"({target}) {line}" for line in lines]}
 
 
+def demo_summary(prompt: str) -> dict:
+    """A summary made of the text's own sentences, in four chapters, about as
+    long as asked."""
+    words = int(re.search(r"about (\d+) words", prompt).group(1))
+    text = prompt.split("\nText:\n", 1)[1]
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+", " ".join(text.split())) if s] or ["Nada."]
+    chapters, n, i = [], 0, 0
+    for c in range(4):
+        paragraphs = []
+        while n < words * (c + 1) / 4:
+            paragraph = " ".join(sentences[(i + k) % len(sentences)] for k in range(3))
+            i += 3
+            n += len(paragraph.split())
+            paragraphs.append(paragraph)
+        chapters.append({"title": f"Parte {c + 1}", "paragraphs": paragraphs or [sentences[0]]})
+    return {"chapters": chapters}
+
+
 def demo_answer(body: dict) -> tuple[int, dict, None]:
     """A plausible answer built from the prompt's transcript lines: clips,
     a translation or an analysis."""
     prompt = next((m["content"] for m in body.get("messages", []) if m.get("role") == "user"), "")
     if "standalone clips" in prompt:
         return 200, completion(json.dumps(demo_clips(prompt)), "fake-model"), None
+    if prompt.startswith("Write a spoken summary"):
+        return 200, completion(json.dumps(demo_summary(prompt), ensure_ascii=False), "fake-model"), None
     if prompt.startswith("Translate these subtitle lines"):
         return 200, completion(json.dumps(demo_translation(prompt), ensure_ascii=False), "fake-model"), None
     lines = _LINE.findall(prompt)

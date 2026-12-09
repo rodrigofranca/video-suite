@@ -28,7 +28,7 @@ O acesso ao storage SHALL usar somente a API S3 (endereçamento por caminho, che
 - **THEN** ele SHALL ser gravado por upload multipart e baixado de volta idêntico
 
 ### Requirement: Só as saídas derivadas são públicas
-O bucket SHALL permitir leitura anônima apenas em `assets/*/hls/*`, `assets/*/thumbnails/*` e `assets/*/subtitles/*`. O arquivo original e o áudio extraído SHALL exigir credenciais.
+O bucket SHALL permitir leitura anônima apenas em `assets/*/hls/*`, `assets/*/thumbnails/*`, `assets/*/subtitles/*` e `assets/*/listen/*`. O arquivo original e o áudio extraído SHALL exigir credenciais.
 
 #### Scenario: Leitura anônima
 - **WHEN** um navegador sem credenciais pede a playlist, a miniatura e o original de um asset

@@ -64,6 +64,8 @@ const (
 	ArtifactAudio     = "audio"     // 16 kHz mono FLAC for transcription
 	ArtifactSubtitles = "subtitles" // WebVTT; metadata has the language
 	ArtifactClip      = "clip"      // exported clip MP4; metadata has clipId and format
+	ArtifactNarration = "narration" // a text's narration, WAV, private (docs/adr/0045)
+	ArtifactListen    = "listen"    // the file people listen to, AAC (M4A); metadata has durationSeconds
 )
 
 // Job log levels (job_logs.level).
@@ -201,4 +203,57 @@ type Watermark struct {
 	SizeBytes     int64
 	Width, Height int
 	CreatedAt     time.Time
+}
+
+// CatalogEntry is how an asset shows in the listening catalog
+// (docs/adr/0045). An asset without one is not in the catalog.
+type CatalogEntry struct {
+	AssetID     string
+	Title       string
+	Author      string
+	Category    string
+	Format      string // one of CatalogFormats
+	Description string // empty: the analysis' summary is shown
+	CoverURL    string // an http(s) image address; empty for none
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+// Catalog formats (catalog_entries.format), in the order the catalog lists
+// them.
+const (
+	FormatMicrobook   = "microbook"   // a book or long text retold in a few minutes
+	FormatAudiobook   = "audiobook"   // a book read in full
+	FormatPodcast     = "podcast"     // an episode
+	FormatDocumentary = "documentary" // a documentary or report, from its video
+	FormatArticle     = "article"     // a news article or column, read or retold
+)
+
+var CatalogFormats = []string{FormatMicrobook, FormatAudiobook, FormatPodcast, FormatDocumentary, FormatArticle}
+
+// Limits of a catalog entry, in characters.
+const (
+	MaxCatalogTitle       = 200
+	MaxCatalogName        = 120 // author and category
+	MaxCatalogDescription = 2000
+	MaxCoverURL           = 1000
+)
+
+// Script is a text asset's script and its narration (docs/adr/0045): the
+// settings come with the asset, write-script fills Chapters, and
+// synthesize-speech fills Narration.
+type Script struct {
+	AssetID          string
+	Mode             string // jobcontracts.ScriptSummary or ScriptFull
+	Minutes          int    // the summary's length; ignored when read in full
+	Language         string // ISO 639-1 code of the text and the narration
+	Voice            string // text-to-speech voice; empty for the worker's default
+	Chapters         []byte // JSON: [{"title", "paragraphs": ["..."]}]
+	Model            string // the language model that wrote a summary
+	Narration        []byte // JSON: [{"title", "start", "end", "paragraphs": [{"start", "end", "text"}]}]
+	Narrator         string // "provider/voice"
+	NarrationSeconds float64
+	Characters       int // characters sent to the text-to-speech provider
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
 }

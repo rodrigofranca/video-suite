@@ -76,7 +76,7 @@ func (s *Store) SearchSpeech(ctx context.Context, q SpeechSearch) ([]SpeechResul
 		     ORDER BY r.best DESC, a.created_at DESC, r.asset_id
 		     LIMIT $2 OFFSET $3
 		 )
-		 SELECT a.id, a.filename, a.status, a.created_at, a.updated_at,
+		 SELECT a.id, a.filename, a.kind, a.status, a.created_at, a.updated_at,
 		        th.storage_key, tm.metadata_json->'summary', t.language, v.matches,
 		        m.start_seconds, m.end_seconds, ts_headline(m.config, m.text, q.query, $5)
 		 FROM videos v
@@ -105,7 +105,7 @@ func (s *Store) SearchSpeech(ctx context.Context, q SpeechSearch) ([]SpeechResul
 		var summary []byte
 		var m SpeechMoment
 		var text string
-		err := rows.Scan(&it.ID, &it.Filename, &it.Status, &it.CreatedAt, &it.UpdatedAt,
+		err := rows.Scan(&it.ID, &it.Filename, &it.Kind, &it.Status, &it.CreatedAt, &it.UpdatedAt,
 			&thumb, &summary, &it.Language, &it.Matches, &m.Start, &m.End, &text)
 		if err != nil {
 			return nil, err

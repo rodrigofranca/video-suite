@@ -37,19 +37,24 @@ func notFound(err error) error {
 
 // ---- Assets ----
 
-const assetColumns = `id, filename, status, created_at, updated_at`
+const assetColumns = `id, filename, kind, status, created_at, updated_at`
 
 func scanAsset(row pgx.Row) (domain.Asset, error) {
 	var a domain.Asset
-	err := row.Scan(&a.ID, &a.Filename, &a.Status, &a.CreatedAt, &a.UpdatedAt)
+	err := row.Scan(&a.ID, &a.Filename, &a.Kind, &a.Status, &a.CreatedAt, &a.UpdatedAt)
 	return a, notFound(err)
 }
 
-// CreateAsset inserts a new asset (normally with status uploading).
+// CreateAsset inserts a new asset (normally with status uploading). An
+// empty kind is a video.
 func (s *Store) CreateAsset(ctx context.Context, a domain.Asset) error {
+	kind := a.Kind
+	if kind == "" {
+		kind = jobcontracts.KindVideo
+	}
 	_, err := s.db.Exec(ctx,
-		`INSERT INTO media_assets (id, filename, status) VALUES ($1, $2, $3)`,
-		a.ID, a.Filename, a.Status)
+		`INSERT INTO media_assets (id, filename, kind, status) VALUES ($1, $2, $3, $4)`,
+		a.ID, a.Filename, kind, a.Status)
 	return err
 }
 
@@ -141,7 +146,7 @@ type AssetListItem struct {
 // with their latest thumbnail and metadata summary.
 func (s *Store) ListAssets(ctx context.Context, status string) ([]AssetListItem, error) {
 	rows, err := s.db.Query(ctx,
-		`SELECT a.id, a.filename, a.status, a.created_at, a.updated_at,
+		`SELECT a.id, a.filename, a.kind, a.status, a.created_at, a.updated_at,
 		        th.storage_key, tm.metadata_json->'summary'
 		 FROM media_assets a
 		 LEFT JOIN LATERAL (
@@ -159,7 +164,7 @@ func (s *Store) ListAssets(ctx context.Context, status string) ([]AssetListItem,
 		var it AssetListItem
 		var thumb *string
 		var summary []byte
-		err := r.Scan(&it.ID, &it.Filename, &it.Status, &it.CreatedAt, &it.UpdatedAt, &thumb, &summary)
+		err := r.Scan(&it.ID, &it.Filename, &it.Kind, &it.Status, &it.CreatedAt, &it.UpdatedAt, &thumb, &summary)
 		if thumb != nil {
 			it.ThumbnailKey = *thumb
 		}
@@ -181,7 +186,27 @@ func (s *Store) SetAssetStatus(ctx context.Context, id, status string) error {
 // transaction. The worker that runs a job queues the next one when it ends
 // (the job.finished event).
 func (s *Store) CompleteUpload(ctx context.Context, src domain.Source, jobs []domain.Job) error {
+	return s.CompleteUploadWith(ctx, src, jobs, nil, nil)
+}
+
+// CompleteUploadWith is CompleteUpload that also saves, in the same
+// transaction, the asset's catalog entry and a text's script settings
+// (each nil for none).
+func (s *Store) CompleteUploadWith(ctx context.Context, src domain.Source, jobs []domain.Job, entry *domain.CatalogEntry, script *domain.Script) error {
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if entry != nil {
+			if err := saveCatalogEntry(ctx, tx, *entry); err != nil {
+				return err
+			}
+		}
+		if script != nil {
+			_, err := tx.Exec(ctx,
+				`INSERT INTO scripts (asset_id, mode, minutes, language, voice) VALUES ($1, $2, $3, $4, $5)`,
+				script.AssetID, script.Mode, script.Minutes, script.Language, script.Voice)
+			if err != nil {
+				return fmt.Errorf("insert script: %w", err)
+			}
+		}
 		_, err := tx.Exec(ctx,
 			`INSERT INTO media_sources (id, asset_id, storage_key, mime_type, size_bytes, checksum)
 			 VALUES ($1, $2, $3, $4, $5, $6)`,

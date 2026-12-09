@@ -55,6 +55,10 @@ func (s *Store) Events(ctx context.Context, assetID string) ([]domain.Event, err
 // nothing behind, and the event is tried again.
 type EventTx struct{ tx pgx.Tx }
 
+func (t EventTx) GetAsset(ctx context.Context, id string) (domain.Asset, error) {
+	return scanAsset(t.tx.QueryRow(ctx, `SELECT `+assetColumns+` FROM media_assets WHERE id = $1`, id))
+}
+
 func (t EventTx) GetJob(ctx context.Context, id string) (domain.Job, error) {
 	return scanJob(t.tx.QueryRow(ctx, `SELECT `+jobColumns+` FROM processing_jobs WHERE id = $1`, id))
 }

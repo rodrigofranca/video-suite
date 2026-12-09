@@ -10,6 +10,13 @@ from ultramedia_ai import contracts
 
 def test_constants_match_go(golden):
     assert contracts.PIPELINE == golden["pipeline"]
+    assert contracts.STEPS == golden["steps"]
+    assert contracts.PIPELINES == golden["pipelines"]
+    assert contracts.KINDS == golden["kinds"]
+    assert contracts.SCRIPT_MODES == golden["scriptModes"]
+    assert (contracts.MIN_SCRIPT_MINUTES, contracts.MAX_SCRIPT_MINUTES, contracts.DEFAULT_SCRIPT_MINUTES) == (
+        golden["scriptMinutes"]["min"], golden["scriptMinutes"]["max"], golden["scriptMinutes"]["default"]
+    )
     assert contracts.STREAM_MEDIA == golden["streams"]["media"]
     assert contracts.STREAM_AI == golden["streams"]["ai"]
     assert contracts.CONSUMER_GROUPS == golden["consumerGroups"]
@@ -78,6 +85,20 @@ def test_translate_input_matches_go(golden):
     inp = contracts.TranslateTranscriptInput.from_json(json.dumps(example))
     assert (inp.asset_id, inp.language) == (example["asset_id"], "en")
     assert set(example) == {"asset_id", "language"}
+
+
+def test_write_script_input_matches_go(golden):
+    example = golden["examples"][contracts.JOB_WRITE_SCRIPT]
+    inp = contracts.WriteScriptInput.from_json(json.dumps(example))
+    assert (inp.asset_id, inp.source_key) == (example["asset_id"], contracts.source_text_key(example["asset_id"]))
+    assert set(example) == {"asset_id", "source_key"}
+
+
+def test_synthesize_speech_input_matches_go(golden):
+    example = golden["examples"][contracts.JOB_SYNTHESIZE_SPEECH]
+    inp = contracts.SynthesizeSpeechInput.from_json(json.dumps(example))
+    assert (inp.asset_id, inp.narration_key) == (example["asset_id"], contracts.narration_key(example["asset_id"]))
+    assert set(example) == {"asset_id", "narration_key"}
 
 
 def test_message_round_trip():

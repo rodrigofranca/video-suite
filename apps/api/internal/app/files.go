@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	jobcontracts "ultramedia/job-contracts"
 	"unicode/utf8"
 )
 
@@ -35,6 +36,33 @@ func CleanFilename(name string) string {
 		name = name[len(name)-255:]
 	}
 	return name
+}
+
+// uploadFormat is a kind of file the upload accepts.
+type uploadFormat struct {
+	kind  string // the asset kind it makes
+	mime  string
+	what  string // for the error when its content does not match
+	sniff func(head []byte) bool
+}
+
+// uploadFormats are the files the upload accepts, by extension: MP4 videos,
+// and sound files for podcasts (docs/adr/0045).
+var uploadFormats = map[string]uploadFormat{
+	".mp4": {jobcontracts.KindVideo, "video/mp4", "an MP4 video", isMP4},
+	".m4a": {jobcontracts.KindAudio, "audio/mp4", "an M4A sound file", isMP4},
+	".mp3": {jobcontracts.KindAudio, "audio/mpeg", "an MP3 sound file", isMP3},
+	".wav": {jobcontracts.KindAudio, "audio/wav", "a WAV sound file", isWAV},
+}
+
+// isMP3 checks for an ID3 tag or an MPEG audio frame header.
+func isMP3(head []byte) bool {
+	return len(head) >= 3 && (string(head[:3]) == "ID3" || head[0] == 0xFF && head[1]&0xE0 == 0xE0)
+}
+
+// isWAV checks for the RIFF header of a WAVE file.
+func isWAV(head []byte) bool {
+	return len(head) >= 12 && string(head[:4]) == "RIFF" && string(head[8:12]) == "WAVE"
 }
 
 // isMP4 checks for the "ftyp" box that starts every MP4 (ISO BMFF) file.

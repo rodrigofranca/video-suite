@@ -22,18 +22,46 @@ JOB_SUGGEST_CLIPS = "suggest-clips"
 JOB_TRACK_FACES = "track-faces"
 JOB_EXPORT_CLIP = "export-clip"  # runs in the Go media worker
 JOB_TRANSLATE_TRANSCRIPT = "translate-transcript"
+# Listening (docs/adr/0045).
+JOB_WRITE_SCRIPT = "write-script"
+JOB_SYNTHESIZE_SPEECH = "synthesize-speech"
+JOB_PACKAGE_AUDIO = "package-audio"  # runs in the Go media worker
 
-# Order in which an upload's jobs run (see jobcontracts.Pipeline).
-PIPELINE = [
+# Asset kinds (see jobcontracts.Kinds).
+KIND_VIDEO, KIND_AUDIO, KIND_TEXT = "video", "audio", "text"
+KINDS = [KIND_VIDEO, KIND_AUDIO, KIND_TEXT]
+
+# Script modes (see jobcontracts.ScriptModes) and a summary's length in minutes.
+SCRIPT_SUMMARY, SCRIPT_FULL = "summary", "full"
+SCRIPT_MODES = [SCRIPT_SUMMARY, SCRIPT_FULL]
+MIN_SCRIPT_MINUTES, MAX_SCRIPT_MINUTES, DEFAULT_SCRIPT_MINUTES = 3, 30, 12
+
+# Every pipeline step, in order (see jobcontracts.Steps), and the steps each
+# kind runs (see jobcontracts.Pipelines).
+STEPS = [
+    JOB_WRITE_SCRIPT,
+    JOB_SYNTHESIZE_SPEECH,
     JOB_EXTRACT_METADATA,
     JOB_GENERATE_THUMBNAIL,
     JOB_TRANSCODE_HLS,
     JOB_EXTRACT_AUDIO,
+    JOB_PACKAGE_AUDIO,
     JOB_TRANSCRIBE_AUDIO,
     JOB_ANALYZE_TRANSCRIPT,
     JOB_SUGGEST_CLIPS,
     JOB_TRACK_FACES,
 ]
+PIPELINES = {
+    KIND_VIDEO: [
+        JOB_EXTRACT_METADATA, JOB_GENERATE_THUMBNAIL, JOB_TRANSCODE_HLS, JOB_EXTRACT_AUDIO, JOB_PACKAGE_AUDIO,
+        JOB_TRANSCRIBE_AUDIO, JOB_ANALYZE_TRANSCRIPT, JOB_SUGGEST_CLIPS, JOB_TRACK_FACES,
+    ],
+    KIND_AUDIO: [JOB_EXTRACT_METADATA, JOB_EXTRACT_AUDIO, JOB_PACKAGE_AUDIO, JOB_TRANSCRIBE_AUDIO, JOB_ANALYZE_TRANSCRIPT],
+    KIND_TEXT: [JOB_WRITE_SCRIPT, JOB_SYNTHESIZE_SPEECH, JOB_PACKAGE_AUDIO, JOB_TRANSCRIBE_AUDIO, JOB_ANALYZE_TRANSCRIPT],
+}
+
+# Order in which a video's jobs run (see jobcontracts.Pipeline).
+PIPELINE = PIPELINES[KIND_VIDEO]
 
 # For a job outside the pipeline, the job that may wait for it (see jobcontracts.After).
 AFTER = {JOB_TRANSLATE_TRANSCRIPT: JOB_EXPORT_CLIP}
@@ -58,7 +86,10 @@ OUTBOX_CHANNEL = "outbox_events"
 
 # The job types this worker runs: those of worker "ai" in the job table of
 # packages/job-contracts (docs/adr/0036), which the tests compare.
-AI_JOB_TYPES = {JOB_TRANSCRIBE_AUDIO, JOB_ANALYZE_TRANSCRIPT, JOB_SUGGEST_CLIPS, JOB_TRACK_FACES, JOB_TRANSLATE_TRANSCRIPT}
+AI_JOB_TYPES = {
+    JOB_WRITE_SCRIPT, JOB_SYNTHESIZE_SPEECH,
+    JOB_TRANSCRIBE_AUDIO, JOB_ANALYZE_TRANSCRIPT, JOB_SUGGEST_CLIPS, JOB_TRACK_FACES, JOB_TRANSLATE_TRANSCRIPT,
+}
 
 _UUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
@@ -173,6 +204,42 @@ class TranslateTranscriptInput:
     def from_json(cls, payload: str | bytes) -> "TranslateTranscriptInput":
         data = json.loads(payload)
         return cls(asset_id=str(data.get("asset_id", "")), language=str(data.get("language", "")))
+
+
+@dataclass(frozen=True)
+class WriteScriptInput:
+    """See jobcontracts.WriteScriptInput. The settings are read from the database."""
+
+    asset_id: str
+    source_key: str
+
+    @classmethod
+    def from_json(cls, payload: str | bytes) -> "WriteScriptInput":
+        data = json.loads(payload)
+        return cls(asset_id=str(data.get("asset_id", "")), source_key=str(data.get("source_key", "")))
+
+
+@dataclass(frozen=True)
+class SynthesizeSpeechInput:
+    """See jobcontracts.SynthesizeSpeechInput. The script is read from the database."""
+
+    asset_id: str
+    narration_key: str
+
+    @classmethod
+    def from_json(cls, payload: str | bytes) -> "SynthesizeSpeechInput":
+        data = json.loads(payload)
+        return cls(asset_id=str(data.get("asset_id", "")), narration_key=str(data.get("narration_key", "")))
+
+
+def source_text_key(asset_id: str) -> str:
+    """See storage.SourceTextKey in packages/media-core."""
+    return f"assets/{asset_id}/source/input.txt"
+
+
+def narration_key(asset_id: str) -> str:
+    """See storage.NarrationKey in packages/media-core."""
+    return f"assets/{asset_id}/narration/narration.wav"
 
 
 def source_key(asset_id: str) -> str:

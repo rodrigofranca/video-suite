@@ -17,8 +17,10 @@ import (
 // Response shapes. Field names are camelCase for the dashboard.
 
 type assetDTO struct {
-	ID        string    `json:"id"`
-	Filename  string    `json:"filename"`
+	ID       string `json:"id"`
+	Filename string `json:"filename"`
+	// Kind is "video", "audio" or "text" (docs/adr/0045).
+	Kind      string    `json:"kind"`
 	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
@@ -35,6 +37,10 @@ type assetDetailDTO struct {
 	Artifacts []artifactDTO  `json:"artifacts"`
 	Playback  *playbackDTO   `json:"playback"`
 	Subtitles []subtitlesDTO `json:"subtitles"`
+	// Listen is the file to listen to, once ready; Catalog is how the asset
+	// shows in the listening catalog, or null (docs/adr/0045).
+	Listen  *listenDTO       `json:"listen"`
+	Catalog *catalogEntryDTO `json:"catalog"`
 	// AIUsage is what the language model used for this video (docs/adr/0032).
 	AIUsage assetUsageDTO `json:"aiUsage"`
 }
@@ -123,7 +129,8 @@ type renditionDTO struct {
 }
 
 func toAsset(a domain.Asset) assetDTO {
-	return assetDTO{ID: a.ID, Filename: a.Filename, Status: a.Status, CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt}
+	return assetDTO{ID: a.ID, Filename: a.Filename, Kind: cmp.Or(a.Kind, jobcontracts.KindVideo), Status: a.Status,
+		CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt}
 }
 
 func toJob(j domain.Job) jobDTO {
@@ -227,6 +234,16 @@ func (a *api) getAsset(w http.ResponseWriter, r *http.Request) {
 	}
 	detail.Artifacts = toArtifacts(arts)
 	detail.Playback = a.playbackFor(asset, arts)
+	detail.Listen = a.listenFor(asset, arts)
+	entry, err := a.Store.GetCatalogEntry(ctx, asset.ID)
+	switch {
+	case err == nil:
+		dto := toCatalogEntry(entry)
+		detail.Catalog = &dto
+	case !errors.Is(err, store.ErrNotFound):
+		a.internalError(w, r, err)
+		return
+	}
 	detail.ThumbnailURL = a.publicURL(latestKey(arts, domain.ArtifactThumbnail))
 	translations, err := a.Store.TranslationLanguages(ctx, asset.ID)
 	if err != nil {

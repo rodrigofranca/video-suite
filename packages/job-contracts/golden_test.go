@@ -33,6 +33,11 @@ func contractsDoc() map[string]any {
 		},
 		"fields":           map[string]string{"jobId": FieldJobID, "type": FieldType, "payload": FieldPayload},
 		"pipeline":         Pipeline,
+		"steps":            Steps,
+		"pipelines":        Pipelines,
+		"kinds":            Kinds,
+		"scriptModes":      ScriptModes,
+		"scriptMinutes":    map[string]int{"min": MinScriptMinutes, "max": MaxScriptMinutes, "default": DefaultScriptMinutes},
 		"jobs":             jobs,
 		"after":            After,
 		"events":           map[string]string{"jobQueued": EventJobQueued, "jobFinished": EventJobFinished, "channel": OutboxChannel},
@@ -44,6 +49,8 @@ func contractsDoc() map[string]any {
 			JobTypeAnalyzeTranscript:   example(AnalyzeTranscriptInput{AssetID: "11111111-1111-4111-8111-111111111111"}),
 			JobTypeSuggestClips:        example(SuggestClipsInput{AssetID: "11111111-1111-4111-8111-111111111111"}),
 			JobTypeTranslateTranscript: example(TranslateTranscriptInput{AssetID: "11111111-1111-4111-8111-111111111111", Language: "en"}),
+			JobTypeWriteScript:         example(WriteScriptInput{AssetID: "11111111-1111-4111-8111-111111111111", SourceKey: "assets/11111111-1111-4111-8111-111111111111/source/input.txt"}),
+			JobTypeSynthesizeSpeech:    example(SynthesizeSpeechInput{AssetID: "11111111-1111-4111-8111-111111111111", NarrationKey: "assets/11111111-1111-4111-8111-111111111111/narration/narration.wav"}),
 			JobTypeTrackFaces:          example(TrackFacesInput{AssetID: "11111111-1111-4111-8111-111111111111", StorageKey: "assets/11111111-1111-4111-8111-111111111111/source/input.mp4", ClipID: "22222222-2222-4222-8222-222222222222"}),
 		},
 	}
@@ -82,7 +89,7 @@ func TestStreamFor(t *testing.T) {
 	}
 }
 
-// The table agrees with the rest of the contract: the Pipeline comes first,
+// The table agrees with the rest of the contract: the Steps come first,
 // in order, and every job type a rule names is in it.
 func TestJobTypesTable(t *testing.T) {
 	seen := map[string]bool{}
@@ -91,8 +98,8 @@ func TestJobTypesTable(t *testing.T) {
 			t.Fatalf("bad entry %+v", jt)
 		}
 		seen[jt.Name] = true
-		if i < len(Pipeline) && (Pipeline[i] != jt.Name || !jt.Rerun) {
-			t.Fatalf("entry %d is %s; the Pipeline comes first, in order, and its jobs can run again", i, jt.Name)
+		if i < len(Steps) && (Steps[i] != jt.Name || !jt.Rerun) {
+			t.Fatalf("entry %d is %s; the Steps come first, in order, and their jobs can run again", i, jt.Name)
 		}
 	}
 	for first, then := range RerunWith {
@@ -110,8 +117,33 @@ func TestJobTypesTable(t *testing.T) {
 	if Label(JobTypeTranscodeHLS) != "Codificação do vídeo" || Label("make-coffee") != "make-coffee" {
 		t.Fatal("Label")
 	}
-	if got := TypesOf(WorkerAI); !slices.Equal(got, []string{JobTypeTranscribeAudio, JobTypeAnalyzeTranscript,
+	if got := TypesOf(WorkerAI); !slices.Equal(got, []string{JobTypeWriteScript, JobTypeSynthesizeSpeech, JobTypeTranscribeAudio, JobTypeAnalyzeTranscript,
 		JobTypeSuggestClips, JobTypeTrackFaces, JobTypeTranslateTranscript}) {
 		t.Fatalf("TypesOf(ai) = %v", got)
+	}
+}
+
+// Each kind's pipeline runs some of the Steps, in their order, and holds the
+// step that makes it playable.
+func TestPipelines(t *testing.T) {
+	if len(Pipelines) != len(Kinds) {
+		t.Fatalf("%d pipelines for %d kinds", len(Pipelines), len(Kinds))
+	}
+	for _, kind := range Kinds {
+		p := PipelineFor(kind)
+		last := -1
+		for _, step := range p {
+			i := slices.Index(Steps, step)
+			if i <= last {
+				t.Fatalf("%s pipeline: %s is not a step, or out of order", kind, step)
+			}
+			last = i
+		}
+		if !slices.Contains(p, PlayableStep(kind)) {
+			t.Fatalf("%s pipeline lacks its playable step %s", kind, PlayableStep(kind))
+		}
+	}
+	if !slices.Equal(PipelineFor("unknown"), Pipeline) || PlayableStep(KindVideo) != JobTypeTranscodeHLS {
+		t.Fatal("an unknown kind is a video")
 	}
 }

@@ -14,7 +14,7 @@
 		const input = e.currentTarget as HTMLInputElement;
 		file = input.files?.[0] ?? null;
 		error = '';
-		if (file && !file.name.toLowerCase().endsWith('.mp4')) error = 'Só arquivos .mp4 são aceitos.';
+		if (file && !/\.(mp4|mp3|m4a|wav)$/i.test(file.name)) error = 'Só vídeos .mp4 e áudios .mp3, .m4a ou .wav são aceitos.';
 		else if (file && file.size > MAX_BYTES) error = 'O arquivo tem mais de 2 GB.';
 	}
 
@@ -35,12 +35,12 @@
 <svelte:head><title>Enviar vídeo · UltraMedia</title></svelte:head>
 
 <h1>Enviar vídeo</h1>
-<p class="legenda intro">MP4 de até 2 GB. O processamento começa assim que o envio termina.</p>
+<p class="legenda intro">Vídeo MP4 ou áudio (MP3, M4A, WAV) de até 2 GB. O processamento começa assim que o envio termina.</p>
 
 <form class="cartao" onsubmit={submit}>
 	<label class="campo" class:erro={!!error}>
 		Arquivo
-		<input type="file" accept="video/mp4,.mp4" onchange={pick} disabled={progress !== null} data-testid="file" />
+		<input type="file" accept="video/mp4,.mp4,audio/mpeg,.mp3,audio/mp4,.m4a,audio/wav,.wav" onchange={pick} disabled={progress !== null} data-testid="file" />
 		{#if error}
 			<small role="alert" data-testid="upload-error">✗ {error}</small>
 		{:else if file}

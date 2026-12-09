@@ -31,6 +31,10 @@
     "suggest-clips": {
       "asset_id": "11111111-1111-4111-8111-111111111111"
     },
+    "synthesize-speech": {
+      "asset_id": "11111111-1111-4111-8111-111111111111",
+      "narration_key": "assets/11111111-1111-4111-8111-111111111111/narration/narration.wav"
+    },
     "track-faces": {
       "asset_id": "11111111-1111-4111-8111-111111111111",
       "storage_key": "assets/11111111-1111-4111-8111-111111111111/source/input.mp4",
@@ -44,6 +48,10 @@
     "translate-transcript": {
       "asset_id": "11111111-1111-4111-8111-111111111111",
       "language": "en"
+    },
+    "write-script": {
+      "asset_id": "11111111-1111-4111-8111-111111111111",
+      "source_key": "assets/11111111-1111-4111-8111-111111111111/source/input.txt"
     }
   },
   "fields": {
@@ -52,6 +60,18 @@
     "type": "type"
   },
   "jobs": [
+    {
+      "label": "Roteiro",
+      "name": "write-script",
+      "rerun": true,
+      "worker": "ai"
+    },
+    {
+      "label": "Narração",
+      "name": "synthesize-speech",
+      "rerun": true,
+      "worker": "ai"
+    },
     {
       "label": "Metadados",
       "name": "extract-metadata",
@@ -73,6 +93,12 @@
     {
       "label": "Áudio",
       "name": "extract-audio",
+      "rerun": true,
+      "worker": "media"
+    },
+    {
+      "label": "Áudio para ouvir",
+      "name": "package-audio",
       "rerun": true,
       "worker": "media"
     },
@@ -113,28 +139,86 @@
       "worker": "ai"
     }
   ],
+  "kinds": [
+    "video",
+    "audio",
+    "text"
+  ],
   "pipeline": [
     "extract-metadata",
     "generate-thumbnail",
     "transcode-hls",
     "extract-audio",
+    "package-audio",
     "transcribe-audio",
     "analyze-transcript",
     "suggest-clips",
     "track-faces"
   ],
+  "pipelines": {
+    "audio": [
+      "extract-metadata",
+      "extract-audio",
+      "package-audio",
+      "transcribe-audio",
+      "analyze-transcript"
+    ],
+    "text": [
+      "write-script",
+      "synthesize-speech",
+      "package-audio",
+      "transcribe-audio",
+      "analyze-transcript"
+    ],
+    "video": [
+      "extract-metadata",
+      "generate-thumbnail",
+      "transcode-hls",
+      "extract-audio",
+      "package-audio",
+      "transcribe-audio",
+      "analyze-transcript",
+      "suggest-clips",
+      "track-faces"
+    ]
+  },
   "routes": {
     "analyze-transcript": "jobs:ai",
     "export-clip": "jobs",
     "extract-audio": "jobs",
     "extract-metadata": "jobs",
     "generate-thumbnail": "jobs",
+    "package-audio": "jobs",
     "suggest-clips": "jobs:ai",
+    "synthesize-speech": "jobs:ai",
     "track-faces": "jobs:ai",
     "transcode-hls": "jobs",
     "transcribe-audio": "jobs:ai",
-    "translate-transcript": "jobs:ai"
+    "translate-transcript": "jobs:ai",
+    "write-script": "jobs:ai"
   },
+  "scriptMinutes": {
+    "default": 12,
+    "max": 30,
+    "min": 3
+  },
+  "scriptModes": [
+    "summary",
+    "full"
+  ],
+  "steps": [
+    "write-script",
+    "synthesize-speech",
+    "extract-metadata",
+    "generate-thumbnail",
+    "transcode-hls",
+    "extract-audio",
+    "package-audio",
+    "transcribe-audio",
+    "analyze-transcript",
+    "suggest-clips",
+    "track-faces"
+  ],
   "streams": {
     "ai": "jobs:ai",
     "media": "jobs"

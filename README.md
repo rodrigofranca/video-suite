@@ -1,8 +1,8 @@
 # UltraMedia Platform
 
-An open source, modular video operations platform. It turns raw video files into structured, playable and observable media assets: upload, metadata extraction, thumbnails, HLS encoding, transcription and subtitles, AI summaries, tags and chapters, AI-suggested clips exported for social media, job logs and playback preview.
+An open source, modular video operations platform. It turns raw video files into structured, playable and observable media assets, and narrates texts into something to listen to: upload, metadata extraction, thumbnails, HLS encoding, transcription and subtitles, AI summaries, tags and chapters, AI-suggested clips exported for social media, job logs and playback preview.
 
-> **Status:** Milestone 1 (video processing core) is complete. Milestone 2 (AI metadata) is under way: speech transcription and subtitles (local Whisper), and summaries, tags and chapters written by a language model through a LiteLLM gateway, are done. Phase 3 (AI clipping) has started: the model suggests clips and the worker exports them as MP4, horizontal or vertical (following the face of whoever is speaking), with burned-in captions in five styles: highlighted word, word box, karaoke, one word at a time, or lines, in the spoken language or translated by the model into English, Spanish, Portuguese, French, German or Italian, and with an opening and closing vignette and a watermark from a preset. See the [roadmap](docs/ultramedia-platform-roadmap-milestone-1.md) and the [known limitations](#known-limitations).
+> **Status:** Milestone 1 (video processing core) is complete. Milestone 2 (AI metadata) is under way: speech transcription and subtitles (local Whisper), and summaries, tags and chapters written by a language model through a LiteLLM gateway, are done. Phase 3 (AI clipping) has started: the model suggests clips and the worker exports them as MP4, horizontal or vertical (following the face of whoever is speaking), with burned-in captions in five styles: highlighted word, word box, karaoke, one word at a time, or lines, in the spoken language or translated by the model into English, Spanish, Portuguese, French, German or Italian, and with an opening and closing vignette and a watermark from a preset. Listening has started too: sound files and texts are assets as well, a text becomes a spoken summary or a whole audiobook narrated by a text-to-speech provider, and a catalog lists what can be listened to, with chapters and the text following the voice ([ADR 0045](docs/adr/0045-listening-texts-narration-and-catalog.md)). See the [roadmap](docs/ultramedia-platform-roadmap-milestone-1.md) and the [known limitations](#known-limitations).
 
 ## Architecture
 
@@ -11,13 +11,17 @@ SvelteKit dashboard ──► Go API ──► PostgreSQL (assets, jobs, logs, t
        │                  │
        │                  ├──► Redis stream "jobs" ────► Go worker ──────► FFmpeg
        │                  │    Redis stream "jobs:ai" ─► Python AI worker ─► Whisper
-       │                  │                                   │  └────────► LiteLLM gateway ──► OpenCode
-       │                  └──────────► S3 storage ◄───────────┘  (sources, HLS, audio, subtitles)
+       │                  │                                   │  ├────────► LiteLLM gateway ──► OpenCode
+       │                  │                                   │  └────────► text-to-speech provider
+       │                  └──────────► S3 storage ◄───────────┘  (sources, HLS, audio, subtitles, listen)
        │                                   │
-       └── HLS, thumbnails, subtitles ◄────┘  only hls/, thumbnails/ and subtitles/ are public
+       └── HLS, thumbnails, subtitles, ◄───┘  only hls/, thumbnails/, subtitles/ and listen/ are public
+           listening files
 ```
 
 An upload creates an asset and eight jobs: `extract-metadata` → `generate-thumbnail` → `transcode-hls` → `extract-audio` → `transcribe-audio` → `analyze-transcript` → `suggest-clips` → `track-faces`. The API queues the first; each worker runs its jobs and records status, progress and logs in PostgreSQL. Queuing goes through an outbox: a job is recorded with a `job.queued` event in the same transaction, and finishing a job records `job.finished`; a relay inside the API and the media worker sends queued jobs to the right stream and queues the next job, so nothing is lost if Redis is briefly down ([ADR 0034](docs/adr/0034-outbox-and-domain-events.md)). The asset is `ready` (playable) when the HLS job succeeds; the transcript, subtitles, summary, suggested clips and who to keep in frame in each clip, following whoever speaks ([ADR 0022](docs/adr/0022-face-following-vertical-clips.md), [ADR 0023](docs/adr/0023-follow-the-active-speaker.md)) arrive a few seconds later. Exporting a clip (`export-clip`) is a job too, run on request ([ADR 0020](docs/adr/0020-ai-clips.md)); captions in another language first run `translate-transcript` on the AI worker, once per language ([ADR 0029](docs/adr/0029-translated-captions.md)). Language model calls go through the LiteLLM gateway, the only place that knows the provider and its key ([ADR 0018](docs/adr/0018-llm-gateway-litellm.md)). Metadata, thumbnail and audio jobs read the source through signed URLs (only the bytes they need).
+
+That is a video's pipeline. Each asset has a kind, and each kind its own (`jobcontracts.Pipelines`, [ADR 0045](docs/adr/0045-listening-texts-narration-and-catalog.md)): a video also gets `package-audio` after `extract-audio`, a loudness-normalized M4A to listen to; a sound file runs `extract-metadata` → `extract-audio` → `package-audio` → `transcribe-audio` → `analyze-transcript`; a text runs `write-script` (a spoken summary by the language model, or the whole text split in chapters) → `synthesize-speech` (a text-to-speech provider) → `package-audio` → `transcribe-audio` → `analyze-transcript`. A sound file or a text is `ready` when its listening file is.
 
 | Path | What it is |
 |---|---|
@@ -76,9 +80,9 @@ Open http://localhost:5173, click **Enviar vídeo**, pick an MP4 and watch the s
 
 | Method | Path | Returns |
 |---|---|---|
-| `POST` | `/assets/upload` | Upload (multipart field `file`, `.mp4`, up to 2 GB) → `201 {"assetId", "status"}` |
+| `POST` | `/assets/upload` | Upload (multipart field `file`: `.mp4`, or a sound file, `.mp3`, `.m4a` or `.wav`; up to 2 GB) → `201 {"assetId", "status"}` |
 | `GET` | `/assets?status=` | Assets, newest first, with `thumbnailUrl` and `metadata` summary |
-| `GET` | `/assets/{id}` | Asset with source, jobs, artifacts, `thumbnailUrl`, `metadata` and `playback` (when ready) |
+| `GET` | `/assets/{id}` | Asset with `kind` (`video`, `audio`, `text`), source, jobs, artifacts, `thumbnailUrl`, `metadata`, `playback` (when ready), `listen` (`{url, durationSeconds}` of the listening file, when ready) and `catalog` (its catalog entry, or null) |
 | `DELETE` | `/assets/{id}` | Delete the video, everything recorded about it and all its stored files → `204`; `409` while uploading or while any job is pending or running |
 | `GET` | `/assets/{id}/metadata` | Metadata summary and full ffprobe output |
 | `GET` | `/assets/{id}/jobs` | Jobs in pipeline order, with `progress` (0–100) |
@@ -107,6 +111,11 @@ Open http://localhost:5173, click **Enviar vídeo**, pick an MP4 and watch the s
 | `POST` | `/assets/{id}/jobs` | Run one job again: `{"type": "generate-thumbnail"}` → `202` with the new job; `409` while any job of the asset is pending or running |
 | `GET` | `/jobs/{id}` | One job |
 | `GET` | `/jobs/{id}/logs` | Job logs |
+| `POST` | `/texts` | A text to narrate, as JSON: `{"text", "title", "author", "category", "format", "description", "coverUrl", "mode": "summary" \| "full", "minutes": 3–30, "language": "pt", "voice"}` (only `text` and `title` required; `summary`, 12 minutes and Portuguese by default; the format is `microbook` for a summary and `audiobook` for the whole text) → `201 {"assetId", "status"}` ([ADR 0045](docs/adr/0045-listening-texts-narration-and-catalog.md)) |
+| `GET` | `/assets/{id}/script` | A text's settings, script (`chapters`) and narration (each chapter's and paragraph's times, `narrator`, `narrationSeconds`, `characters`); `404` for other kinds |
+| `PUT` / `DELETE` | `/assets/{id}/catalog` | Put any asset in the listening catalog, or change its entry: `{"title", "author", "category", "format": "microbook" \| "audiobook" \| "podcast" \| "documentary" \| "article", "description", "coverUrl"}` (the title required) → `200` / take it out → `204` |
+| `GET` | `/catalog?category=&format=` | What can be listened to (in the catalog, ready, with a listening file), newest first: each title with `audioUrl`, `durationSeconds`, `coverUrl`, `thumbnailUrl`, description (or the analysis' summary) and tags; plus `categories` (with how many titles) and `formats` |
+| `GET` | `/catalog/{id}` | One title with its `chapters` (`start`, `end`) and `passages`, the text to follow while listening: a narration's paragraphs, or the transcript's segments |
 | `GET` | `/healthz` | Database check |
 
 ## Common tasks
@@ -120,6 +129,7 @@ Open http://localhost:5173, click **Enviar vídeo**, pick an MP4 and watch the s
 | `make demo` / `make demo-logs` | Run everything in Docker / follow its API and worker logs |
 | `make sample` | Create `samples/sample.mp4` (tone, no speech) with the worker image's FFmpeg |
 | `make sample-speech` | Create `samples/speech.mp4` with synthetic English speech (needs a local FFmpeg with flite, as on Ubuntu/Debian) |
+| `make text FILE=livro.txt TITLE="O alienista" MODE=full` | Send a text to be narrated (`scripts/send_text.py`, with every option of `POST /texts`); `MODE=summary` (the default) with `MINUTES=12` for a spoken summary |
 | `make llm-check` | Ask the language model one short question through the gateway, to check `OPENCODE_API_KEY` |
 | `make down` | Stop all containers, including the demo stack (data volumes are kept) |
 
@@ -150,14 +160,18 @@ All settings come from environment variables; see [`.env.example`](.env.example)
 | `LITELLM_MASTER_KEY` | gateway (its admin key) | `sk-ultramedia-dev` |
 | `OPENCODE_API_KEY` | gateway (provider key) | empty |
 | `OPENCODE_API_BASE` | gateway | `https://opencode.ai/inference/openai/v1` (Zen) |
+| `TTS_PROVIDER` | AI worker (narration) | empty (narration jobs fail); `google`, `azure`, `elevenlabs`, `gemini`, `openai` (any OpenAI-compatible `/audio/speech`) or `tone` (no voice, to try the pipeline) |
+| `TTS_API_KEY` | AI worker (the provider's key) | empty |
+| `TTS_VOICE` | AI worker | the provider's: `pt-BR-Chirp3-HD-Charon` (google), `pt-BR-FranciscaNeural` (azure), `Kore` (gemini), `alloy` (openai); ElevenLabs needs a voice ID. `POST /texts` can choose another |
+| `TTS_MODEL`, `TTS_REGION`, `TTS_BASE_URL` | AI worker | the provider's model; Azure's region (required for `azure`, e.g. `brazilsouth`); another endpoint. `TTS_TIMEOUT_SECONDS`: `120` |
 
 ## Known limitations
 
 Milestone 1 is a working core, not a production service:
 
-- **No authentication.** Anyone who can reach the API can upload. HLS output, thumbnails and subtitles are public to anyone with the URL; the demo uses fixed development credentials.
+- **No authentication.** Anyone who can reach the API can upload. HLS output, thumbnails, subtitles and listening files are public to anyone with the URL; the demo uses fixed development credentials.
 - **H.264 in MPEG-TS only.** HLS comes in up to four qualities (1080p, 720p, 480p, 360p; [ADR 0028](docs/adr/0028-adaptive-hls.md)), all H.264/AAC in MPEG-TS segments: no HEVC/AV1 or fMP4. Videos encoded before keep their single quality until HLS runs again.
-- **MP4 only, up to 2 GB.** Files must start with an MP4 `ftyp` box; MP4s that begin with another box are rejected.
+- **MP4 (or MP3, M4A, WAV for sound) only, up to 2 GB.** Videos must start with an MP4 `ftyp` box; MP4s that begin with another box are rejected.
 - **One job at a time.** Each worker runs one job at a time, so a long encode or transcription delays the next upload. Jobs have a 30-minute limit.
 - **Transcription runs on the CPU.** The `base` model is much faster than real time on a laptop CPU but makes mistakes with names and technical terms; larger models are more accurate and slower. GPU support is not set up.
 - **One transcript language per video**, detected automatically; no transcript editing yet. Captions can be translated into six languages written in the Latin alphabet (the caption font has no Japanese, Chinese or Korean). A clip keeps one file per format, so exporting the same format in another language replaces the earlier file ([ADR 0029](docs/adr/0029-translated-captions.md)). Word-by-word styles in a translation place each word on the original speech, so the highlight follows the sentence, not each word.

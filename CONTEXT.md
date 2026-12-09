@@ -2,15 +2,17 @@
 
 ## Asset
 
-A business entity representing a video uploaded by the user. Created once per upload, regardless of file content. Two uploads of the same file = two Assets.
+A business entity representing a video, a sound file or a text uploaded by the user. Created once per upload, regardless of file content. Two uploads of the same file = two Assets.
 
 An Asset has exactly one Source in the MVP.
 
 Status is persisted in the database: `uploading → processing → ready | failed`. `uploading` lasts while the file streams to storage; an upload that fails or is rejected deletes the Asset instead of marking it `failed`. The API sets `processing` once the Source and Jobs are saved; the worker sets `ready` or `failed` when the HLS job ends. Dashboard filters and lists by status directly — no on-the-fly derivation.
 
-`ready` = HLS generated and playable. Failures in metadata or thumbnail jobs are visible in Job logs but do not set Asset to `failed`. `failed` = HLS job failed.
+`ready` = HLS generated and playable (for a sound file or a text: the listening file made). Failures in metadata or thumbnail jobs are visible in Job logs but do not set Asset to `failed`. `failed` = HLS job failed.
 
 An Asset can be deleted when it is not uploading and none of its Jobs is pending or running: its rows go by cascade and every stored file under `assets/{id}/` goes after them (ADR 0027). A single Clip can be deleted the same way, with its exported files.
+
+An Asset has a **kind** (`media_assets.kind`, ADR 0045): `video` (an MP4), `audio` (an MP3, M4A or WAV) or `text` (sent to `POST /texts` to be narrated). The kind decides its Pipeline and which Job makes it `ready`: the HLS Job for a video, the listening file for the others.
 
 **Not**: a physical file, a rendition, or a blob.
 
@@ -30,7 +32,7 @@ In MVP: single HLS rendition only (no ABR). Multi-rendition is post-MVP.
 
 ## Artifact
 
-Any file output produced by a Job and associated with an Asset: the HLS playlist (`hls`), the thumbnail image (`thumbnail`), the extracted audio (`audio`), subtitles (`subtitles`) and exported clips (`clip`). Linked to both Asset and Job. HLS output, thumbnails and subtitles are publicly readable (ADR 0010, 0013, 0017); clips are not (ADR 0020).
+Any file output produced by a Job and associated with an Asset: the HLS playlist (`hls`), the thumbnail image (`thumbnail`), the extracted audio (`audio`), subtitles (`subtitles`), exported clips (`clip`), a text's narration (`narration`, a private WAV) and the listening file (`listen`, a public M4A at `listen/audio.m4a`, ADR 0045). Linked to both Asset and Job. HLS output, thumbnails and subtitles are publicly readable (ADR 0010, 0013, 0017); clips are not (ADR 0020).
 
 ## Technical metadata
 
@@ -56,6 +58,14 @@ Upload triggers automatic job pipeline: `extract-metadata` → `generate-thumbna
 - `analyze-transcript`: a language model, through the LLM gateway (AI worker) → Analysis. Nothing to do when there is no speech.
 - `suggest-clips`: the language model picks Clips from the transcript (AI worker). Nothing to do under 30 seconds of speech.
 - `track-faces`: finds who to keep in frame through each Clip, the face or, with several people, whoever speaks, and stores its Face track (AI worker, ADR 0022, 0023). Nothing to do without Clips. Re-running `suggest-clips` runs it again after it (`jobcontracts.RerunWith`).
+
+That is a video's Pipeline, plus `package-audio` after `extract-audio`. Each kind has its own (`jobcontracts.Pipelines`; `jobcontracts.Steps` is the order of every step), and the next Job is the next pending one in that order (ADR 0045):
+
+- `audio`: `extract-metadata` → `extract-audio` → `package-audio` → `transcribe-audio` → `analyze-transcript`.
+- `text`: `write-script` → `synthesize-speech` → `package-audio` → `transcribe-audio` → `analyze-transcript`.
+- `write-script`: the Script, by the language model (a summary) or by splitting the text (the whole text) (AI worker).
+- `synthesize-speech`: the Narration, by the text-to-speech provider (AI worker).
+- `package-audio`: the listening file, AAC 96 kb/s in M4A at -16 LUFS; for a text it also writes the FLAC that transcription reads. The Asset becomes `ready` here when it is not a video (`jobcontracts.PlayableStep`).
 
 `export-clip` is not in the pipeline: it runs when someone asks for a Clip in a format, and, like a re-run, only when no other Job of the Asset is pending or running.
 
@@ -104,6 +114,18 @@ What a language model wrote about an Asset from its Transcript, by the `analyze-
 
 **Not**: technical metadata (ffprobe) or the metadata `summary` object, which describe the file, not its content.
 
+## Script
+
+What a text's narration reads, one per text Asset in `scripts` (ADR 0045): the mode (`summary`, a spoken summary of 3 to 30 minutes written by the language model; or `full`, the whole text split at its headings and paragraphs), the minutes asked, the language, the voice, and the chapters (a title and its paragraphs). Written by `write-script`; writing it again clears the Narration.
+
+### Narration
+
+The Script read aloud by a text-to-speech provider (`TTS_PROVIDER`): the opening ("Title, by Author."), each chapter's title when there are several, and the paragraphs, with fixed pauses between them. Saved with the Script: when each chapter and paragraph starts and ends, the narrator (provider and voice), the length and the characters sent. The listening app follows the text with these times.
+
+## Catalog entry
+
+How an Asset shows in the listening catalog (`catalog_entries`, ADR 0045): title, author, category, format (`microbook`, `audiobook`, `podcast`, `documentary`, `article`), description and cover. Any kind of Asset can have one; a text gets it when it is sent. The catalog lists only Assets that are `ready` and have a listening file. Removing the entry leaves the Asset.
+
 ## Clip
 
 A moment of an Asset that works as a short standalone video, suggested by the `suggest-clips` Job: start and end on transcript segment boundaries (10 to 90 seconds), title, reason and a score from 1 to 10. Up to 5 per Asset in `clips`; a new suggestion run replaces them, except the ones edited by hand, which stay, and new suggestions that repeat more than half of one are left out (ADR 0026). A Clip can also be made by someone from a **quote** in the Transcript (ADR 0039): the first and last word picked, the range snapped to them with a little room, the quote as the title; it has no Job and no score (`origin` is `quote`, else `suggested`), comes first in the list and stays when clips are suggested again. Its start, end and title can be adjusted by hand before exporting (3 s to 3 minutes, inside the video; `edited_at` records it, ADR 0024); new times clear its Face track and run `track-faces` for that Clip only. An export (`export-clip`) cuts a Clip into an MP4 in one format, `original`, `vertical` (centre crop, 9:16), `vertical-face` (a 9:16 crop that follows the Face track, or the centre without one) or `vertical-blur` (whole frame over a blurred copy, 9:16), optionally with burned-in captions in one of five styles: `highlight` (the word being said in yellow, the default), `box` (a box behind it), `karaoke` (words fill with color as they are said), `one-word` (only the word being said, big) — these need the Transcript's word timings (ADR 0021) — or `lines` (subtitle lines), at the bottom, middle or top, with an accent color for the highlighted word, the box and the karaoke fill, and optionally in capitals (ADR 0025), in the Transcript's language or in a Translation of it (ADR 0029), and with an opening and a closing Vignette from a Preset (ADR 0030), and optionally with **jump cuts**: only the words are kept, with a little room around each, and longer pauses and filler sounds are cut out, planned from the Transcript's word timings (ADR 0040). Exported files are private and downloaded through signed links (ADR 0020).
@@ -122,7 +144,7 @@ The LiteLLM service every language model call goes through (ADR 0018). Services 
 
 ## Limits
 
-MVP enforces: upload max **2GB**, job processing timeout **30 minutes**. API rejects oversized uploads before storage (by `Content-Length`, or while streaming when the size is unknown) and accepts only `.mp4` files that start with an MP4 `ftyp` box. Worker marks job as `failed` on timeout.
+MVP enforces: upload max **2GB**, job processing timeout **30 minutes**. API rejects oversized uploads before storage (by `Content-Length`, or while streaming when the size is unknown) and accepts only `.mp4` files that start with an MP4 `ftyp` box, and sound files (`.mp3`, `.m4a`, `.wav`) that look like one. A text is up to 2 million characters. Worker marks job as `failed` on timeout.
 
 ## Monorepo
 
@@ -140,14 +162,14 @@ The private brand files that presets use: opening and closing vignettes (ADR 003
 
 UltraMedia is the intended primary player in the dashboard, with `hls.js` as the fallback. Until UltraMedia is packaged, the dashboard uses `hls.js` (native HLS where MSE is missing), isolated in `HlsPlayer.svelte` (ADR 0012). No other player dependency in MVP.
 
-The player reads HLS straight from storage: only `assets/*/hls/*`, `assets/*/thumbnails/*` and `assets/*/subtitles/*` are publicly readable; sources and extracted audio stay private (ADR 0010, 0013, 0017). Subtitles are sidecar WebVTT `<track>` files.
+The player reads HLS straight from storage: only `assets/*/hls/*`, `assets/*/thumbnails/*`, `assets/*/subtitles/*` and `assets/*/listen/*` are publicly readable; sources and extracted audio stay private (ADR 0010, 0013, 0017). Subtitles are sidecar WebVTT `<track>` files.
 
 ## Worker
 
 Process that picks pending Jobs and executes them. Separate from the API process. Two kinds, each reading its own stream (ADR 0016):
 
-- **Media worker** (Go, `apps/worker`): stream `jobs`, group `workers`; FFmpeg jobs, including `export-clip`.
-- **AI worker** (Python, `apps/ai-worker`): stream `jobs:ai`, group `ai-workers`; `transcribe-audio`, `analyze-transcript`, `suggest-clips`, `track-faces` and `translate-transcript`. It mirrors the media worker's lifecycle, and its contracts are checked against `packages/job-contracts/testdata/contracts.json`.
+- **Media worker** (Go, `apps/worker`): stream `jobs`, group `workers`; FFmpeg jobs, including `export-clip` and `package-audio`.
+- **AI worker** (Python, `apps/ai-worker`): stream `jobs:ai`, group `ai-workers`; `transcribe-audio`, `analyze-transcript`, `suggest-clips`, `track-faces`, `translate-transcript`, `write-script` and `synthesize-speech`. It mirrors the media worker's lifecycle, and its contracts are checked against `packages/job-contracts/testdata/contracts.json`.
 
 `jobcontracts.StreamFor` decides which stream a Job goes to, from the **job type table** (`jobcontracts.JobTypes`, ADR 0036): each type's name, the label people see, the worker that runs it and whether it can run again by hand. The API, the dashboard and both workers read it, and tests check that each worker handles exactly its types. The AI worker's jobs that ask the language model follow one template (`LLMTask`): check the input, plan the requests, check every prompt's length, ask, save.
 

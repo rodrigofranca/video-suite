@@ -45,6 +45,10 @@ type api struct {
 	presets       app.SavePreset
 	presetDeletes app.DeletePreset
 	library       app.Library
+	// Listening (docs/adr/0045).
+	texts          app.CreateText
+	catalog        app.SaveCatalogEntry
+	catalogRemoves app.RemoveCatalogEntry
 }
 
 // NewRouter returns the API routes.
@@ -80,6 +84,13 @@ func NewRouter(deps Deps) http.Handler {
 	mux.HandleFunc("POST /assets/{id}/clips/{clipId}/exports", a.exportClip)
 	mux.HandleFunc("GET /clips/{id}/download", a.downloadClip)
 	mux.HandleFunc("POST /assets/{id}/jobs", a.createJob)
+
+	mux.HandleFunc("POST /texts", a.createText)
+	mux.HandleFunc("GET /assets/{id}/script", a.getScript)
+	mux.HandleFunc("PUT /assets/{id}/catalog", a.putCatalogEntry)
+	mux.HandleFunc("DELETE /assets/{id}/catalog", a.deleteCatalogEntry)
+	mux.HandleFunc("GET /catalog", a.listCatalog)
+	mux.HandleFunc("GET /catalog/{id}", a.getCatalogTitle)
 
 	mux.HandleFunc("POST /vignettes/upload", a.uploadVignette)
 	mux.HandleFunc("GET /vignettes", a.listVignettes)
@@ -119,6 +130,9 @@ func (a *api) wire() {
 	a.presets = app.SavePreset{Brand: db, Writer: db}
 	a.presetDeletes = app.DeletePreset{Writer: db}
 	a.library = app.Library{Store: db, Files: files, Log: log}
+	a.texts = app.CreateText{Writer: db, Files: files, Log: log}
+	a.catalog = app.SaveCatalogEntry{Assets: db, Catalog: db}
+	a.catalogRemoves = app.RemoveCatalogEntry{Catalog: db}
 }
 
 func (a *api) health(w http.ResponseWriter, r *http.Request) {

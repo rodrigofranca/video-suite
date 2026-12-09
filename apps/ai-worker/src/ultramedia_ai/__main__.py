@@ -16,6 +16,9 @@ from .faces import FaceTracker
 from .speakers import SpeakerModel
 from .config import ConfigError, from_env
 from .llm import ChatClient
+from .narrate import Narrator
+from .script import ScriptWriter
+from . import tts
 from .queue import Consumer
 from .runner import Runner
 from .storage import Storage
@@ -87,7 +90,18 @@ def main() -> int:
     else:
         log.warning("no language model configured (LLM_BASE_URL): analysis, clip and translation jobs will fail")
 
-    handlers = build_handlers(cfg, store, storage, llm, log, transcriber, faces)
+    voice = None
+    if cfg.tts_provider:
+        try:
+            voice = text_to_speech(cfg)
+            voice.check()
+            log.info("text-to-speech: %s", voice.narrator)
+        except tts.TTSError as e:
+            log.warning("text-to-speech not usable: %s (narration jobs will fail)", e)
+    else:
+        log.warning("no text-to-speech provider configured (TTS_PROVIDER): narration jobs will fail")
+
+    handlers = build_handlers(cfg, store, storage, llm, log, transcriber, faces, voice)
     # Finishing a job records it in the outbox; the Go relays send the next
     # job to Redis (docs/adr/0034), so this worker only reads its stream.
     runner = Runner(store, handlers, log, stop, cfg.job_timeout_seconds)
@@ -102,9 +116,19 @@ def main() -> int:
     return 0
 
 
-def build_handlers(cfg, store, storage, llm, log, transcriber, faces) -> dict:
+def text_to_speech(cfg) -> tts.Provider:
+    """The configured text-to-speech provider (docs/adr/0045)."""
+    return tts.create(
+        cfg.tts_provider, api_key=cfg.tts_api_key, voice=cfg.tts_voice, model=cfg.tts_model,
+        region=cfg.tts_region, base_url=cfg.tts_base_url, timeout=cfg.tts_timeout_seconds,
+    )
+
+
+def build_handlers(cfg, store, storage, llm, log, transcriber, faces, voice=None) -> dict:
     """One handler for each job type this worker runs (docs/adr/0036)."""
     handlers = {
+        contracts.JOB_WRITE_SCRIPT: ScriptWriter(cfg, storage, store, llm, log),
+        contracts.JOB_SYNTHESIZE_SPEECH: Narrator(cfg, storage, store, voice, log),
         contracts.JOB_TRANSCRIBE_AUDIO: transcriber,
         contracts.JOB_ANALYZE_TRANSCRIPT: Analyzer(cfg, store, llm, log),
         contracts.JOB_SUGGEST_CLIPS: ClipSuggester(cfg, store, llm, log),

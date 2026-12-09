@@ -29,7 +29,7 @@ func (m Media) ExtractAudio(ctx context.Context, job Job, in jobcontracts.Extrac
 	if err != nil {
 		return err
 	}
-	_, s, err := ffmpeg.Probe(ctx, url, in.StorageKey)
+	_, s, err := ffmpeg.ProbeAny(ctx, url, in.StorageKey)
 	if err != nil {
 		return err
 	}
