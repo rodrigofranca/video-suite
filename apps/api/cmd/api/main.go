@@ -49,7 +49,7 @@ func run(log *slog.Logger) error {
 	}
 	origin := os.Getenv("DASHBOARD_ORIGIN")
 	if origin == "" {
-		origin = "http://localhost:5173"
+		origin = "http://localhost:5173,http://localhost:5174"
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

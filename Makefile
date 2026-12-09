@@ -1,4 +1,4 @@
-.PHONY: help up down demo demo-logs sample sample-speech llm-check text migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard build test test-go test-ai test-dashboard env-check
+.PHONY: help up down demo demo-logs sample sample-speech llm-check text migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard dev-listener build test test-go test-ai test-dashboard test-listener env-check
 
 # Load local settings (copy .env.example to .env first).
 -include .env
@@ -20,9 +20,9 @@ up: ## Start infrastructure (postgres, redis, storage, LiteLLM gateway) and crea
 down: ## Stop and remove all containers, including the demo stack (data volumes are kept)
 	docker compose --profile app down
 
-demo: ## Build and start everything in Docker; open http://localhost:5173
+demo: ## Build and start everything in Docker; open http://localhost:5173 (dashboard) and :5174 (listening app)
 	docker compose --profile app up -d --build --wait
-	@echo "UltraMedia is running: dashboard http://localhost:5173, API http://localhost:8080"
+	@echo "UltraMedia is running: dashboard http://localhost:5173, listening app http://localhost:5174, API http://localhost:8080"
 
 demo-logs: ## Follow the API and worker logs of the demo stack
 	docker compose --profile app logs -f api worker ai-worker litellm
@@ -76,10 +76,13 @@ dev-ai-worker: env-check ## Start the AI worker (Python, needs uv); downloads th
 dev-dashboard: ## Start SvelteKit dashboard dev server on port 5173
 	@cd apps/dashboard && (test -d node_modules || npm install) && npm run dev
 
+dev-listener: ## Start the listening app's dev server on port 5174
+	@cd apps/listener && (test -d node_modules || npm install) && npm run dev
+
 build: ## Build all Go modules
 	go build $(GO_PACKAGES)
 
-test: test-go test-ai test-dashboard ## Run all tests (Go, Python and the dashboard)
+test: test-go test-ai test-dashboard test-listener ## Run all tests (Go, Python, the dashboard and the listening app)
 
 test-go: ## Run Go vet and tests
 	go vet $(GO_PACKAGES)
@@ -90,6 +93,9 @@ test-ai: ## Run the AI worker tests (Python, needs uv; transcription tests downl
 
 test-dashboard: ## Run the dashboard's type check and unit tests (needs npm ci in apps/dashboard)
 	cd apps/dashboard && npm run check && npm test
+
+test-listener: ## Run the listening app's type check and unit tests (needs npm ci in apps/listener)
+	cd apps/listener && npm run check && npm test
 
 env-check:
 	@test -n "$(DATABASE_URL)" || (echo "DATABASE_URL is not set. Run: cp .env.example .env" && exit 1)

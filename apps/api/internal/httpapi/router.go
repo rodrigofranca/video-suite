@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"ultramedia/api/internal/app"
 	"ultramedia/media-core/domain"
@@ -27,7 +28,8 @@ type Deps struct {
 	// MaxUploadBytes limits the size of an uploaded file. Defaults to
 	// domain.MaxUploadBytes.
 	MaxUploadBytes int64
-	// AllowedOrigin is the dashboard origin allowed by CORS (e.g. http://localhost:5173).
+	// AllowedOrigin is the origin allowed by CORS (e.g. http://localhost:5173),
+	// or several separated by commas: the dashboard and the listening app.
 	AllowedOrigin string
 	Log           *slog.Logger
 }
@@ -143,11 +145,18 @@ func (a *api) health(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-// cors lets the dashboard, served from another origin, call the API.
-func cors(allowedOrigin string, next http.Handler) http.Handler {
+// cors lets the dashboard and the listening app, served from other origins,
+// call the API. allowed is one origin or several separated by commas.
+func cors(allowed string, next http.Handler) http.Handler {
+	origins := map[string]bool{}
+	for _, o := range strings.Split(allowed, ",") {
+		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {
+			origins[o] = true
+		}
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
-		if origin != "" && origin == allowedOrigin {
+		if origin != "" && origins[origin] {
 			h := w.Header()
 			h.Set("Access-Control-Allow-Origin", origin)
 			h.Add("Vary", "Origin")

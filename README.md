@@ -8,6 +8,7 @@ An open source, modular video operations platform. It turns raw video files into
 
 ```txt
 SvelteKit dashboard ──► Go API ──► PostgreSQL (assets, jobs, logs, transcripts, analyses)
+listening app ─────────►──┤
        │                  │
        │                  ├──► Redis stream "jobs" ────► Go worker ──────► FFmpeg
        │                  │    Redis stream "jobs:ai" ─► Python AI worker ─► Whisper
@@ -28,6 +29,7 @@ That is a video's pipeline. Each asset has a kind, and each kind its own (`jobco
 | `apps/api` | HTTP API (Go) and database migrations: use cases in `internal/app`, HTTP adapters in `internal/httpapi` ([ADR 0033](docs/adr/0033-use-cases-ports-and-adapters.md)) |
 | `apps/worker` | Media worker (Go): reads the `jobs` stream, runs FFmpeg (clip exports as a list of stages over a filter graph builder, [ADR 0035](docs/adr/0035-export-stages-and-filter-graph.md)), runs an outbox relay |
 | `apps/ai-worker` | AI worker (Python, faster-whisper, OpenCV, ONNX Runtime): reads the `jobs:ai` stream, transcribes speech, asks the gateway for summaries, tags, chapters and clips, and finds who to keep in frame in each clip (the face, or whoever speaks) |
+| `apps/listener` | Listening app (SvelteKit, port 5174): the catalog, a title's page, a player with the text following the voice, search and a library, in the same design system as the dashboard ([ADR 0046](docs/adr/0046-listening-app.md)) |
 | `apps/dashboard` | Web dashboard (SvelteKit): upload, video list, search, job logs, player, clips, presets; small components, with state and rules in tested modules ([ADR 0037](docs/adr/0037-dashboard-components-and-state.md)); it wears the uol design system, in a light and a dark theme, with a bottom bar on a phone ([ADR 0041](docs/adr/0041-dashboard-with-the-uol-design-system.md)); the video page fits the screen, with the video at the top and tabs for the transcript, the clips, the summary and the details ([ADR 0042](docs/adr/0042-video-page-on-a-phone.md)), and in two columns, with the clips as a table, on a wide screen ([ADR 0043](docs/adr/0043-video-page-on-a-wide-screen.md)); every screen is in Portuguese ([ADR 0044](docs/adr/0044-the-other-screens-in-portuguese.md)) |
 | `packages/job-contracts` | The job type table (name, label, worker, can run again; [ADR 0036](docs/adr/0036-job-type-table-and-llm-task-template.md)), typed inputs, pipeline order, stream routing and queue message format (shared with Python through `testdata/contracts.json`) |
 | `packages/media-core` | Domain entities, SQL (`store`), the outbox relay that queues and chains jobs (`outbox`), S3 client (`storage`), DB pool |
@@ -44,6 +46,8 @@ make sample            # optional: creates samples/sample.mp4 to upload
 ```
 
 Open http://localhost:5173 and upload an MP4; videos with speech also get a transcript, subtitles, a summary, tags and chapters. The first start downloads the Whisper model (about 140 MB) into a Docker volume. `make demo-logs` follows the API and worker logs; `make down` stops everything. A walkthrough for presenting it is in [docs/demo.md](docs/demo.md).
+
+**Listening.** The listening app is at http://localhost:5174 ([ADR 0046](docs/adr/0046-listening-app.md)). It shows what is in the catalog and ready: send a text to narrate with `make text FILE=livro.txt TITLE="O alienista" AUTHOR="Machado de Assis"` (with `TTS_PROVIDER` set in `.env`; `edge` needs no key, for tests), or put an uploaded video or podcast in the catalog with `PUT /assets/{id}/catalog` ([ADR 0045](docs/adr/0045-listening-texts-narration-and-catalog.md)).
 
 **Summaries need a language model.** In the [OpenCode](https://opencode.ai) console, add credits to Zen (pay per use), create an API key and set `OPENCODE_API_KEY` in `.env`. Then `make llm-check` should print `OK`. The default model is Claude Haiku 5.5: a 2-minute video cost US$ 0.0005 in testing, so a 10-minute one stays under US$ 0.001. OpenCode Go and the free models do not work here (Go is meant for coding agents; the free models only work inside OpenCode). Without a key everything else works and only the jobs that use the model (**Summary**, **Clips** and caption **Translation**) fail, saying which key to check. To use another model or provider, edit [`infra/litellm/config.yaml`](infra/litellm/config.yaml) and restart the gateway (`docker compose restart litellm`).
 
@@ -72,6 +76,7 @@ make dev-api        # http://localhost:8080/healthz
 make dev-worker
 make dev-ai-worker   # downloads the Whisper model (about 140 MB) on first start
 make dev-dashboard  # http://localhost:5173
+make dev-listener   # the listening app, http://localhost:5174
 ```
 
 Open http://localhost:5173, click **Enviar vídeo**, pick an MP4 and watch the steps run under **Detalhes**: metadata and thumbnail take a moment, then the encoding shows its progress. When it finishes, the video plays on the same page. The storage console is at http://localhost:9001 (user `ultramedia`, password `ultramedia`).
@@ -145,7 +150,7 @@ All settings come from environment variables; see [`.env.example`](.env.example)
 | `S3_REGION` | API, worker | `us-east-1` |
 | `S3_PUBLIC_URL` | API (playback URLs and clip download links: the address browsers reach) | `S3_ENDPOINT` |
 | `API_PORT` | API | `8080` |
-| `DASHBOARD_ORIGIN` | API (CORS) | `http://localhost:5173` |
+| `DASHBOARD_ORIGIN` | API (CORS: the dashboard and the listening app, separated by commas) | `http://localhost:5173,http://localhost:5174` |
 | `PUBLIC_API_URL` | dashboard | `http://localhost:8080` |
 | `WORKER_NAME` | worker | hostname. Keep it stable so a restarted worker resumes unfinished jobs |
 | `WORKER_TEMP_DIR` | workers (work files) | system temp dir |

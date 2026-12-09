@@ -1,0 +1,60 @@
+/* The listening app's own base, loaded after the design system
+   ($ds, docs/adr/0041 and 0046). */
+
+:root {
+	--largura-app: 1080px;
+	/* The bottom bar on a phone, and the bar of what is playing above it. */
+	--altura-barra: 0px;
+	--altura-mini: 64px;
+	--mini-aberto: 0px;
+}
+
+body {
+	margin: 0;
+}
+
+h1 {
+	font-size: clamp(26px, 4vw, 34px);
+	line-height: 1.12;
+	letter-spacing: -0.015em;
+}
+h2 {
+	margin: 0;
+	font-size: 20px;
+	line-height: 1.25;
+}
+
+main {
+	max-width: var(--largura-app);
+	margin: 0 auto;
+	padding: var(--espaco-5) var(--espaco-4) calc(var(--altura-barra) + var(--mini-aberto) + var(--espaco-10));
+	box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+	:root {
+		--altura-barra: calc(var(--alvo) + var(--espaco-3) + var(--traco) + env(safe-area-inset-bottom, 0px));
+	}
+}
+
+/* Something is playing: the page ends above its bar. */
+:root:has([data-testid='mini-player']) {
+	--mini-aberto: var(--altura-mini);
+}
+
+/* A section of a page: its title, a line about it and what it holds. */
+.secao {
+	margin-top: var(--espaco-10);
+}
+.secao > header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--espaco-3);
+	margin-bottom: var(--espaco-4);
+}
+.secao > header p {
+	margin: 2px 0 0;
+	font-size: 14px;
+	color: var(--esmaecido);
+}

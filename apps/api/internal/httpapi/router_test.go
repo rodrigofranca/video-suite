@@ -72,6 +72,22 @@ func TestCORS(t *testing.T) {
 	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "" {
 		t.Fatalf("other origin got Access-Control-Allow-Origin %q", got)
 	}
+
+	// Several origins: the dashboard and the listening app.
+	h = NewRouter(Deps{DB: fakeDB{}, AllowedOrigin: "http://localhost:5173, http://localhost:5174/"})
+	for origin, want := range map[string]string{
+		"http://localhost:5173": "http://localhost:5173",
+		"http://localhost:5174": "http://localhost:5174",
+		"http://localhost:5175": "",
+	} {
+		req = httptest.NewRequest(http.MethodGet, "/healthz", nil)
+		req.Header.Set("Origin", origin)
+		rec = httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if got := rec.Header().Get("Access-Control-Allow-Origin"); got != want {
+			t.Errorf("%s: Access-Control-Allow-Origin %q, want %q", origin, got, want)
+		}
+	}
 }
 
 func TestClipFilename(t *testing.T) {

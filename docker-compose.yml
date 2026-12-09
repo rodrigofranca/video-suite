@@ -134,7 +134,7 @@ services:
       # The browser reads public files from the host port, not the
       # container network name.
       S3_PUBLIC_URL: http://localhost:9000
-      DASHBOARD_ORIGIN: http://localhost:5173
+      DASHBOARD_ORIGIN: http://localhost:5173,http://localhost:5174
     ports:
       - "8080:8080"
     depends_on: &app-deps
@@ -205,6 +205,23 @@ services:
     profiles: [app]
     ports:
       - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # The listening app (docs/adr/0046): the catalog, the player and the text
+  # that follows the voice.
+  listener:
+    image: ultramedia/listener:dev
+    build:
+      context: .
+      dockerfile: infra/docker/listener.Dockerfile
+      args:
+        PUBLIC_API_URL: http://localhost:8080
+    profiles: [app]
+    ports:
+      - "5174:80"
     depends_on:
       api:
         condition: service_healthy
