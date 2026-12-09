@@ -22,7 +22,7 @@ Infrastructure runs in Docker: PostgreSQL, Redis, S3 (RustFS) and the LiteLLM ga
 
 - `README.md`: architecture, API table, configuration.
 - `CONTEXT.md`: the glossary.
-- `docs/adr/`: decisions, in Portuguese. Listening is in 0045 (pipeline, narration, catalog) and 0046 (the listening app).
+- `docs/adr/`: decisions, in Portuguese. Listening is in 0045 (pipeline, narration, catalog), 0046 (the listening app), 0047 (UOL articles by link) and 0048 (voice kind and several voice services).
 - `docs/teste-local.md`: the manual test, in Portuguese.
 
 ## Bring it up (Docker: the default path)
@@ -69,7 +69,8 @@ test -f .env || cp .env.example .env
 | Setting | What to do |
 |---|---|
 | `TTS_PROVIDER` | Must not be empty, or narration fails. For tests use `edge`: Microsoft Edge's voices, no key, unofficial. |
-| `TTS_VOICE` | Optional. `edge` defaults to `pt-BR-FranciscaNeural`. |
+| `TTS_VOICE` | Optional. `edge` defaults to `pt-BR-FranciscaNeural`. A text can also ask for a female or a male voice. |
+| `TTS_<SERVICE>_API_KEY` | Optional: the keys of other voice services (`TTS_ELEVENLABS_API_KEY`, `TTS_GOOGLE_API_KEY`, `TTS_AZURE_API_KEY` with `TTS_AZURE_REGION`...), to compare them (ADR 0048). Like `OPENCODE_API_KEY`, the person pastes them into `.env` themselves. |
 | `OPENCODE_API_KEY` | Only for spoken summaries (microbooks) and the "Resumo" step. Without it, everything else works. The person must create it at opencode.ai with credits; ask them to paste it into `.env` themselves. |
 
 To set the voice provider when it is empty:
@@ -191,6 +192,7 @@ make test-listener
 | `make help` | Every target |
 | `make text FILE=… TITLE=… [AUTHOR= CATEGORY= MODE=summary\|full MINUTES=1..30]` | Sends a text to narrate (`scripts/send_text.py`, every option of `POST /texts`) |
 | `make url URL=https://… [MODE=full MINUTES=2]` | Reads a UOL article from its address: a 2-minute summary, or the whole article with `MODE=full`. Only `uol.com.br` pages (`PAGE_HOSTS`). |
+| `make vozes [SERVICOS=edge,elevenlabs VOZES=male TEXTO="…"]` | Reads a short sample with the female and the male voice of every voice service that has its key (`TTS_<SERVICE>_API_KEY` in `.env`), into `vozes/index.html`, to compare by ear. `make text` and `make url` take `VOZ=feminina\|masculina` and `SERVICO=…`. |
 | `make obras [QUAIS=integra\|resumos]` | Loads the nine public-domain demo works in `docs/exemplos/obras`. `integra`: the four stories read in full, no key needed. `resumos`: the five novels as microbooks, needs `OPENCODE_API_KEY`. |
 | `make jobs ID=<id>` | An asset's steps and its listening file |
 | `make llm-check` | Checks `OPENCODE_API_KEY` through the gateway. Prints `OK`. |

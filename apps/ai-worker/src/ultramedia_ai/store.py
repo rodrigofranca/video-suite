@@ -275,14 +275,15 @@ class Store:
         """A text asset's script settings, script and narration; None for an
         asset that is not a text."""
         row = self.conn.execute(
-            "SELECT mode, minutes, language, voice, chapters, narration FROM scripts WHERE asset_id = %s", (asset_id,)
+            "SELECT mode, minutes, language, voice, chapters, narration, provider, gender FROM scripts"
+            " WHERE asset_id = %s", (asset_id,)
         ).fetchone()
         if not row:
             return None
         chapters = row[4] if not isinstance(row[4], str) else json.loads(row[4])
         narration = row[5] if not isinstance(row[5], str) else json.loads(row[5])
         return {"mode": row[0], "minutes": row[1], "language": row[2], "voice": row[3],
-                "chapters": chapters, "narration": narration}
+                "chapters": chapters, "narration": narration, "provider": row[6], "gender": row[7]}
 
     def save_script(self, asset_id: str, job_id: str, chapters: list[dict], model: str) -> None:
         """Saves a script; the earlier narration no longer matches it and is cleared."""

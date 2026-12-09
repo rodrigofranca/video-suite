@@ -165,6 +165,14 @@ type TextRequest struct {
 	Language string `json:"language"`
 	// Voice is the text-to-speech voice; empty for the AI worker's default.
 	Voice string `json:"voice"`
+	// Provider is the text-to-speech provider, one of
+	// jobcontracts.TTSProviders; empty for the AI worker's default
+	// (docs/adr/0048). A provider the worker has no key for fails the
+	// narration, saying which setting is missing.
+	Provider string `json:"provider"`
+	// Gender asks for a female or a male voice (jobcontracts.NarrationGenders)
+	// in place of a voice's name; empty for the provider's configured voice.
+	Gender string `json:"gender"`
 }
 
 var voiceName = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,100}$`)
@@ -206,6 +214,8 @@ func (uc CreateText) Run(ctx context.Context, req TextRequest) (string, error) {
 		language = "pt"
 	}
 	voice := strings.TrimSpace(req.Voice)
+	provider := strings.ToLower(strings.TrimSpace(req.Provider))
+	gender := strings.ToLower(strings.TrimSpace(req.Gender))
 	format := domain.FormatMicrobook
 	switch {
 	case req.URL != "":
@@ -228,6 +238,10 @@ func (uc CreateText) Run(ctx context.Context, req TextRequest) (string, error) {
 		return "", fail(Invalid, "language must be one of: "+strings.Join(jobcontracts.CaptionLanguages, ", "))
 	case voice != "" && !voiceName.MatchString(voice):
 		return "", fail(Invalid, "voice must be a voice name or ID: letters, digits, '-', '_', '.' and ':'")
+	case provider != "" && !slices.Contains(jobcontracts.TTSProviders, provider):
+		return "", fail(Invalid, "provider must be one of: "+strings.Join(jobcontracts.TTSProviders, ", "))
+	case gender != "" && !slices.Contains(jobcontracts.NarrationGenders, gender):
+		return "", fail(Invalid, "gender must be one of: "+strings.Join(jobcontracts.NarrationGenders, ", "))
 	}
 
 	asset := domain.Asset{ID: uc.newID(), Kind: jobcontracts.KindText, Status: domain.AssetUploading}
@@ -247,7 +261,8 @@ func (uc CreateText) Run(ctx context.Context, req TextRequest) (string, error) {
 	}
 	src := domain.Source{ID: uc.newID(), AssetID: asset.ID, StorageKey: key, MimeType: "text/plain",
 		SizeBytes: int64(len(text)), Checksum: hex.EncodeToString(sum[:])}
-	script := domain.Script{AssetID: asset.ID, Mode: mode, Minutes: minutes, Language: language, Voice: voice}
+	script := domain.Script{AssetID: asset.ID, Mode: mode, Minutes: minutes, Language: language, Voice: voice,
+		Provider: provider, Gender: gender}
 	jobs, err := pipelineJobs(subject{AssetID: asset.ID, SourceKey: key, Kind: jobcontracts.KindText}, uc.now(), uc.newID)
 	if err == nil {
 		err = uc.Writer.CompleteUploadWith(ctx, src, jobs, &entry, &script)
@@ -257,7 +272,7 @@ func (uc CreateText) Run(ctx context.Context, req TextRequest) (string, error) {
 		return "", err
 	}
 	orDiscard(uc.Log).Info("text added", "asset_id", asset.ID, "characters", utf8.RuneCountInString(text), "mode", mode,
-		"url", req.URL)
+		"url", req.URL, "provider", provider, "gender", gender)
 	return asset.ID, nil
 }
 

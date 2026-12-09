@@ -305,6 +305,7 @@ func (a *api) getScript(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"mode": s.Mode, "minutes": s.Minutes, "language": s.Language, "voice": s.Voice,
+		"provider": s.Provider, "gender": s.Gender,
 		"chapters": json.RawMessage(s.Chapters), "model": s.Model,
 		"narration": json.RawMessage(s.Narration), "narrator": s.Narrator,
 		"narrationSeconds": s.NarrationSeconds, "characters": s.Characters, "updatedAt": s.UpdatedAt,

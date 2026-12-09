@@ -249,6 +249,8 @@ type Script struct {
 	Minutes          int    // the summary's length; ignored when read in full
 	Language         string // ISO 639-1 code of the text and the narration
 	Voice            string // text-to-speech voice; empty for the worker's default
+	Provider         string // text-to-speech provider (jobcontracts.TTSProviders); empty for the worker's default
+	Gender           string // the kind of voice asked for (jobcontracts.NarrationGenders); empty for any
 	Chapters         []byte // JSON: [{"title", "paragraphs": ["..."]}]
 	Model            string // the language model that wrote a summary
 	Narration        []byte // JSON: [{"title", "start", "end", "paragraphs": [{"start", "end", "text"}]}]

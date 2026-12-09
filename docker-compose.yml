@@ -188,6 +188,18 @@ services:
       TTS_REGION: ${TTS_REGION:-}
       TTS_BASE_URL: ${TTS_BASE_URL:-}
       TTS_CONCURRENCY: ${TTS_CONCURRENCY:-}
+      # The other voice services a text may ask for (docs/adr/0048).
+      TTS_ELEVENLABS_API_KEY: ${TTS_ELEVENLABS_API_KEY:-}
+      TTS_ELEVENLABS_MODEL: ${TTS_ELEVENLABS_MODEL:-}
+      TTS_ELEVENLABS_FEMALE: ${TTS_ELEVENLABS_FEMALE:-}
+      TTS_ELEVENLABS_MALE: ${TTS_ELEVENLABS_MALE:-}
+      TTS_GOOGLE_API_KEY: ${TTS_GOOGLE_API_KEY:-}
+      TTS_GOOGLE_FEMALE: ${TTS_GOOGLE_FEMALE:-}
+      TTS_GOOGLE_MALE: ${TTS_GOOGLE_MALE:-}
+      TTS_AZURE_API_KEY: ${TTS_AZURE_API_KEY:-}
+      TTS_AZURE_REGION: ${TTS_AZURE_REGION:-}
+      TTS_GEMINI_API_KEY: ${TTS_GEMINI_API_KEY:-}
+      TTS_OPENAI_API_KEY: ${TTS_OPENAI_API_KEY:-}
     volumes:
       # Downloaded Whisper models, the face detector and the speaker model survive restarts and rebuilds.
       - whisper_models:/models

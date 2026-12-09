@@ -1,4 +1,4 @@
-.PHONY: help up down demo demo-logs sample sample-speech llm-check text url obras jobs migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard dev-listener build test test-go test-ai test-dashboard test-listener env-check
+.PHONY: help up down demo demo-logs sample sample-speech llm-check text url vozes obras jobs migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard dev-listener build test test-go test-ai test-dashboard test-listener env-check
 
 # Load local settings (copy .env.example to .env first).
 -include .env
@@ -53,14 +53,22 @@ llm-check: ## Ask the language model one short question through the gateway (che
 		-d '{"model": "ultramedia-text", "max_tokens": 20, "messages": [{"role": "user", "content": "Reply with: OK"}]}' \
 		| python3 -c 'import json, sys; d = json.load(sys.stdin); print(d["choices"][0]["message"]["content"] if "choices" in d else d)'
 
-text: ## Narrate a text file: make text FILE=livro.txt TITLE="O alienista" [AUTHOR=... MODE=full MINUTES=12]
-	@test -n "$(FILE)" -a -n "$(TITLE)" || (echo 'Usage: make text FILE=livro.txt TITLE="O alienista" [AUTHOR=... CATEGORY=... MODE=summary|full MINUTES=12]' && exit 1)
+text: ## Narrate a text file: make text FILE=livro.txt TITLE="O alienista" [AUTHOR=... MODE=full MINUTES=12 VOZ=masculina SERVICO=elevenlabs]
+	@test -n "$(FILE)" -a -n "$(TITLE)" || (echo 'Usage: make text FILE=livro.txt TITLE="O alienista" [AUTHOR=... CATEGORY=... MODE=summary|full MINUTES=12 VOZ=feminina|masculina SERVICO=edge|google|azure|elevenlabs|gemini|openai]' && exit 1)
 	@python3 scripts/send_text.py "$(FILE)" --title "$(TITLE)" --author "$(AUTHOR)" --category "$(CATEGORY)" \
-		--mode "$(or $(MODE),summary)" --minutes "$(or $(MINUTES),0)"
+		--mode "$(or $(MODE),summary)" --minutes "$(or $(MINUTES),0)" --gender "$(VOZ)" --provider "$(SERVICO)"
 
-url: ## Narrate a UOL article from its address: make url URL=https://... [MODE=full MINUTES=2]
-	@test -n "$(URL)" || (echo 'Usage: make url URL=https://noticias.uol.com.br/... [MODE=summary|full MINUTES=2]' && exit 1)
-	@python3 scripts/send_text.py --url "$(URL)" --mode "$(or $(MODE),summary)" --minutes "$(or $(MINUTES),0)"
+url: ## Narrate a UOL article from its address: make url URL=https://... [MODE=full MINUTES=2 VOZ=masculina SERVICO=elevenlabs]
+	@test -n "$(URL)" || (echo 'Usage: make url URL=https://noticias.uol.com.br/... [MODE=summary|full MINUTES=2 VOZ=feminina|masculina SERVICO=...]' && exit 1)
+	@python3 scripts/send_text.py --url "$(URL)" --mode "$(or $(MODE),summary)" --minutes "$(or $(MINUTES),0)" \
+		--gender "$(VOZ)" --provider "$(SERVICO)"
+
+vozes: ## Hear every configured voice service side by side: make vozes [SERVICOS=edge,elevenlabs VOZES=female,male TEXTO="..."]
+	@mkdir -p vozes
+	docker compose --profile app run --rm --no-deps --entrypoint python -v "$(CURDIR)/vozes:/out" ai-worker \
+		-m ultramedia_ai.voices --out /out $(if $(SERVICOS),--providers "$(SERVICOS)",) \
+		$(if $(VOZES),--genders "$(VOZES)",) $(if $(TEXTO),--text "$(TEXTO)",)
+	@echo "Abra vozes/index.html no navegador para ouvir lado a lado."
 
 obras: ## Load the demo's public-domain works: make obras [QUAIS=integra|resumos]
 	@python3 scripts/obras/carregar.py $(if $(QUAIS),--$(QUAIS),)

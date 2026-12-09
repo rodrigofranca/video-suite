@@ -37,6 +37,8 @@ func contractsDoc() map[string]any {
 		"pipelines":        Pipelines,
 		"kinds":            Kinds,
 		"scriptModes":      ScriptModes,
+		"ttsProviders":     TTSProviders,
+		"narrationGenders": NarrationGenders,
 		"scriptMinutes":    map[string]int{"min": MinScriptMinutes, "max": MaxScriptMinutes, "default": DefaultScriptMinutes},
 		"jobs":             jobs,
 		"after":            After,

@@ -138,3 +138,25 @@ export const SPEEDS = [0.8, 1, 1.25, 1.5, 2] as const;
 export function speedName(r: number): string {
 	return String(r).replace('.', ',') + '×';
 }
+
+const SERVICE_NAMES: Record<string, string> = {
+	edge: 'Edge',
+	google: 'Google',
+	azure: 'Azure',
+	elevenlabs: 'ElevenLabs',
+	gemini: 'Gemini',
+	openai: 'OpenAI',
+	tone: 'tom de teste'
+};
+// ElevenLabs names its voices by ID; these are the defaults (docs/adr/0048).
+const VOICE_NAMES: Record<string, string> = { EXAVITQu4vr4xnSDxMaL: 'Sarah', nPczCjzI2devNBz1zQrb: 'Brian' };
+
+/** Who narrates, from the API's "provider/voice": "ElevenLabs, Brian", "Edge, Antonio". */
+export function narratorName(narrator: string): string {
+	const [service, ...rest] = narrator.split('/');
+	if (!service) return '';
+	const id = rest.join('/');
+	const voice = VOICE_NAMES[id] ?? id.match(/(?:Chirp3-HD-|^[a-z]{2}-[A-Z]{2}-)([A-Za-z]+?)(?:Multilingual)?(?:Neural)?$/)?.[1] ?? id;
+	const name = SERVICE_NAMES[service] ?? service;
+	return voice && service !== 'tone' ? `${name}, ${voice}` : name;
+}

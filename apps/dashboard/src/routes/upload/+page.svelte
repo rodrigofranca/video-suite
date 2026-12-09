@@ -3,6 +3,7 @@
 	import { createTextFromUrl, uploadAsset } from '$lib/api';
 	import { articleError, isArticleUrl } from '$lib/article';
 	import { formatBytes } from '$lib/format';
+	import { GENDERS, SERVICES, voiceFields, type Gender } from '$lib/voices';
 
 	const MAX_BYTES = 2 * 1024 ** 3; // must match the API limit
 
@@ -22,6 +23,9 @@
 	// A UOL article, read from its address (docs/adr/0047).
 	let address = $state('');
 	let mode = $state<'summary' | 'full'>('summary');
+	// Who reads it (docs/adr/0048).
+	let gender = $state<Gender>('female');
+	let service = $state('');
 	let reading = $state(false);
 	let articleProblem = $state('');
 	let addressOk = $derived(isArticleUrl(address));
@@ -32,7 +36,7 @@
 		reading = true;
 		articleProblem = '';
 		try {
-			const { assetId } = await createTextFromUrl(address.trim(), mode);
+			const { assetId } = await createTextFromUrl(address.trim(), mode, 0, voiceFields(gender, service));
 			await goto(`/assets/${assetId}`);
 		} catch (err) {
 			articleProblem = articleError((err as Error).message);
@@ -102,6 +106,20 @@
 			<option value="full">A matéria inteira</option>
 		</select>
 	</label>
+	<div class="dupla">
+		<label class="campo">
+			Voz
+			<select bind:value={gender} disabled={reading} data-testid="article-gender">
+				{#each GENDERS as g (g.value)}<option value={g.value}>{g.label}</option>{/each}
+			</select>
+		</label>
+		<label class="campo">
+			Serviço de voz
+			<select bind:value={service} disabled={reading} data-testid="article-service">
+				{#each SERVICES as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
+			</select>
+		</label>
+	</div>
 	{#if reading}<p class="legenda" role="status">Lendo a página…</p>{/if}
 	<button class="botao" type="submit" disabled={!addressOk || reading}>Ouvir esta matéria →</button>
 </form>
@@ -120,6 +138,11 @@
 	}
 	.botao {
 		justify-self: start;
+	}
+	.dupla {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+		gap: var(--espaco-4);
 	}
 	h2 {
 		margin-top: var(--espaco-6);

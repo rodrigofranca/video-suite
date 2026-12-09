@@ -14,6 +14,8 @@ def test_constants_match_go(golden):
     assert contracts.PIPELINES == golden["pipelines"]
     assert contracts.KINDS == golden["kinds"]
     assert contracts.SCRIPT_MODES == golden["scriptModes"]
+    assert contracts.TTS_PROVIDERS == golden["ttsProviders"]
+    assert contracts.NARRATION_GENDERS == golden["narrationGenders"]
     assert (contracts.MIN_SCRIPT_MINUTES, contracts.MAX_SCRIPT_MINUTES, contracts.DEFAULT_SCRIPT_MINUTES) == (
         golden["scriptMinutes"]["min"], golden["scriptMinutes"]["max"], golden["scriptMinutes"]["default"]
     )

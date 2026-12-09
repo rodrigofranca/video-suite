@@ -11,6 +11,7 @@ import threading
 import wave
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import ClassVar
 
 import pytest
 from fake_llm import FakeLLM, demo_answer
@@ -46,8 +47,10 @@ desvendou o alienista o mistério do seu coração.
 
 
 class FakeStore:
-    def __init__(self, mode="full", minutes=12, chapters=None, voice="", title="O Alienista", author="Machado de Assis"):
+    def __init__(self, mode="full", minutes=12, chapters=None, voice="", title="O Alienista", author="Machado de Assis",
+                 provider="", gender=""):
         self.script = {"mode": mode, "minutes": minutes, "language": "pt", "voice": voice,
+                       "provider": provider, "gender": gender,
                        "chapters": chapters or [], "narration": []}
         self.entry = {"title": title, "author": author, "category": "Clássicos", "format": "audiobook"}
         self.saved, self.narrated, self.artifacts, self.usage = None, None, [], []
@@ -300,6 +303,83 @@ def test_narration_reads_opening_chapters_and_paragraphs_with_times():
     assert content_type == "audio/wav" and store.artifacts[0][2] == narrate.ARTIFACT_NARRATION
 
 
+def test_a_text_is_narrated_by_the_provider_and_the_kind_of_voice_it_asked_for():
+    class Studio(FakeVoice):
+        name = "elevenlabs"
+        kinds: ClassVar[dict] = {"female": {"*": "Sarah"}, "male": {"pt": "Brian"}}
+
+    default, studio = FakeVoice(), Studio()
+    voices = tts.Voices.of(default, studio)
+    cfg = type("C", (), {"temp_dir": None, "tts_concurrency": 1})()
+    store = FakeStore(chapters=[{"title": "Um", "paragraphs": ["Olá."]}], provider="elevenlabs", gender="male")
+    narrate.Narrator(cfg, FakeStorage(), store, voices, logging.getLogger("test"))(make_ctx("job"), payload("speech"))
+    assert not default.spoken and {v for _, v, _ in studio.spoken} == {"Brian"}
+    assert store.narrated["narrator"] == "elevenlabs/Brian"
+
+    # A voice's name wins over the kind; no kind asked for: the configured voice.
+    store = FakeStore(chapters=[{"title": "Um", "paragraphs": ["Olá."]}], gender="male", voice="Outra")
+    narrate.Narrator(cfg, FakeStorage(), store, voices, logging.getLogger("test"))(make_ctx("job"), payload("speech"))
+    assert store.narrated["narrator"] == "fake/Outra"
+    store = FakeStore(chapters=[{"title": "Um", "paragraphs": ["Olá."]}])
+    narrate.Narrator(cfg, FakeStorage(), store, voices, logging.getLogger("test"))(make_ctx("job"), payload("speech"))
+    assert store.narrated["narrator"] == "fake/narrador"
+
+    # With no default provider, a text that names one is still narrated.
+    store = FakeStore(chapters=[{"title": "Um", "paragraphs": ["Olá."]}], provider="tone")
+    narrate.Narrator(cfg, FakeStorage(), store, tts.Voices(""), logging.getLogger("test"))(make_ctx("job"), payload("speech"))
+    assert store.narrated["narrator"] == "tone/tone"
+    with pytest.raises(NotConfigured):
+        narrate.Narrator(cfg, FakeStorage(), FakeStore(chapters=[{"title": "Um", "paragraphs": ["Olá."]}]),
+                         tts.Voices(""), logging.getLogger("test"))(make_ctx("job"), payload("speech"))
+
+
+def test_every_provider_has_a_female_and_a_male_voice():
+    for name in tts.PROVIDERS:
+        if name == "tone":
+            continue
+        p = tts.create(name, api_key="k", region="brazilsouth")
+        female, male = p.voice_for("pt", gender="female"), p.voice_for("pt", gender="male")
+        assert female and male and female != male, name
+        assert p.voice_for("pt", voice="Nome", gender="male") == "Nome"
+    assert tts.create("google").voice_for("en", gender="female") == "en-US-Chirp3-HD-Kore"
+    assert tts.create("edge").voice_for("es", gender="male") == "es-ES-AlvaroNeural"
+    assert tts.create("edge").voice_for("es") == "es-ES-ElviraNeural"  # no kind: one that speaks the language
+    assert tts.create("azure").voice_for("pt", gender="male") == "pt-BR-AntonioNeural"
+    # A voice of each kind can be configured, for every language.
+    p = tts.create("elevenlabs", female="minha-voz", male="meu-locutor")
+    assert (p.voice_for("pt", gender="female"), p.voice_for("en", gender="male")) == ("minha-voz", "meu-locutor")
+
+
+def test_providers_settings_come_from_their_own_variables():
+    from ultramedia_ai.config import tts_settings
+
+    env = {
+        "TTS_PROVIDER": "edge", "TTS_VOICE": "pt-BR-AntonioNeural", "TTS_API_KEY": "",
+        "TTS_ELEVENLABS_API_KEY": " el-key ", "TTS_ELEVENLABS_MALE": "id-m",
+        "TTS_AZURE_API_KEY": "az", "TTS_AZURE_REGION": "brazilsouth", "TTS_GOOGLE_BASE_URL": "http://g/",
+    }
+    got = tts_settings(env, "edge")
+    assert got == {
+        "edge": {"voice": "pt-BR-AntonioNeural"},
+        "elevenlabs": {"api_key": "el-key", "male": "id-m"},
+        "azure": {"api_key": "az", "region": "brazilsouth"},
+        "google": {"base_url": "http://g"},
+    }
+    # The default provider takes TTS_API_KEY when its own is not set.
+    assert tts_settings({"TTS_API_KEY": "k"}, "google") == {"google": {"api_key": "k"}}
+
+    voices = tts.Voices("edge", got)
+    assert voices.get().voice == "pt-BR-AntonioNeural" and voices.get("elevenlabs").api_key == "el-key"
+    assert voices.get("ElevenLabs") is voices.get("elevenlabs")
+    with pytest.raises(tts.TTSError, match="TTS_OPENAI_API_KEY is not set"):
+        voices.get("openai").check()
+    with pytest.raises(tts.TTSError, match="unknown"):
+        voices.get("polly")
+    assert voices.ready() == ["edge", "azure", "elevenlabs", "tone"]  # google has no key
+    with pytest.raises(tts.TTSError, match="no text-to-speech provider"):
+        tts.Voices("").get()
+
+
 def test_a_named_chapter_is_not_numbered_again():
     plan = narrate.reading_plan(
         [{"title": "CAPÍTULO I. Início", "paragraphs": ["a"]}, {"title": "Meio", "paragraphs": ["b"]}], "", "", "pt", 100)
@@ -446,9 +526,9 @@ def test_azure_sends_escaped_ssml(server):
     assert speech.seconds == pytest.approx(0.2)
 
 
-def test_elevenlabs_reads_raw_pcm_and_needs_a_voice(server):
-    with pytest.raises(tts.TTSError, match="TTS_VOICE"):
-        provider("elevenlabs", server).check()
+def test_elevenlabs_reads_raw_pcm_with_a_premade_voice_by_default(server):
+    provider("elevenlabs", server).check()  # a voice every account has
+    assert provider("elevenlabs", server).voice == "EXAVITQu4vr4xnSDxMaL"
     server.answers.append((200, b"\x01\x00" * 2400 + b"\x00", "audio/pcm"))
     speech = provider("elevenlabs", server, voice="abc123").speak("Oi.")
     req = server.requests[0]
@@ -503,7 +583,8 @@ def test_build_handlers_takes_the_voice(cfg):
 
     voice = text_to_speech(replace(cfg, tts_provider="tone"))
     handlers = build_handlers(cfg, None, None, None, logging.getLogger("test"), object(), object(), voice)
-    assert handlers[contracts.JOB_SYNTHESIZE_SPEECH].provider is voice
+    assert handlers[contracts.JOB_SYNTHESIZE_SPEECH].voices is voice
+    assert voice.get().name == "tone"
 
 
 # ---- The database ----
@@ -515,13 +596,14 @@ def test_store_keeps_a_texts_script_and_narration(store):
     asset_id = str(uuid.uuid4())
     store.conn.execute("INSERT INTO media_assets (id, filename, kind, status) VALUES (%s, 'livro.txt', 'text', 'processing')", (asset_id,))
     try:
-        store.conn.execute("INSERT INTO scripts (asset_id, mode, minutes, voice) VALUES (%s, 'summary', 10, 'Kore')", (asset_id,))
+        store.conn.execute("INSERT INTO scripts (asset_id, mode, minutes, voice, provider, gender)"
+                           " VALUES (%s, 'summary', 10, 'Kore', 'gemini', 'female')", (asset_id,))
         store.conn.execute(
             "INSERT INTO catalog_entries (asset_id, title, author, format) VALUES (%s, 'O Alienista', 'Machado', 'microbook')",
             (asset_id,),
         )
         assert store.get_script(asset_id) == {"mode": "summary", "minutes": 10, "language": "pt", "voice": "Kore",
-                                              "chapters": [], "narration": []}
+                                              "chapters": [], "narration": [], "provider": "gemini", "gender": "female"}
         assert store.get_catalog_entry(asset_id)["title"] == "O Alienista"
         store.save_narration(asset_id, None, [{"title": "x"}], "fake/Kore", 12.5, 300)
         chapters = [{"title": "Um", "paragraphs": ["Texto."]}]
@@ -611,3 +693,17 @@ def test_edge_retries_failures_and_rejects_garbage():
 def test_edge_refuses_a_malformed_voice_before_calling():
     with pytest.raises(tts.TTSError, match="Invalid voice"):
         tts._edge_mp3("Oi.", "not a voice", 5)
+
+
+def test_voices_writes_each_provider_and_kind_of_voice_side_by_side(tmp_path, capsys):
+    from ultramedia_ai import voices
+
+    out = tmp_path / "vozes"
+    code = voices.main(["--providers", "tone,google", "--out", str(out), "--text", "Olá, mundo."], env={})
+    assert code == 0  # one provider failed, the other spoke
+    assert sorted(p.name for p in out.iterdir()) == ["index.html", "tone-feminina.wav", "tone-masculina.wav"]
+    page = (out / "index.html").read_text()
+    assert "Olá, mundo." in page and "tone-masculina.wav" in page and "TTS_GOOGLE_API_KEY is not set" in page
+    assert "ERROR" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        voices.main(["--genders", "robot"], env={})

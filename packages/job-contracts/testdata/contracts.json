@@ -144,6 +144,10 @@
     "audio",
     "text"
   ],
+  "narrationGenders": [
+    "female",
+    "male"
+  ],
   "pipeline": [
     "extract-metadata",
     "generate-thumbnail",
@@ -222,5 +226,14 @@
   "streams": {
     "ai": "jobs:ai",
     "media": "jobs"
-  }
+  },
+  "ttsProviders": [
+    "google",
+    "azure",
+    "elevenlabs",
+    "gemini",
+    "openai",
+    "edge",
+    "tone"
+  ]
 }

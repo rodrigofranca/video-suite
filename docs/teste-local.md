@@ -204,6 +204,47 @@ O que conferir:
 
 Se uma matéria aberta for recusada por falta de texto, ou o texto vier com sobras (legendas, "leia também"), guarde o HTML da página (no navegador: **Salvar como**) e mande para quem cuida do leitor (`apps/api/internal/page`). Esse leitor foi escrito sem acesso às páginas reais do UOL.
 
+## 5d. Voz feminina ou masculina, e outros serviços de voz
+
+Cada texto pode pedir uma voz feminina ou masculina e o serviço que vai narrar (ADR 0048). Sem pedir nada, vale o `TTS_PROVIDER` do `.env` com a voz dele.
+
+**Comparar as vozes antes de escolher.** Este comando lê um texto curto com a voz feminina e a masculina de cada serviço que tem chave, e grava tudo em `vozes/`:
+
+```sh
+make vozes                                   # todos os serviços prontos (o Edge não precisa de chave)
+make vozes SERVICOS=edge,elevenlabs          # só esses
+make vozes VOZES=male TEXTO="Uma frase sua para testar."
+```
+
+Abra `vozes/index.html` no navegador: há um player para cada voz, lado a lado, e o tempo que cada serviço levou. Um serviço sem chave aparece com o motivo do erro.
+
+**Narrar com a voz escolhida:**
+
+```sh
+make text FILE=docs/exemplos/ouvir-com-atencao.md TITLE="Ouvir com atenção (masculina)" MODE=full VOZ=masculina
+make text FILE=docs/exemplos/ouvir-com-atencao.md TITLE="Ouvir com atenção (ElevenLabs)" MODE=full SERVICO=elevenlabs VOZ=feminina
+make url URL=https://noticias.uol.com.br/... VOZ=masculina
+```
+
+No painel, a parte **Matéria do UOL** tem **Voz** e **Serviço de voz**.
+
+O que conferir:
+
+- No app, a página do título diz quem narra, por exemplo "voz sintética (Edge, Antonio)".
+- Um serviço sem chave falha na etapa **Narração**, e `make jobs` mostra qual variável falta, por exemplo `TTS_ELEVENLABS_API_KEY is not set`.
+
+**As chaves de cada serviço** vão no `.env` (veja o `.env.example`), e depois rode `make demo` de novo:
+
+| Serviço | Variáveis |
+|---|---|
+| ElevenLabs | `TTS_ELEVENLABS_API_KEY` |
+| Google | `TTS_GOOGLE_API_KEY` |
+| Azure | `TTS_AZURE_API_KEY` e `TTS_AZURE_REGION` (por exemplo, `brazilsouth`) |
+| Gemini | `TTS_GEMINI_API_KEY` |
+| OpenAI | `TTS_OPENAI_API_KEY` |
+
+`TTS_<SERVIÇO>_FEMALE` e `TTS_<SERVIÇO>_MALE` trocam a voz de cada tipo, por exemplo pelo ID de uma voz brasileira da biblioteca da ElevenLabs.
+
 ## 6. Um podcast e um vídeo no catálogo
 
 **Podcast (MP3, M4A ou WAV):**

@@ -116,11 +116,11 @@ What a language model wrote about an Asset from its Transcript, by the `analyze-
 
 ## Script
 
-What a text's narration reads, one per text Asset in `scripts` (ADR 0045): the mode (`summary`, a spoken summary of 1 to 30 minutes written by the language model; or `full`, the whole text split at its headings and paragraphs), the minutes asked, the language, the voice, and the chapters (a title and its paragraphs). Written by `write-script`; writing it again clears the Narration.
+What a text's narration reads, one per text Asset in `scripts` (ADR 0045): the mode (`summary`, a spoken summary of 1 to 30 minutes written by the language model; or `full`, the whole text split at its headings and paragraphs), the minutes asked, the language, the voice (a name, or a kind: `female` or `male`, and the voice service, ADR 0048), and the chapters (a title and its paragraphs). Written by `write-script`; writing it again clears the Narration.
 
 ### Narration
 
-The Script read aloud by a text-to-speech provider (`TTS_PROVIDER`): the opening ("Title, by Author."), each chapter's title when there are several, and the paragraphs, with fixed pauses between them. Saved with the Script: when each chapter and paragraph starts and ends, the narrator (provider and voice), the length and the characters sent. The listening app follows the text with these times.
+The Script read aloud by a text-to-speech provider (the one the Script asks for, or `TTS_PROVIDER`; ADR 0048): the opening ("Title, by Author."), each chapter's title when there are several, and the paragraphs, with fixed pauses between them. Saved with the Script: when each chapter and paragraph starts and ends, the narrator (provider and voice), the length and the characters sent. The listening app follows the text with these times.
 
 ## Catalog entry
 

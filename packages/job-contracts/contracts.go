@@ -54,6 +54,15 @@ const (
 // ScriptModes lists the script modes; the first is the default.
 var ScriptModes = []string{ScriptSummary, ScriptFull}
 
+// Text-to-speech providers a text can be narrated by (scripts.provider;
+// empty means the AI worker's default, TTS_PROVIDER), and the kinds of voice
+// that can be asked for instead of a voice's name (scripts.gender; empty
+// means the provider's configured voice) (docs/adr/0048).
+var (
+	TTSProviders     = []string{"google", "azure", "elevenlabs", "gemini", "openai", "edge", "tone"}
+	NarrationGenders = []string{"female", "male"}
+)
+
 // Limits of a summary's length, in minutes of speech.
 const (
 	MinScriptMinutes, MaxScriptMinutes, DefaultScriptMinutes = 1, 30, 12

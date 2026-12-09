@@ -201,8 +201,9 @@ func (s *Store) CompleteUploadWith(ctx context.Context, src domain.Source, jobs 
 		}
 		if script != nil {
 			_, err := tx.Exec(ctx,
-				`INSERT INTO scripts (asset_id, mode, minutes, language, voice) VALUES ($1, $2, $3, $4, $5)`,
-				script.AssetID, script.Mode, script.Minutes, script.Language, script.Voice)
+				`INSERT INTO scripts (asset_id, mode, minutes, language, voice, provider, gender)
+				 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+				script.AssetID, script.Mode, script.Minutes, script.Language, script.Voice, script.Provider, script.Gender)
 			if err != nil {
 				return fmt.Errorf("insert script: %w", err)
 			}

@@ -91,6 +91,8 @@ func TestCreateTextStoresItAndStartsTheTextPipeline(t *testing.T) {
 		CatalogRequest: CatalogRequest{Title: "  O   Alienista ", Author: "Machado de Assis", Category: "Clássicos"},
 		Text:           "CAPÍTULO I\r\n\r\nAs crônicas da vila de Itaguaí...",
 		Voice:          "pt-BR-Chirp3-HD-Charon",
+		Provider:       " ElevenLabs ",
+		Gender:         "male",
 	}
 	id, err := texter(f, files).Run(context.Background(), req)
 	if err != nil {
@@ -115,7 +117,8 @@ func TestCreateTextStoresItAndStartsTheTextPipeline(t *testing.T) {
 	if f.entry == nil || f.entry.Title != "O Alienista" || f.entry.Format != domain.FormatMicrobook {
 		t.Fatalf("entry %+v", f.entry)
 	}
-	if s := f.script; s == nil || s.Mode != jobcontracts.ScriptSummary || s.Minutes != 12 || s.Language != "pt" || s.Voice != req.Voice {
+	if s := f.script; s == nil || s.Mode != jobcontracts.ScriptSummary || s.Minutes != 12 || s.Language != "pt" || s.Voice != req.Voice ||
+		s.Provider != "elevenlabs" || s.Gender != "male" {
 		t.Fatalf("script %+v", s)
 	}
 
@@ -138,6 +141,8 @@ func TestCreateTextChecksTheRequest(t *testing.T) {
 		"minutes":       func(r *TextRequest) { r.Minutes = 90 },
 		"language":      func(r *TextRequest) { r.Language = "ja" },
 		"voice":         func(r *TextRequest) { r.Voice = "a voice; drop table" },
+		"provider":      func(r *TextRequest) { r.Provider = "polly" },
+		"gender":        func(r *TextRequest) { r.Gender = "robot" },
 		"format":        func(r *TextRequest) { r.Format = "radio" },
 		"cover":         func(r *TextRequest) { r.CoverURL = "javascript:alert(1)" },
 		"long category": func(r *TextRequest) { r.Category = strings.Repeat("x", 200) },

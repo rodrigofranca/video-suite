@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import os
 import socket
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+from . import contracts
 
 
 class ConfigError(Exception):
@@ -41,6 +43,10 @@ class Config:
     tts_base_url: str = ""
     tts_timeout_seconds: float = 120
     tts_concurrency: int = 3  # pieces asked for at once; a long book takes minutes, not an hour
+    # Each provider's settings (api_key, voice, model, region, base_url,
+    # female, male), from TTS_<PROVIDER>_* and, for the default provider,
+    # TTS_*: a text may ask for any of them (docs/adr/0048).
+    tts_settings: dict = field(default_factory=dict)
 
 
 def from_env(env: dict[str, str] | None = None) -> Config:
@@ -82,6 +88,7 @@ def from_env(env: dict[str, str] | None = None) -> Config:
         tts_base_url=(env.get("TTS_BASE_URL") or "").rstrip("/"),
         tts_timeout_seconds=_number(env, "TTS_TIMEOUT_SECONDS", 120),
         tts_concurrency=max(1, int(_number(env, "TTS_CONCURRENCY", 3))),
+        tts_settings=tts_settings(env, (env.get("TTS_PROVIDER") or "").strip().lower()),
     )
 
 
@@ -96,3 +103,26 @@ def _number(env: dict[str, str], name: str, default: float) -> float:
     if value <= 0:
         raise ConfigError(f"{name} must be positive, got {raw!r}")
     return value
+
+
+# A provider's settings and the variable each comes from: TTS_<PROVIDER>_<NAME>,
+# or TTS_<NAME> for the default provider (TTS_PROVIDER).
+TTS_FIELDS = {"api_key": "API_KEY", "voice": "VOICE", "model": "MODEL", "region": "REGION",
+              "base_url": "BASE_URL", "female": "FEMALE", "male": "MALE"}
+
+
+def tts_settings(env: dict[str, str], default: str) -> dict[str, dict[str, str]]:
+    """The settings of every text-to-speech provider that has some, and of
+    the default one (docs/adr/0048). TTS_ELEVENLABS_API_KEY is the
+    elevenlabs key whichever provider is the default; TTS_API_KEY is the
+    default provider's, when its own is not set."""
+    out: dict[str, dict[str, str]] = {}
+    for name in contracts.TTS_PROVIDERS:
+        own = {k: (env.get(f"TTS_{name.upper()}_{v}") or "").strip() for k, v in TTS_FIELDS.items()}
+        if name == default:
+            own = {k: own[k] or (env.get(f"TTS_{v}") or "").strip() for k, v in TTS_FIELDS.items()}
+        own["base_url"] = own["base_url"].rstrip("/")
+        own = {k: v for k, v in own.items() if v}
+        if own or name == default:
+            out[name] = own
+    return out

@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import Cover from '$lib/components/Cover.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { clock, formatName, left, length } from '$lib/listen';
+	import { clock, formatName, left, length, narratorName } from '$lib/listen';
 	import { player } from '$lib/player.svelte';
 	import { resumeAt } from '$lib/progress';
 
@@ -40,7 +40,7 @@
 			<p class="meta">
 				{length(t.durationSeconds)}
 				{#if t.chapters.length > 1}· {t.chapters.length} capítulos{/if}
-				{#if t.kind === 'text' && t.narrator}· narração por voz sintética{/if}
+				{#if t.kind === 'text' && t.narrator}· voz sintética ({narratorName(t.narrator)}){/if}
 			</p>
 
 			<div class="acoes">

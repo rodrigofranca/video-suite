@@ -36,6 +36,11 @@ SCRIPT_SUMMARY, SCRIPT_FULL = "summary", "full"
 SCRIPT_MODES = [SCRIPT_SUMMARY, SCRIPT_FULL]
 MIN_SCRIPT_MINUTES, MAX_SCRIPT_MINUTES, DEFAULT_SCRIPT_MINUTES = 1, 30, 12
 
+# Text-to-speech providers and kinds of voice a text may ask for (see
+# jobcontracts.TTSProviders and NarrationGenders, docs/adr/0048).
+TTS_PROVIDERS = ["google", "azure", "elevenlabs", "gemini", "openai", "edge", "tone"]
+NARRATION_GENDERS = ["female", "male"]
+
 # Every pipeline step, in order (see jobcontracts.Steps), and the steps each
 # kind runs (see jobcontracts.Pipelines).
 STEPS = [

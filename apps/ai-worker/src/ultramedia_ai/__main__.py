@@ -90,16 +90,16 @@ def main() -> int:
     else:
         log.warning("no language model configured (LLM_BASE_URL): analysis, clip and translation jobs will fail")
 
-    voice = None
+    voice = text_to_speech(cfg)
     if cfg.tts_provider:
         try:
-            voice = text_to_speech(cfg)
-            voice.check()
-            log.info("text-to-speech: %s", voice.narrator)
+            voice.get().check()
+            log.info("text-to-speech: %s", voice.get().narrator)
         except tts.TTSError as e:
             log.warning("text-to-speech not usable: %s (narration jobs will fail)", e)
     else:
-        log.warning("no text-to-speech provider configured (TTS_PROVIDER): narration jobs will fail")
+        log.warning("no text-to-speech provider configured (TTS_PROVIDER): only texts that ask for one are narrated")
+    log.info("text-to-speech providers ready: %s", ", ".join(voice.ready()) or "none")
 
     handlers = build_handlers(cfg, store, storage, llm, log, transcriber, faces, voice)
     # Finishing a job records it in the outbox; the Go relays send the next
@@ -116,12 +116,16 @@ def main() -> int:
     return 0
 
 
-def text_to_speech(cfg) -> tts.Provider:
-    """The configured text-to-speech provider (docs/adr/0045)."""
-    return tts.create(
-        cfg.tts_provider, api_key=cfg.tts_api_key, voice=cfg.tts_voice, model=cfg.tts_model,
-        region=cfg.tts_region, base_url=cfg.tts_base_url, timeout=cfg.tts_timeout_seconds,
-    )
+def text_to_speech(cfg) -> tts.Voices:
+    """The text-to-speech providers: the default one (TTS_PROVIDER) and any
+    other with its own settings (docs/adr/0045, 0048)."""
+    settings = dict(cfg.tts_settings)
+    if cfg.tts_provider and cfg.tts_provider not in settings:  # a Config made without from_env
+        settings[cfg.tts_provider] = {
+            k: v for k, v in (("api_key", cfg.tts_api_key), ("voice", cfg.tts_voice), ("model", cfg.tts_model),
+                              ("region", cfg.tts_region), ("base_url", cfg.tts_base_url)) if v
+        }
+    return tts.Voices(cfg.tts_provider, settings, timeout=cfg.tts_timeout_seconds)
 
 
 def build_handlers(cfg, store, storage, llm, log, transcriber, faces, voice=None) -> dict:

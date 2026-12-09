@@ -57,7 +57,7 @@ func readyTitle(t *testing.T, st *store.Store, kind, category string) string {
 	job := domain.Job{ID: domain.NewID(), AssetID: id, Type: jobcontracts.JobTypePackageAudio, InputJSON: []byte("{}"), Status: domain.JobPending, CreatedAt: time.Now()}
 	var script *domain.Script
 	if kind == jobcontracts.KindText {
-		script = &domain.Script{AssetID: id, Mode: "full", Minutes: 12, Language: "pt"}
+		script = &domain.Script{AssetID: id, Mode: "full", Minutes: 12, Language: "pt", Provider: "elevenlabs", Gender: "female"}
 	}
 	entry := &domain.CatalogEntry{AssetID: id, Title: "Título " + kind, Author: "Autora", Category: category, Format: domain.FormatPodcast}
 	if err := st.CompleteUploadWith(ctx, domain.Source{ID: domain.NewID(), AssetID: id, StorageKey: "k", MimeType: "m", SizeBytes: 1, Checksum: "c"},
@@ -148,7 +148,8 @@ func TestCatalogTitleOfANarratedText(t *testing.T) {
 	}
 
 	var script map[string]any
-	if code := get(t, h, "/assets/"+id+"/script", &script); code != http.StatusOK || script["mode"] != "full" {
+	if code := get(t, h, "/assets/"+id+"/script", &script); code != http.StatusOK || script["mode"] != "full" ||
+		script["provider"] != "elevenlabs" || script["gender"] != "female" {
 		t.Fatalf("script %d %+v", code, script)
 	}
 	var asset map[string]any

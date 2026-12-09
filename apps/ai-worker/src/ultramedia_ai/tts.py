@@ -23,6 +23,11 @@ provider. The providers are called over plain HTTPS, with no SDK (except
   read. Only for trying the pipeline without a provider.
 
 The text is speech to read, and goes to the provider as it is.
+
+A text may ask for a provider other than the default and for a female or a
+male voice in place of a voice's name (docs/adr/0048): Voices holds every
+provider the worker has settings for, and each provider knows a voice of
+each kind in each language (TTS_<PROVIDER>_FEMALE and _MALE replace them).
 """
 
 from __future__ import annotations
@@ -34,6 +39,7 @@ import json
 import math
 import os
 import struct
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -41,6 +47,7 @@ import urllib.request
 import wave
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import ClassVar
 from xml.sax.saxutils import escape
 
 SAMPLE_RATE = 24_000  # what every provider is asked for
@@ -88,30 +95,42 @@ class Provider:
     name = ""
     default_voice = ""
     max_chars = 2500  # the longest piece of text sent in one request
+    # A voice of each kind ("female", "male") by language; "*" for any.
+    kinds: ClassVar[dict[str, dict[str, str]]] = {}
 
     def __init__(
         self, *, api_key: str = "", voice: str = "", model: str = "", region: str = "", base_url: str = "",
-        timeout: float = 120, send: Send = _send, backoff: float = 2.0,
+        female: str = "", male: str = "", timeout: float = 120, send: Send = _send, backoff: float = 2.0,
+        settings: str = "TTS_",
     ):
         self.api_key, self.model, self.region = api_key, model, region
         self.voice = voice or self.default_voice
         self.base_url = base_url.rstrip("/")
         self.timeout, self._send, self.backoff = timeout, send, backoff
+        self.chosen = {k: v for k, v in (("female", female), ("male", male)) if v}
+        self.settings = settings  # where the settings come from, for the error messages
 
     @property
     def narrator(self) -> str:
         """Who speaks, for the record: "provider/voice"."""
         return f"{self.name}/{self.voice}"
 
-    def voice_for(self, language: str, voice: str = "") -> str:
-        """The voice to read a text in language: the one asked for, else
-        the configured one."""
-        return voice or self.voice
+    def voice_for(self, language: str, voice: str = "", gender: str = "") -> str:
+        """The voice to read a text in language: the one asked for by name,
+        else one of the kind asked for, else the configured one."""
+        return voice or (self.voice_of(gender, language) if gender else "") or self.voice
+
+    def voice_of(self, gender: str, language: str) -> str:
+        """A female or a male voice that speaks language; empty for none."""
+        if gender in self.chosen:
+            return self.chosen[gender]
+        voices = self.kinds.get(gender, {})
+        return voices.get(language) or voices.get("*") or ""
 
     def check(self) -> None:
         """Fails when the settings cannot work (a missing key or voice)."""
         if not self.api_key:
-            raise TTSError(f"TTS_API_KEY is not set: the {self.name} provider needs a key")
+            raise TTSError(f"{self.settings}API_KEY is not set: the {self.name} provider needs a key")
 
     def speak(
         self, text: str, *, voice: str = "", language: str = "pt",
@@ -150,6 +169,15 @@ class Provider:
         return from_wav_or_pcm(raw, SAMPLE_RATE)
 
 
+# Microsoft's neural voices, the same names in Azure and in Edge.
+NEURAL = {
+    "female": {"pt": "pt-BR-FranciscaNeural", "en": "en-US-AriaNeural", "es": "es-ES-ElviraNeural",
+               "fr": "fr-FR-DeniseNeural", "de": "de-DE-KatjaNeural", "it": "it-IT-ElsaNeural"},
+    "male": {"pt": "pt-BR-AntonioNeural", "en": "en-US-GuyNeural", "es": "es-ES-AlvaroNeural",
+             "fr": "fr-FR-HenriNeural", "de": "de-DE-ConradNeural", "it": "it-IT-DiegoNeural"},
+}
+
+
 def _json_request(url: str, body: dict, headers: dict) -> urllib.request.Request:
     return urllib.request.Request(
         url, data=json.dumps(body).encode(), method="POST",
@@ -164,6 +192,14 @@ class Google(Provider):
     name = "google"
     default_voice = "pt-BR-Chirp3-HD-Charon"
     max_chars = 2000
+    # Chirp 3 HD voices have the same names in every language.
+    chirp: ClassVar[dict[str, str]] = {"female": "Kore", "male": "Charon"}
+
+    def voice_of(self, gender, language):
+        if gender in self.chosen:
+            return self.chosen[gender]
+        star = self.chirp.get(gender)
+        return f"{LOCALES.get(language, language)}-Chirp3-HD-{star}" if star else ""
 
     def request(self, text, voice, locale):
         base = self.base_url or "https://texttospeech.googleapis.com"
@@ -185,11 +221,14 @@ class Azure(Provider):
     name = "azure"
     default_voice = "pt-BR-FranciscaNeural"
     max_chars = 3000
+    kinds: ClassVar[dict[str, dict[str, str]]] = NEURAL
 
     def check(self):
         super().check()
         if not self.region and not self.base_url:
-            raise TTSError("TTS_REGION is not set: the azure provider needs the Speech resource's region (e.g. brazilsouth)")
+            raise TTSError(
+                f"{self.settings}REGION is not set: the azure provider needs the Speech resource's region (e.g. brazilsouth)"
+            )
 
     def request(self, text, voice, locale):
         base = self.base_url or f"https://{self.region}.tts.speech.microsoft.com"
@@ -210,15 +249,14 @@ class Azure(Provider):
 
 
 class ElevenLabs(Provider):
-    """ElevenLabs text-to-speech, raw PCM at 24 kHz."""
+    """ElevenLabs text-to-speech, raw PCM at 24 kHz. Voices are IDs; the
+    defaults are two of the premade voices every account has, which speak
+    Portuguese with the multilingual models."""
 
     name = "elevenlabs"
     max_chars = 2500
-
-    def check(self):
-        super().check()
-        if not self.voice:
-            raise TTSError("TTS_VOICE is not set: the elevenlabs provider needs a voice ID from your voice library")
+    default_voice = "EXAVITQu4vr4xnSDxMaL"  # Sarah
+    kinds: ClassVar[dict[str, dict[str, str]]] = {"female": {"*": "EXAVITQu4vr4xnSDxMaL"}, "male": {"*": "nPczCjzI2devNBz1zQrb"}}  # Sarah, Brian
 
     def request(self, text, voice, locale):
         base = self.base_url or "https://api.elevenlabs.io"
@@ -236,6 +274,7 @@ class Gemini(Provider):
     name = "gemini"
     default_voice = "Kore"
     max_chars = 3000
+    kinds: ClassVar[dict[str, dict[str, str]]] = {"female": {"*": "Kore"}, "male": {"*": "Charon"}}
 
     def request(self, text, voice, locale):
         base = self.base_url or "https://generativelanguage.googleapis.com"
@@ -264,10 +303,13 @@ class OpenAICompatible(Provider):
     name = "openai"
     default_voice = "alloy"
     max_chars = 3500
+    kinds: ClassVar[dict[str, dict[str, str]]] = {"female": {"*": "nova"}, "male": {"*": "onyx"}}
 
     def check(self):
         if not self.base_url and not self.api_key:
-            raise TTSError("TTS_API_KEY is not set: the openai provider needs a key (or TTS_BASE_URL for a gateway)")
+            raise TTSError(
+                f"{self.settings}API_KEY is not set: the openai provider needs a key (or {self.settings}BASE_URL for a gateway)"
+            )
 
     def request(self, text, voice, locale):
         base = self.base_url or "https://api.openai.com/v1"
@@ -284,15 +326,13 @@ class Edge(Provider):
     name = "edge"
     default_voice = "pt-BR-FranciscaNeural"
     max_chars = 2000
+    kinds: ClassVar[dict[str, dict[str, str]]] = NEURAL
     # A voice for each language, when none is configured.
-    voices = {
-        "pt": "pt-BR-FranciscaNeural", "en": "en-US-AriaNeural", "es": "es-ES-ElviraNeural",
-        "fr": "fr-FR-DeniseNeural", "de": "de-DE-KatjaNeural", "it": "it-IT-ElsaNeural",
-    }
+    voices: ClassVar[dict[str, str]] = NEURAL["female"]
 
     def __init__(self, *, voice: str = "", fetch: Callable[[str, str, float], bytes] | None = None, **kw):
         super().__init__(voice=voice, **kw)
-        self.chosen = bool(voice)
+        self.configured = bool(voice)
         self.fetch = fetch or _edge_mp3
 
     def check(self):
@@ -302,9 +342,12 @@ class Edge(Provider):
             except ImportError:
                 raise TTSError("the edge provider needs the edge-tts package") from None
 
-    def voice_for(self, language, voice=""):
+    def voice_for(self, language, voice="", gender=""):
         # Without a configured voice, one that speaks the language.
-        return voice or (self.voice if self.chosen else self.voices.get(language, self.voice))
+        return (
+            voice or (self.voice_of(gender, language) if gender else "")
+            or (self.voice if self.configured else self.voices.get(language, self.voice))
+        )
 
     def speak(self, text, *, voice="", language="pt", sleep=time.sleep, check=None):
         voice = self.voice_for(language, voice)
@@ -383,6 +426,52 @@ def create(name: str, **settings) -> Provider:
     if cls is None:
         raise TTSError(f"unknown text-to-speech provider {name!r}: use one of {', '.join(PROVIDERS)}")
     return cls(**settings)
+
+
+class Voices:
+    """The providers a worker can narrate with (docs/adr/0048): the default
+    one (TTS_PROVIDER) and any other a text asks for, made on first use from
+    its settings (TTS_<PROVIDER>_*). A provider with no settings is still
+    made: edge and tone need none, and the others fail their check() saying
+    which setting is missing."""
+
+    def __init__(self, default: str, settings: dict[str, dict] | None = None, **common):
+        self.default = default
+        self.settings = settings or {}
+        self.common = common  # timeout, send...
+        self._made: dict[str, Provider] = {}
+        self._lock = threading.Lock()
+
+    @classmethod
+    def of(cls, *providers: Provider) -> Voices:
+        """Only these providers, already made; the first is the default."""
+        voices = cls(providers[0].name)
+        voices._made.update((p.name, p) for p in providers)
+        return voices
+
+    def get(self, name: str = "") -> Provider:
+        """The provider called name; empty for the default."""
+        name = (name or self.default).strip().lower()
+        if not name:
+            raise TTSError("no text-to-speech provider is configured: set TTS_PROVIDER (see .env.example)")
+        with self._lock:
+            if name not in self._made:
+                prefix = "TTS_" if name == self.default else f"TTS_{name.upper()}_"
+                self._made[name] = create(name, **self.settings.get(name, {}), settings=prefix, **self.common)
+            return self._made[name]
+
+    def ready(self) -> list[str]:
+        """The providers whose check() passes, default first."""
+        names = [self.default] if self.default else []
+        names += [n for n in PROVIDERS if n not in names and (n in self.settings or n in ("edge", "tone"))]
+        out = []
+        for name in names:
+            try:
+                self.get(name).check()
+            except TTSError:
+                continue
+            out.append(name)
+        return out
 
 
 # ---- Audio ----

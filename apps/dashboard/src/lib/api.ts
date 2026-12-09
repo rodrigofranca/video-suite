@@ -416,8 +416,12 @@ async function sendJSON<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: st
 
 /** Sends a UOL article's address to be read in full or summarized
  * (docs/adr/0047); the page fills the title, author, category and cover. */
-export const createTextFromUrl = (url: string, mode: 'summary' | 'full', minutes = 0) =>
-	postJSON<{ assetId: string }>('/texts', { url, mode, minutes });
+export const createTextFromUrl = (
+	url: string,
+	mode: 'summary' | 'full',
+	minutes = 0,
+	voice: { gender?: 'female' | 'male'; provider?: string } = {}
+) => postJSON<{ assetId: string }>('/texts', { url, mode, minutes, ...voice });
 
 /** Deletes a video, its clips and every stored file. */
 export const deleteAsset = (assetId: string) => sendJSON<void>('DELETE', `/assets/${encodeURIComponent(assetId)}`);

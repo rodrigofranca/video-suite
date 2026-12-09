@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	byFormat,
 	byline,
+	narratorName,
 	chapterAt,
 	clock,
 	coverColor,
@@ -114,5 +115,18 @@ describe('titles', () => {
 			['microbook', [2]],
 			['audiobook', [1, 3]]
 		]);
+	});
+});
+
+describe('narratorName', () => {
+	it('names the service and the voice', () => {
+		expect(narratorName('elevenlabs/nPczCjzI2devNBz1zQrb')).toBe('ElevenLabs, Brian');
+		expect(narratorName('edge/pt-BR-AntonioNeural')).toBe('Edge, Antonio');
+		expect(narratorName('edge/pt-BR-ThalitaMultilingualNeural')).toBe('Edge, Thalita');
+		expect(narratorName('google/pt-BR-Chirp3-HD-Charon')).toBe('Google, Charon');
+		expect(narratorName('gemini/Kore')).toBe('Gemini, Kore');
+		expect(narratorName('elevenlabs/outra-voz')).toBe('ElevenLabs, outra-voz');
+		expect(narratorName('tone/tone')).toBe('tom de teste');
+		expect(narratorName('')).toBe('');
 	});
 });

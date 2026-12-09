@@ -48,52 +48,64 @@ _SENTENCE_END = re.compile(r"(?<=[.!?…])[\"'»”)]*\s+")
 
 
 class Narrator:
-    def __init__(self, cfg: Config, storage: Storage, store: Store, provider: tts.Provider | None, log: logging.Logger):
-        self.cfg, self.storage, self.store, self.provider, self.log = cfg, storage, store, provider, log
+    """Narrates with the provider and the kind of voice the text asked for,
+    or the default provider and its voice (docs/adr/0048)."""
+
+    def __init__(
+        self, cfg: Config, storage: Storage, store: Store, voices: tts.Voices | tts.Provider | None,
+        log: logging.Logger,
+    ):
+        if isinstance(voices, tts.Provider):
+            voices = tts.Voices.of(voices)
+        self.cfg, self.storage, self.store, self.voices, self.log = cfg, storage, store, voices, log
 
     def __call__(self, ctx: JobContext, payload: str) -> None:
         inp = contracts.SynthesizeSpeechInput.from_json(payload)
         if not contracts.is_id(inp.asset_id) or inp.narration_key != contracts.narration_key(inp.asset_id):
             raise ValueError(f"invalid input: asset_id {inp.asset_id!r}, narration_key {inp.narration_key!r}")
-        if self.provider is None:
-            raise NotConfigured("no text-to-speech provider is configured: set TTS_PROVIDER (see .env.example)")
-        self.provider.check()
         script = self.store.get_script(inp.asset_id)
         if script is None:
             raise ValueError("the asset has no script: it is not a text")
+        asked = script.get("provider") or ""
+        if self.voices is None or not (asked or self.voices.default):
+            raise NotConfigured("no text-to-speech provider is configured: set TTS_PROVIDER (see .env.example)")
+        provider = self.voices.get(asked)
+        provider.check()
         if not script["chapters"]:
             raise ValueError("the script is empty: write-script has not run, or failed")
         entry = self.store.get_catalog_entry(inp.asset_id) or {}
         language = script["language"] or "pt"
-        voice = self.provider.voice_for(language, script["voice"])
+        voice = provider.voice_for(language, script["voice"], script.get("gender") or "")
         plan = reading_plan(script["chapters"], entry.get("title") or "", entry.get("author") or "", language,
-                            self.provider.max_chars)
+                            provider.max_chars)
         characters = sum(len(piece) for item in plan for piece in item["pieces"])
         ctx.log.info(
             "narrating %d chapters, %d characters, with %s voice %s, in %d requests",
-            len(script["chapters"]), characters, self.provider.name, voice, sum(len(i["pieces"]) for i in plan),
+            len(script["chapters"]), characters, provider.name, voice, sum(len(i["pieces"]) for i in plan),
         )
 
         with tempfile.TemporaryDirectory(prefix=f"narrate-{inp.asset_id}-", dir=self.cfg.temp_dir) as tmp:
             path = os.path.join(tmp, "narration.wav")
-            narration, seconds = self._speak(ctx, plan, voice, language, path)
+            narration, seconds = self._speak(ctx, provider, plan, voice, language, path)
             ctx.log.info("uploading narration key=%s (%.1f s)", inp.narration_key, seconds)
             self.storage.upload_file(inp.narration_key, path, "audio/wav")
         self.store.create_artifact(
             inp.asset_id, ctx.job.id, ARTIFACT_NARRATION, inp.narration_key,
-            {"durationSeconds": round(seconds, 3), "characters": characters, "narrator": f"{self.provider.name}/{voice}"},
+            {"durationSeconds": round(seconds, 3), "characters": characters, "narrator": f"{provider.name}/{voice}"},
         )
-        self.store.save_narration(inp.asset_id, ctx.job.id, narration, f"{self.provider.name}/{voice}", seconds, characters)
+        self.store.save_narration(inp.asset_id, ctx.job.id, narration, f"{provider.name}/{voice}", seconds, characters)
         ctx.log.info("narration saved: %s, %d characters", _clock(seconds), characters)
 
-    def _speak(self, ctx: JobContext, plan: list[dict], voice: str, language: str, path: str) -> tuple[list[dict], float]:
+    def _speak(
+        self, ctx: JobContext, provider: tts.Provider, plan: list[dict], voice: str, language: str, path: str,
+    ) -> tuple[list[dict], float]:
         total = sum(len(i["pieces"]) for i in plan)
         done = 0
         out = None
         rate = 0
         position = 0.0  # seconds written
         chapters: list[dict] = []
-        speeches = self._speeches(ctx, [piece for item in plan for piece in item["pieces"]], voice, language)
+        speeches = self._speeches(ctx, provider, [piece for item in plan for piece in item["pieces"]], voice, language)
         try:
             for item in plan:
                 for n, _ in enumerate(item["pieces"]):
@@ -133,12 +145,14 @@ class Narrator:
         return chapters, position
 
 
-    def _speeches(self, ctx: JobContext, pieces: list[str], voice: str, language: str) -> Iterator[tts.Speech]:
+    def _speeches(
+        self, ctx: JobContext, provider: tts.Provider, pieces: list[str], voice: str, language: str,
+    ) -> Iterator[tts.Speech]:
         """The pieces spoken, in order, asking for a few at once
         (TTS_CONCURRENCY): a book has hundreds of pieces, and one after the
         other they would take longer than a job may run."""
         def speak(piece: str) -> tts.Speech:
-            return self.provider.speak(piece, voice=voice, language=language, sleep=ctx.stop.wait, check=ctx.check)
+            return provider.speak(piece, voice=voice, language=language, sleep=ctx.stop.wait, check=ctx.check)
 
         n = self.cfg.tts_concurrency
         if n <= 1:

@@ -138,7 +138,7 @@ func (s *Store) CatalogCategories(ctx context.Context) ([]CatalogCategory, error
 	})
 }
 
-const scriptColumns = `asset_id, mode, minutes, language, voice, chapters, model, narration, narrator,
+const scriptColumns = `asset_id, mode, minutes, language, voice, provider, gender, chapters, model, narration, narrator,
 	narration_seconds, characters, created_at, updated_at`
 
 // GetScript returns a text asset's script and narration (empty until the
@@ -146,7 +146,7 @@ const scriptColumns = `asset_id, mode, minutes, language, voice, chapters, model
 func (s *Store) GetScript(ctx context.Context, assetID string) (domain.Script, error) {
 	var sc domain.Script
 	err := s.db.QueryRow(ctx, `SELECT `+scriptColumns+` FROM scripts WHERE asset_id = $1`, assetID).Scan(
-		&sc.AssetID, &sc.Mode, &sc.Minutes, &sc.Language, &sc.Voice, &sc.Chapters, &sc.Model, &sc.Narration,
+		&sc.AssetID, &sc.Mode, &sc.Minutes, &sc.Language, &sc.Voice, &sc.Provider, &sc.Gender, &sc.Chapters, &sc.Model, &sc.Narration,
 		&sc.Narrator, &sc.NarrationSeconds, &sc.Characters, &sc.CreatedAt, &sc.UpdatedAt)
 	return sc, notFound(err)
 }
