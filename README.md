@@ -160,9 +160,9 @@ All settings come from environment variables; see [`.env.example`](.env.example)
 | `LITELLM_MASTER_KEY` | gateway (its admin key) | `sk-ultramedia-dev` |
 | `OPENCODE_API_KEY` | gateway (provider key) | empty |
 | `OPENCODE_API_BASE` | gateway | `https://opencode.ai/inference/openai/v1` (Zen) |
-| `TTS_PROVIDER` | AI worker (narration) | empty (narration jobs fail); `google`, `azure`, `elevenlabs`, `gemini`, `openai` (any OpenAI-compatible `/audio/speech`) or `tone` (no voice, to try the pipeline) |
+| `TTS_PROVIDER` | AI worker (narration) | empty (narration jobs fail); `google`, `azure`, `elevenlabs`, `gemini`, `openai` (any OpenAI-compatible `/audio/speech`), `edge` (Microsoft Edge's read-aloud voices through `edge-tts`: no key; unofficial, for one-off tests only) or `tone` (no voice, to try the pipeline) |
 | `TTS_API_KEY` | AI worker (the provider's key) | empty |
-| `TTS_VOICE` | AI worker | the provider's: `pt-BR-Chirp3-HD-Charon` (google), `pt-BR-FranciscaNeural` (azure), `Kore` (gemini), `alloy` (openai); ElevenLabs needs a voice ID. `POST /texts` can choose another |
+| `TTS_VOICE` | AI worker | the provider's: `pt-BR-Chirp3-HD-Charon` (google), `pt-BR-FranciscaNeural` (azure, and edge, which otherwise picks one for the text's language), `Kore` (gemini), `alloy` (openai); ElevenLabs needs a voice ID. `POST /texts` can choose another |
 | `TTS_MODEL`, `TTS_REGION`, `TTS_BASE_URL` | AI worker | the provider's model; Azure's region (required for `azure`, e.g. `brazilsouth`); another endpoint. `TTS_TIMEOUT_SECONDS`: `120` |
 
 ## Known limitations

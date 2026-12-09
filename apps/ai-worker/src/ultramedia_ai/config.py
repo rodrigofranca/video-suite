@@ -72,7 +72,7 @@ def from_env(env: dict[str, str] | None = None) -> Config:
         llm_model=env.get("LLM_MODEL") or "ultramedia-text",
         llm_timeout_seconds=_number(env, "LLM_TIMEOUT_SECONDS", 120),
         llm_max_input_chars=int(_number(env, "LLM_MAX_INPUT_CHARS", 200_000)),
-        # google, azure, elevenlabs, gemini, openai or tone (see tts.py).
+        # google, azure, elevenlabs, gemini, openai, edge or tone (see tts.py).
         tts_provider=(env.get("TTS_PROVIDER") or "").strip().lower(),
         tts_api_key=env.get("TTS_API_KEY") or "",
         tts_voice=env.get("TTS_VOICE") or "",

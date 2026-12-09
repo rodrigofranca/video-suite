@@ -3,7 +3,8 @@
 Every provider takes a piece of text and returns the speech as 16-bit mono
 PCM, so the narration job can join pieces from any of them. Which provider,
 voice and key are used is configuration (TTS_* variables): no job names a
-provider. The providers are called over plain HTTPS, with no SDK:
+provider. The providers are called over plain HTTPS, with no SDK (except
+``edge``, which speaks a websocket protocol of its own):
 
 - ``google``: Google Cloud Text-to-Speech (Chirp 3 HD voices, e.g.
   ``pt-BR-Chirp3-HD-Charon``), with an API key.
@@ -14,6 +15,10 @@ provider. The providers are called over plain HTTPS, with no SDK:
 - ``gemini``: Gemini's speech generation (e.g. voice ``Kore``), with an API key.
 - ``openai``: any OpenAI-compatible ``/audio/speech`` endpoint: OpenAI itself,
   or the LiteLLM gateway with a speech model defined in it.
+- ``edge``: the voices of Microsoft Edge's "read aloud" (e.g.
+  ``pt-BR-FranciscaNeural``), through the ``edge-tts`` package: no key, no
+  account. An unofficial service with no guarantee, for trying voices and
+  one-off tests, not for production.
 - ``tone``: no voice at all, a quiet tone as long as the text would take to
   read. Only for trying the pipeline without a provider.
 
@@ -22,10 +27,12 @@ The text is speech to read, and goes to the provider as it is.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
 import json
 import math
+import os
 import struct
 import time
 import urllib.error
@@ -43,7 +50,7 @@ ATTEMPTS = 4
 # The language each provider is told, from the script's ISO 639-1 code.
 LOCALES = {"pt": "pt-BR", "en": "en-US", "es": "es-ES", "fr": "fr-FR", "de": "de-DE", "it": "it-IT"}
 
-PROVIDERS = ("google", "azure", "elevenlabs", "gemini", "openai", "tone")
+PROVIDERS = ("google", "azure", "elevenlabs", "gemini", "openai", "edge", "tone")
 
 
 class TTSError(Exception):
@@ -95,6 +102,11 @@ class Provider:
     def narrator(self) -> str:
         """Who speaks, for the record: "provider/voice"."""
         return f"{self.name}/{self.voice}"
+
+    def voice_for(self, language: str, voice: str = "") -> str:
+        """The voice to read a text in language: the one asked for, else
+        the configured one."""
+        return voice or self.voice
 
     def check(self) -> None:
         """Fails when the settings cannot work (a missing key or voice)."""
@@ -264,6 +276,81 @@ class OpenAICompatible(Provider):
         return _json_request(base + "/audio/speech", body, headers)
 
 
+class Edge(Provider):
+    """Microsoft Edge's read-aloud voices through edge-tts: no key. The
+    service answers MP3 at 24 kHz, decoded here to PCM. Unofficial: for tests,
+    not for production. Uses HTTPS_PROXY when set."""
+
+    name = "edge"
+    default_voice = "pt-BR-FranciscaNeural"
+    max_chars = 2000
+    # A voice for each language, when none is configured.
+    voices = {
+        "pt": "pt-BR-FranciscaNeural", "en": "en-US-AriaNeural", "es": "es-ES-ElviraNeural",
+        "fr": "fr-FR-DeniseNeural", "de": "de-DE-KatjaNeural", "it": "it-IT-ElsaNeural",
+    }
+
+    def __init__(self, *, voice: str = "", fetch: Callable[[str, str, float], bytes] | None = None, **kw):
+        super().__init__(voice=voice, **kw)
+        self.chosen = bool(voice)
+        self.fetch = fetch or _edge_mp3
+
+    def check(self):
+        if self.fetch is _edge_mp3:
+            try:
+                import edge_tts  # noqa: F401
+            except ImportError:
+                raise TTSError("the edge provider needs the edge-tts package") from None
+
+    def voice_for(self, language, voice=""):
+        # Without a configured voice, one that speaks the language.
+        return voice or (self.voice if self.chosen else self.voices.get(language, self.voice))
+
+    def speak(self, text, *, voice="", language="pt", sleep=time.sleep, check=None):
+        voice = self.voice_for(language, voice)
+        error: TTSError | None = None
+        for attempt in range(1, ATTEMPTS + 1):
+            if check is not None:
+                check()
+            try:
+                mp3 = self.fetch(text, voice, self.timeout)
+            except TTSError:
+                raise
+            except Exception as e:  # the service's and the network's errors alike
+                error = TTSError(f"edge could not speak: {e.__class__.__name__}: {e}")
+            else:
+                speech = decode_audio(mp3, SAMPLE_RATE)
+                if not speech.pcm:
+                    raise TTSError("edge returned no sound")
+                return speech
+            if attempt < ATTEMPTS:
+                sleep(self.backoff * 2 ** (attempt - 1))
+        assert error is not None
+        raise error
+
+
+def _edge_mp3(text: str, voice: str, timeout: float) -> bytes:
+    """Asks the read-aloud service for text in voice, as MP3."""
+    import edge_tts
+
+    async def run() -> bytes:
+        proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None
+        talk = edge_tts.Communicate(text, voice, proxy=proxy, receive_timeout=int(timeout))
+        out = bytearray()
+        async for chunk in talk.stream():
+            if chunk["type"] == "audio":
+                out += chunk["data"]
+        return bytes(out)
+
+    try:
+        return asyncio.run(asyncio.wait_for(run(), timeout))
+    except ValueError as e:  # a voice name edge-tts does not accept
+        raise TTSError(f"edge: {e}") from None
+    except edge_tts.exceptions.NoAudioReceived:
+        # A voice that does not exist answers nothing: no use trying again.
+        raise TTSError(f"edge returned no sound for voice {voice!r}: is it one of `edge-tts --list-voices`?") from None
+
+
 class Tone(Provider):
     """No provider: a quiet tone, as long as the text would take to read
     (about 15 characters a second). For trying the pipeline only."""
@@ -286,7 +373,7 @@ class Tone(Provider):
         return Speech(pcm, SAMPLE_RATE)
 
 
-_CLASSES = {c.name: c for c in (Google, Azure, ElevenLabs, Gemini, OpenAICompatible, Tone)}
+_CLASSES = {c.name: c for c in (Google, Azure, ElevenLabs, Gemini, OpenAICompatible, Edge, Tone)}
 
 
 def create(name: str, **settings) -> Provider:
@@ -314,6 +401,24 @@ def from_wav_or_pcm(raw: bytes, rate: int) -> Speech:
         elif w.getnchannels() != 1:
             raise TTSError(f"the provider returned {w.getnchannels()} channels")
         return Speech(pcm, w.getframerate())
+
+
+def decode_audio(raw: bytes, rate: int) -> Speech:
+    """Decodes a compressed file (MP3 and the like) into mono PCM at rate."""
+    import av
+
+    pcm = bytearray()
+    try:
+        with av.open(io.BytesIO(raw)) as f:
+            resampler = av.AudioResampler(format="s16", layout="mono", rate=rate)
+            for frame in f.decode(audio=0):
+                for out in resampler.resample(frame):
+                    pcm += out.to_ndarray().tobytes()
+            for out in resampler.resample(None):
+                pcm += out.to_ndarray().tobytes()
+    except (av.error.FFmpegError, ValueError, IndexError) as e:
+        raise TTSError(f"could not read the sound the provider returned: {e}") from None
+    return Speech(bytes(pcm), rate)
 
 
 def silence(seconds: float, rate: int) -> bytes:

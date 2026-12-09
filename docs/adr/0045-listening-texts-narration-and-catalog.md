@@ -34,8 +34,9 @@ A plataforma recebia só vídeo, e tudo o que ela fazia terminava num vídeo par
   - `elevenlabs`.
   - `gemini`.
   - `openai`: qualquer `/audio/speech` compatível, inclusive o gateway LiteLLM.
+  - `edge`: as vozes do "ler em voz alta" do Microsoft Edge, pelo pacote `edge-tts`. Não pede chave nem conta, e as vozes neurais em português são boas. Mas é um serviço não oficial, sem garantia e que pode parar a qualquer hora: serve para testes pontuais e para escolher voz, não para produção. É o único que não é HTTPS simples, e responde MP3, que o PyAV decodifica.
   - `tone`: sem voz, um tom baixo, só para testar o pipeline sem chave.
-- Todos devolvem PCM 16 bits mono. Um 429 ou 5xx é tentado de novo.
+- Todos devolvem PCM 16 bits mono. Sem voz configurada, o `edge` escolhe uma do idioma do texto. Um 429 ou 5xx é tentado de novo.
 - A ordem da leitura (`reading_plan`):
   1. A abertura: "Título, de Autor."
   2. Cada capítulo pelo nome, quando há mais de um. Um título que já começa com "Capítulo…" não ganha "Capítulo N" na frente.

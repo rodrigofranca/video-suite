@@ -428,3 +428,81 @@ def test_store_keeps_a_texts_script_and_narration(store):
         assert store.get_script(str(uuid.uuid4())) is None and store.get_catalog_entry(str(uuid.uuid4())) is None
     finally:
         store.conn.execute("DELETE FROM media_assets WHERE id = %s", (asset_id,))
+
+
+# ---- edge ----
+
+
+def mp3_bytes(seconds=0.5, rate=24000):
+    """A short MP3 tone, as the read-aloud service answers."""
+    import av
+    import numpy as np
+
+    out = io.BytesIO()
+    with av.open(out, "w", format="mp3") as f:
+        stream = f.add_stream("libmp3lame", rate=rate, layout="mono")
+        samples = (np.sin(np.arange(int(seconds * rate)) * 2 * np.pi * 440 / rate) * 8000).astype("int16")
+        frame = av.AudioFrame.from_ndarray(samples.reshape(1, -1), format="s16", layout="mono")
+        frame.sample_rate = rate
+        for packet in stream.encode(frame):
+            f.mux(packet)
+        for packet in stream.encode(None):
+            f.mux(packet)
+    return out.getvalue()
+
+
+def test_edge_decodes_mp3_and_picks_a_voice_for_the_language():
+    asked = []
+
+    def fetch(text, voice, timeout):
+        asked.append((text, voice))
+        return mp3_bytes(0.5)
+
+    edge = tts.create("edge", fetch=fetch)
+    edge.check()  # no key needed
+    speech = edge.speak("Olá, mundo.")
+    assert speech.rate == tts.SAMPLE_RATE
+    assert 0.4 < speech.seconds < 0.7
+    edge.speak("Hello.", language="en")
+    edge.speak("Olá.", voice="pt-BR-AntonioNeural")
+    assert [v for _, v in asked] == ["pt-BR-FranciscaNeural", "en-US-AriaNeural", "pt-BR-AntonioNeural"]
+    assert edge.voice_for("en") == "en-US-AriaNeural"
+
+    # A configured voice is used whatever the language.
+    chosen = tts.create("edge", voice="pt-BR-ThalitaMultilingualNeural", fetch=fetch)
+    assert chosen.voice_for("en") == "pt-BR-ThalitaMultilingualNeural"
+
+
+def test_edge_retries_failures_and_rejects_garbage():
+    calls = []
+
+    def flaky(text, voice, timeout):
+        calls.append(1)
+        if len(calls) < 3:
+            raise ConnectionError("reset by peer")
+        return mp3_bytes(0.3)
+
+    waits = []
+    edge = tts.create("edge", fetch=flaky)
+    assert edge.speak("Oi.", sleep=waits.append).pcm
+    assert len(calls) == 3 and len(waits) == 2
+
+    def down(text, voice, timeout):
+        raise ConnectionError("no route")
+
+    with pytest.raises(tts.TTSError, match="no route"):
+        tts.create("edge", fetch=down).speak("Oi.", sleep=lambda s: None)
+
+    def bad_voice(text, voice, timeout):
+        raise tts.TTSError("edge returned no sound for voice 'x'")
+
+    with pytest.raises(tts.TTSError, match="no sound"):
+        tts.create("edge", fetch=bad_voice).speak("Oi.", sleep=lambda s: pytest.fail("no retry"))
+
+    with pytest.raises(tts.TTSError, match="could not read"):
+        tts.create("edge", fetch=lambda *a: b"not an mp3").speak("Oi.")
+
+
+def test_edge_refuses_a_malformed_voice_before_calling():
+    with pytest.raises(tts.TTSError, match="Invalid voice"):
+        tts._edge_mp3("Oi.", "not a voice", 5)

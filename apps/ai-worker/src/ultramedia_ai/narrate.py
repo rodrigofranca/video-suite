@@ -62,7 +62,7 @@ class Narrator:
             raise ValueError("the script is empty: write-script has not run, or failed")
         entry = self.store.get_catalog_entry(inp.asset_id) or {}
         language = script["language"] or "pt"
-        voice = script["voice"] or self.provider.voice
+        voice = self.provider.voice_for(language, script["voice"])
         plan = reading_plan(script["chapters"], entry.get("title") or "", entry.get("author") or "", language,
                             self.provider.max_chars)
         characters = sum(len(piece) for item in plan for piece in item["pieces"])
