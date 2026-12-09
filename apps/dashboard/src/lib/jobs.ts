@@ -16,8 +16,11 @@ export const running = (jobs: Job[], type: string): boolean => jobs.some((j) => 
 /** The key that loads a job's result: its completion time, once it is done. */
 export const doneKey = (job: Job | undefined): string | null => (job?.status === 'done' && job.completedAt) || null;
 
-/** What the player area says while the video is being processed. */
-export function encodingText(hls: Job | undefined): string {
+/** What the player area says while the video is being processed. A sound
+ * file or a text has no video: its audio comes when it is ready. */
+export function encodingText(hls: Job | undefined, kind: string = 'video'): string {
+	if (kind === 'text') return 'Processando… o áudio aparece aqui quando a narração estiver pronta.';
+	if (kind === 'audio') return 'Processando… o áudio aparece aqui quando estiver pronto.';
 	if (hls?.status !== 'running') return 'Processando… o vídeo aparece aqui quando a codificação terminar.';
 	return hls.progress > 0 ? `Codificando o vídeo… ${hls.progress}%` : 'Codificando o vídeo…';
 }

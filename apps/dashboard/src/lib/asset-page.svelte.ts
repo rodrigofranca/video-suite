@@ -47,7 +47,7 @@ export class AssetPage {
 	pipelineJobs = $derived(this.jobs.filter((j) => j.type !== 'export-clip'));
 	trackingFaces = $derived(running(this.jobs, 'track-faces'));
 	translating = $derived(running(this.jobs, 'translate-transcript'));
-	encodingText = $derived(encodingText(this.hlsJob));
+	encodingText = $derived(encodingText(this.hlsJob, this.asset?.kind));
 
 	transcript: JobResult<Transcript>;
 	analysis: JobResult<Analysis>;

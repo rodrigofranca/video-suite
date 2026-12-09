@@ -1,4 +1,4 @@
-.PHONY: help up down demo demo-logs sample sample-speech llm-check text migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard dev-listener build test test-go test-ai test-dashboard test-listener env-check
+.PHONY: help up down demo demo-logs sample sample-speech llm-check text jobs migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard dev-listener build test test-go test-ai test-dashboard test-listener env-check
 
 # Load local settings (copy .env.example to .env first).
 -include .env
@@ -57,6 +57,10 @@ text: ## Narrate a text file: make text FILE=livro.txt TITLE="O alienista" [AUTH
 	@test -n "$(FILE)" -a -n "$(TITLE)" || (echo 'Usage: make text FILE=livro.txt TITLE="O alienista" [AUTHOR=... CATEGORY=... MODE=summary|full MINUTES=12]' && exit 1)
 	@python3 scripts/send_text.py "$(FILE)" --title "$(TITLE)" --author "$(AUTHOR)" --category "$(CATEGORY)" \
 		--mode "$(or $(MODE),summary)" --minutes "$(or $(MINUTES),0)"
+
+jobs: ## Show an asset's steps and where they are: make jobs ID=<asset id>
+	@test -n "$(ID)" || (echo 'Usage: make jobs ID=<asset id>' && exit 1)
+	@curl -sS --max-time 10 http://localhost:8080/assets/$(ID) | python3 -c 'import json, sys; a = json.load(sys.stdin); print(a.get("error") or "%s (%s): %s" % (a["filename"], a.get("kind", "video"), a["status"])); [print("  %-8s %s%s" % (j["status"], j["label"], " - " + j["error"] if j.get("error") else "")) for j in a.get("jobs", [])]; l = a.get("listen"); print("  listen: " + l["url"]) if l else None'
 
 migrate: env-check ## Apply all pending database migrations
 	@$(MIGRATE) -path $(MIGRATIONS) -database "$(DATABASE_URL)" up

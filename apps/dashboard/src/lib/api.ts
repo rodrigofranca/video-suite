@@ -271,6 +271,10 @@ export interface AssetDetail extends Asset {
 	jobs: Job[];
 	artifacts: Artifact[];
 	playback: Playback | null;
+	/** What the asset is: a video, a sound file or a text to narrate (docs/adr/0045). */
+	kind?: 'video' | 'audio' | 'text';
+	/** The file to listen to, once it is ready; null before. */
+	listen?: { url: string; durationSeconds: number } | null;
 	subtitles: Subtitles[];
 	/** What the language model used for this video, in total and per job type. */
 	aiUsage: AIUsage & { byAction: AIUsageGroup[] };

@@ -12,6 +12,8 @@ When two documents disagree, the one higher on this list is correct:
 
 Ideas agreed on but not scheduled are in the [backlog](backlog.md).
 
+To test listening end to end on a machine with Docker (a text narrated, the listening app, a podcast and a video in the catalog, search), follow [teste-local.md](teste-local.md), in Portuguese.
+
 ## Known differences in the PRD and roadmap
 
 These parts of the PRD v0.1 and the roadmap are superseded:

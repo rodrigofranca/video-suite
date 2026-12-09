@@ -1,0 +1,221 @@
+# Testar tudo localmente
+
+Um roteiro para testar a parte de ouvir de ponta a ponta numa máquina com Docker. A decisão de produto está nas ADRs [0045](adr/0045-listening-texts-narration-and-catalog.md) e [0046](adr/0046-listening-app.md).
+
+O que você vai ver funcionando:
+
+1. Um texto virando audiolivro narrado, sem modelo de linguagem.
+2. O app do ouvinte tocando esse audiolivro com o texto acompanhando a voz.
+3. Um texto virando microbook, resumido pelo modelo.
+4. Um podcast (MP3) e um vídeo entrando no catálogo.
+5. A busca abrindo o player no momento exato.
+
+## 0. Antes de começar
+
+**O que precisa estar instalado:**
+
+- Docker Desktop (ou Docker Engine com Compose v2), com uns 10 GB livres. As imagens têm FFmpeg, Whisper e Python.
+- `git`, `make` e `python3`.
+- Internet, porque o worker de IA fala com o serviço de voz.
+
+**Portas que precisam estar livres:**
+
+| Porta | Serviço |
+|---|---|
+| 5173 | painel |
+| 5174 | app do ouvinte |
+| 8080 | API |
+| 9000 e 9001 | armazenamento |
+| 5432 | PostgreSQL |
+| 6379 | Redis |
+| 4000 | gateway LiteLLM |
+
+## 1. Clonar e configurar
+
+```sh
+git clone https://github.com/rodrigofranca/video-suite.git
+cd video-suite
+git checkout ccr-47cb680e-02l5qu
+cp .env.example .env
+```
+
+No `.env`, defina a voz:
+
+```sh
+TTS_PROVIDER=edge
+```
+
+O `edge` usa as vozes do Microsoft Edge, sem chave. A voz padrão é `pt-BR-FranciscaNeural`. Para trocar, use `TTS_VOICE=pt-BR-AntonioNeural` ou `pt-BR-ThalitaMultilingualNeural`. É um serviço não oficial, bom para testar e escolher voz.
+
+A chave do modelo de linguagem (`OPENCODE_API_KEY`) só é necessária no passo 5. Sem ela, todo o resto funciona.
+
+## 2. Subir tudo
+
+```sh
+make demo
+```
+
+A primeira vez leva alguns minutos, porque são construídas as imagens da API, dos workers, do painel e do app. No fim aparece:
+
+```
+UltraMedia is running: dashboard http://localhost:5173, listening app http://localhost:5174, API http://localhost:8080
+```
+
+**Confira:**
+
+- `curl localhost:8080/healthz` responde `{"status":"ok"}`.
+- `curl localhost:8080/catalog` responde `{"titles":[],...}`, porque o catálogo ainda está vazio.
+- http://localhost:5174 abre o app com **Nada para ouvir ainda**.
+- http://localhost:5173 abre o painel.
+
+Se algo não subir, rode `docker compose --profile app ps` para ver o estado de cada serviço, e `make demo-logs` para acompanhar os logs.
+
+## 3. Um audiolivro narrado (sem modelo de linguagem)
+
+Mande o texto de exemplo do repositório. São três capítulos, uns 2 minutos de áudio:
+
+```sh
+make text FILE=docs/exemplos/ouvir-com-atencao.md TITLE="Ouvir com atenção" AUTHOR="Equipe UOL" CATEGORY=Comportamento MODE=full
+```
+
+O comando imprime o ID do novo item. Acompanhe as etapas com ele:
+
+```sh
+make jobs ID=<o id>
+```
+
+Rode de novo de tempos em tempos. As etapas são estas, nesta ordem:
+
+| Etapa | O que faz | Quanto leva |
+|---|---|---|
+| Roteiro | divide o texto em capítulos e parágrafos | 1 s |
+| Narração | lê em voz alta, trecho a trecho | uns 20 a 40 s |
+| Áudio para ouvir | gera o M4A com volume normalizado; aqui o item fica `ready` | poucos s |
+| Transcrição | Whisper (na primeira vez, baixa o modelo, uns 140 MB) | de 1 a 2 min |
+| Resumo | o modelo de linguagem | **falha sem `OPENCODE_API_KEY`, e tudo bem** |
+
+Com o status em `ready`, aparece uma linha `listen: http://localhost:9000/.../listen/audio.m4a`. Abra no navegador: é a narração.
+
+O mesmo item aparece no painel (http://localhost:5173), com o nome "Ouvir com atenção.txt", as etapas em **Detalhes** e um player de áudio no lugar do vídeo.
+
+## 4. O app do ouvinte
+
+Abra http://localhost:5174.
+
+**Início:** o título aparece em destaque e na fileira **Audiolivros**, com uma capa desenhada.
+
+**Página do título:** tem os três capítulos e o botão **Ouvir**.
+
+**Player:** confira cada item.
+
+- O trecho falado fica marcado com a barra laranja e acompanha a voz.
+- Um toque num parágrafo pula para ele.
+- Ao rolar o texto com o mouse, ele para de seguir a voz e aparece **Seguir a voz**.
+- Os botões -15 s, +30 s, capítulo anterior e próximo funcionam.
+- O botão **1×** passa pelas velocidades.
+- O nome do capítulo atual muda quando o capítulo muda.
+- No teclado, espaço toca e pausa, e as setas voltam e avançam.
+
+**Áudio contínuo:** com o áudio tocando, vá para **Início**. O áudio continua, e a barra escura no pé da tela mostra o que está tocando.
+
+**Progresso:** pare na metade e recarregue a página (F5).
+
+- O título volta pausado na barra do pé.
+- **Continue ouvindo** aparece no Início.
+- A **Biblioteca** mostra quanto falta.
+- Ouça até o fim: o título vai para **Ouvidos**.
+
+**Celular:** no Chrome, abra as ferramentas de desenvolvedor (F12) e use o modo de celular (Ctrl+Shift+M). No player, os controles ficam fixos no pé da tela.
+
+Um celular de verdade não alcança o `localhost` da sua máquina. Para isso seria preciso trocar `PUBLIC_API_URL` e `S3_PUBLIC_URL` pelo IP da máquina e refazer o build.
+
+## 5. Um microbook (resumo pelo modelo)
+
+O microbook precisa do modelo de linguagem.
+
+1. No console da [OpenCode](https://opencode.ai), ponha créditos no Zen e crie uma chave.
+2. Coloque a chave em `OPENCODE_API_KEY` no `.env`.
+3. Rode `make demo` de novo, para recriar os serviços que mudaram.
+4. Rode `make llm-check`. Ele deve imprimir `OK`.
+
+Para o texto, use uma obra em domínio público: Machado de Assis, Aluísio Azevedo, Lima Barreto e outros. Ela está no Projeto Gutenberg ou no portal Domínio Público. Salve como `.txt` em UTF-8 e apague o cabeçalho e a licença do Gutenberg, que senão entram no texto.
+
+```sh
+make text FILE=alienista.txt TITLE="O Alienista" AUTHOR="Machado de Assis" CATEGORY=Literatura MINUTES=5
+```
+
+O modo padrão é `summary`, e `MINUTES` vai de 3 a 30 (o padrão é 12). Comece com 3 a 5 minutos para gastar pouco.
+
+O Roteiro agora chama o modelo e leva de 1 a 2 minutos. O título entra na fileira **Microbooks**. Com a chave, o Resumo também funciona, e a página do título ganha descrição e assuntos.
+
+O texto inteiro do mesmo livro, com `MODE=full`, vira audiolivro. Um livro de verdade leva vários minutos de narração.
+
+## 6. Um podcast e um vídeo no catálogo
+
+**Podcast (MP3, M4A ou WAV):**
+
+1. No painel, clique em **Enviar** e escolha o arquivo.
+2. O ID está no endereço da página (`/assets/<id>`).
+3. Ponha o item no catálogo:
+
+```sh
+curl -X PUT localhost:8080/assets/<id>/catalog -H 'Content-Type: application/json' \
+  -d '{"title": "Nome do episódio", "author": "UOL", "category": "Política", "format": "podcast"}'
+```
+
+Ele aparece no app quando o **Áudio para ouvir** terminar. O texto que acompanha vem da transcrição, e os capítulos vêm do Resumo, que precisa da chave.
+
+**Vídeo (documentário):** é o mesmo caminho, com um MP4 que tenha fala. Use `"format": "documentary"`, ou deixe o formato de fora, que para vídeo o padrão é documentário. A capa é a miniatura do vídeo. A fila de um vídeo é mais longa, porque também gera HLS, cortes e rostos. O áudio para ouvir sai logo depois da extração do áudio.
+
+**Formatos aceitos:** `microbook`, `audiobook`, `podcast`, `documentary` e `article`.
+
+**Campos opcionais:** `description` e `coverUrl` (o endereço de uma imagem).
+
+## 7. A busca
+
+No app, vá em **Buscar** e procure uma palavra dita em algum título, por exemplo `velocidade` no texto de exemplo. Cada momento achado abre o player naquele segundo.
+
+A busca só acha o que já passou pela **Transcrição**.
+
+## Quando algo dá errado
+
+**A narração falha com "edge could not speak":** o serviço do Edge não respondeu, por rede, proxy ou bloqueio. Para separar o problema:
+
+1. Ponha `TTS_PROVIDER=tone` no `.env`. Esse modo gera só um tom, sem voz, e confirma que o resto funciona.
+2. Rode `make demo`.
+3. Mande o texto de novo.
+4. Para uma voz de verdade com garantia, use `google` com `TTS_API_KEY`.
+
+**Mudei o `.env` e nada mudou:** rode `make demo` de novo. Ele recria só os serviços cuja configuração mudou.
+
+**O título não aparece no app:** ele só aparece quando está `ready` e no catálogo. Confira com `make jobs ID=<id>`. Um texto já entra no catálogo ao ser enviado. Áudio e vídeo precisam do `PUT /assets/<id>/catalog`.
+
+**O Resumo falhou:** isso é esperado sem `OPENCODE_API_KEY`. O título funciona do mesmo jeito, só sem descrição gerada.
+
+**Ver os logs:**
+
+```sh
+docker compose logs -f ai-worker
+docker compose logs -f worker
+docker compose logs -f api
+```
+
+**Rodar uma etapa de novo:**
+
+```sh
+curl -X POST localhost:8080/assets/<id>/jobs -H 'Content-Type: application/json' -d '{"type": "synthesize-speech"}'
+```
+
+Depois de refazer a Narração, refaça também o Áudio para ouvir:
+
+```sh
+curl -X POST localhost:8080/assets/<id>/jobs -H 'Content-Type: application/json' -d '{"type": "package-audio"}'
+```
+
+Mandar o texto de novo é sempre mais simples.
+
+**Começar do zero:** `docker compose --profile app down -v` apaga os dados, o banco e os arquivos.
+
+**Parar sem apagar nada:** `make down`.
+
+**Sem a fonte UOL Text:** o painel e o app usam Arial no lugar. A fonte é de uso interno e não está no repositório. Copie os três arquivos para `apps/dashboard/src/lib/ds/fonts/` e rode `make demo`. Os dois apps passam a usar a fonte.

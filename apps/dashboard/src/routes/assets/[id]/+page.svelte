@@ -178,6 +178,12 @@
 						bind:quality
 						bind:playing
 					/>
+				{:else if asset.listen && asset.kind !== 'video'}
+					<!-- A sound file or a narrated text: its listening file (docs/adr/0045). -->
+					<div class="ouvir" data-testid="listen">
+						<p>{asset.kind === 'text' ? 'Narração' : 'Áudio'}</p>
+						<audio controls preload="metadata" src={asset.listen.url}></audio>
+					</div>
 				{:else}
 					<VideoPlaceholder {asset} hlsJob={v.hlsJob} text={v.encodingText} />
 				{/if}
@@ -308,6 +314,23 @@
 </div>
 
 <style>
+	/* A sound file or a text plays in the video's frame, as a bar. */
+	.ouvir {
+		display: grid;
+		gap: var(--espaco-3);
+		justify-items: center;
+		width: 100%;
+		padding: var(--espaco-4);
+		box-sizing: border-box;
+		color: var(--faixa-texto);
+	}
+	.ouvir p {
+		margin: 0;
+		font-weight: 700;
+	}
+	.ouvir audio {
+		width: min(100%, 480px);
+	}
 	/* One column: the title (on a wide screen), the video, the tabs and, in the
 	   room that is left, the views, one over the other, each with its own
 	   scroll, so each one is where it was left; only the picked one shows.
