@@ -14,12 +14,12 @@ import (
 
 func saveCatalogEntry(ctx context.Context, tx pgx.Tx, e domain.CatalogEntry) error {
 	_, err := tx.Exec(ctx,
-		`INSERT INTO catalog_entries (asset_id, title, author, category, format, description, cover_url)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7)
+		`INSERT INTO catalog_entries (asset_id, title, author, category, format, description, cover_url, source_url)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		 ON CONFLICT (asset_id) DO UPDATE SET title = EXCLUDED.title, author = EXCLUDED.author,
 		     category = EXCLUDED.category, format = EXCLUDED.format, description = EXCLUDED.description,
-		     cover_url = EXCLUDED.cover_url, updated_at = NOW()`,
-		e.AssetID, e.Title, e.Author, e.Category, e.Format, e.Description, e.CoverURL)
+		     cover_url = EXCLUDED.cover_url, source_url = EXCLUDED.source_url, updated_at = NOW()`,
+		e.AssetID, e.Title, e.Author, e.Category, e.Format, e.Description, e.CoverURL, e.SourceURL)
 	if err != nil {
 		return fmt.Errorf("save catalog entry: %w", err)
 	}
@@ -41,11 +41,11 @@ func (s *Store) DeleteCatalogEntry(ctx context.Context, assetID string) error {
 	return err
 }
 
-const catalogColumns = `asset_id, title, author, category, format, description, cover_url, created_at, updated_at`
+const catalogColumns = `asset_id, title, author, category, format, description, cover_url, source_url, created_at, updated_at`
 
 func scanCatalogEntry(row pgx.Row) (domain.CatalogEntry, error) {
 	var e domain.CatalogEntry
-	err := row.Scan(&e.AssetID, &e.Title, &e.Author, &e.Category, &e.Format, &e.Description, &e.CoverURL, &e.CreatedAt, &e.UpdatedAt)
+	err := row.Scan(&e.AssetID, &e.Title, &e.Author, &e.Category, &e.Format, &e.Description, &e.CoverURL, &e.SourceURL, &e.CreatedAt, &e.UpdatedAt)
 	return e, notFound(err)
 }
 
@@ -79,7 +79,7 @@ type CatalogItem struct {
 // ready and its listening file exists), newest first.
 func (s *Store) ListCatalog(ctx context.Context, f CatalogFilter) ([]CatalogItem, error) {
 	rows, err := s.db.Query(ctx,
-		`SELECT c.asset_id, c.title, c.author, c.category, c.format, c.description, c.cover_url, c.created_at, c.updated_at,
+		`SELECT c.asset_id, c.title, c.author, c.category, c.format, c.description, c.cover_url, c.source_url, c.created_at, c.updated_at,
 		        a.kind, l.storage_key, COALESCE((l.metadata_json->>'durationSeconds')::float8, 0),
 		        COALESCE(th.storage_key, ''), COALESCE(an.summary, ''), COALESCE(an.tags, '{}'), an.chapters,
 		        COALESCE(t.language, ''), l.created_at
@@ -106,7 +106,7 @@ func (s *Store) ListCatalog(ctx context.Context, f CatalogFilter) ([]CatalogItem
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (CatalogItem, error) {
 		var it CatalogItem
 		err := r.Scan(&it.AssetID, &it.Title, &it.Author, &it.Category, &it.Format, &it.Description, &it.CoverURL,
-			&it.CreatedAt, &it.UpdatedAt, &it.Kind, &it.ListenKey, &it.DurationSeconds,
+			&it.SourceURL, &it.CreatedAt, &it.UpdatedAt, &it.Kind, &it.ListenKey, &it.DurationSeconds,
 			&it.ThumbnailKey, &it.Summary, &it.Tags, &it.Chapters, &it.Language, &it.ListenSince)
 		return it, err
 	})

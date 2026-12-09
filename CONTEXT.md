@@ -12,7 +12,7 @@ Status is persisted in the database: `uploading → processing → ready | faile
 
 An Asset can be deleted when it is not uploading and none of its Jobs is pending or running: its rows go by cascade and every stored file under `assets/{id}/` goes after them (ADR 0027). A single Clip can be deleted the same way, with its exported files.
 
-An Asset has a **kind** (`media_assets.kind`, ADR 0045): `video` (an MP4), `audio` (an MP3, M4A or WAV) or `text` (sent to `POST /texts` to be narrated). The kind decides its Pipeline and which Job makes it `ready`: the HLS Job for a video, the listening file for the others.
+An Asset has a **kind** (`media_assets.kind`, ADR 0045): `video` (an MP4), `audio` (an MP3, M4A or WAV) or `text` (sent to `POST /texts` to be narrated, as a text or as the address of a UOL article, ADR 0047). The kind decides its Pipeline and which Job makes it `ready`: the HLS Job for a video, the listening file for the others.
 
 **Not**: a physical file, a rendition, or a blob.
 
@@ -116,7 +116,7 @@ What a language model wrote about an Asset from its Transcript, by the `analyze-
 
 ## Script
 
-What a text's narration reads, one per text Asset in `scripts` (ADR 0045): the mode (`summary`, a spoken summary of 3 to 30 minutes written by the language model; or `full`, the whole text split at its headings and paragraphs), the minutes asked, the language, the voice, and the chapters (a title and its paragraphs). Written by `write-script`; writing it again clears the Narration.
+What a text's narration reads, one per text Asset in `scripts` (ADR 0045): the mode (`summary`, a spoken summary of 1 to 30 minutes written by the language model; or `full`, the whole text split at its headings and paragraphs), the minutes asked, the language, the voice, and the chapters (a title and its paragraphs). Written by `write-script`; writing it again clears the Narration.
 
 ### Narration
 

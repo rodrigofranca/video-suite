@@ -20,6 +20,8 @@ export interface Title {
 	coverUrl: string | null;
 	/** A video's frame, for a title without a cover. */
 	thumbnailUrl: string | null;
+	/** The page it came from (a UOL article), or null. */
+	sourceUrl: string | null;
 	audioUrl: string;
 	durationSeconds: number;
 	language: string;

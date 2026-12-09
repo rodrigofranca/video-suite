@@ -215,6 +215,7 @@ type CatalogEntry struct {
 	Format      string // one of CatalogFormats
 	Description string // empty: the analysis' summary is shown
 	CoverURL    string // an http(s) image address; empty for none
+	SourceURL   string // the page it came from (a news article); empty for none
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }

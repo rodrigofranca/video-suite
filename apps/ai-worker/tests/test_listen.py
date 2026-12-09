@@ -183,6 +183,33 @@ def test_summary_asks_the_model_for_the_minutes_asked(cfg):
     assert script.count_words(chapters) >= 450
 
 
+def test_a_news_article_gets_a_short_summary_that_opens_with_the_news(cfg):
+    store = FakeStore(mode="summary", minutes=2, title="Cidade testa ônibus elétricos", author="Ana Souza")
+    store.entry["format"] = "article"
+    text = " ".join(f"Frase {i} da notícia sobre os ônibus elétricos da cidade." for i in range(120))
+    with FakeLLM() as fake:
+        fake.default = demo_answer
+        client = ChatClient(fake.base_url, "sk-test", "ultramedia-text", timeout=5, backoff=0.01)
+        writer = script.ScriptWriter(cfg, FakeStorage(text), store, client, logging.getLogger("test"))
+        writer(make_ctx("job"), payload("script"))
+        prompt = fake.requests[-1]["body"]["messages"][1]["content"]
+    assert prompt.startswith("Write a spoken summary of the news article below")
+    assert "about 2 minutes: about 300 words" in prompt and "single chapter" in prompt
+    # A short article gets a summary of at most half of it.
+    short = FakeStore(mode="summary", minutes=2, title="Nota", author="")
+    short.entry["format"] = "article"
+    with FakeLLM() as fake:
+        fake.default = demo_answer
+        client = ChatClient(fake.base_url, "sk-test", "ultramedia-text", timeout=5, backoff=0.01)
+        script.ScriptWriter(cfg, FakeStorage(text[: len(text) // 3]), short, client, logging.getLogger("test"))(
+            make_ctx("job"), payload("script"))
+        assert "about 1 minute: about 202 words" in fake.requests[-1]["body"]["messages"][1]["content"]
+    assert "Open with the main fact" in prompt and "Title: Cidade testa ônibus elétricos" in prompt
+    assert "presents the work" not in prompt
+    chapters, _ = store.saved
+    assert script.count_words(chapters) >= 300
+
+
 def test_a_long_text_is_summarized_in_parts(cfg):
     store = FakeStore(mode="summary", minutes=12)
     paragraph = " ".join(f"Frase {i} sobre Simão Bacamarte e a Casa Verde." for i in range(40))

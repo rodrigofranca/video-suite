@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"ultramedia/api/internal/page"
 	"ultramedia/media-core/db"
 	"ultramedia/media-core/domain"
 	"ultramedia/media-core/storage"
@@ -168,6 +169,16 @@ func TestCatalogEntryCanBeChangedAndRemoved(t *testing.T) {
 	if rec := put(`{"title": "Documentário UOL", "category": "Política"}`); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"format":"documentary"`) {
 		t.Fatalf("put: %d %s", rec.Code, rec.Body)
 	}
+	var detail struct {
+		SourceURL *string `json:"sourceUrl"`
+	}
+	if rec := put(`{"title": "Matéria", "format": "article", "sourceUrl": "https://noticias.uol.com.br/x.htm"}`); rec.Code != http.StatusOK ||
+		get(t, h, "/catalog/"+id, &detail) != http.StatusOK || detail.SourceURL == nil || *detail.SourceURL != "https://noticias.uol.com.br/x.htm" {
+		t.Fatalf("sourceUrl: %d %s, %v", rec.Code, rec.Body, detail.SourceURL)
+	}
+	if rec := put(`{"title": "x", "sourceUrl": "javascript:alert(1)"}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("bad sourceUrl: %d", rec.Code)
+	}
 	if rec := put(`{"title": ""}`); rec.Code != http.StatusBadRequest {
 		t.Fatalf("no title: %d", rec.Code)
 	}
@@ -191,6 +202,23 @@ func TestCreateTextRejectsBadRequests(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/texts", strings.NewReader(body)))
 		if rec.Code != want {
+			t.Errorf("%s: %d %s", body, rec.Code, rec.Body)
+		}
+	}
+}
+
+func TestCreateTextFromAnotherSiteIsRefused(t *testing.T) {
+	st, _, pool := catalogEnv(t)
+	files := storage.New(storage.Config{Endpoint: "http://storage:9000", Region: "us-east-1", Bucket: "ultramedia", PublicURL: "http://cdn.test"})
+	h := NewRouter(Deps{DB: pool, Store: st, Storage: files, Pages: page.New("")})
+	for body, want := range map[string]string{
+		`{"url": "https://example.com/noticia.htm"}`:              "only pages of uol.com.br can be read",
+		`{"url": "http://169.254.169.254/latest/meta-data"}`:      "only pages of uol.com.br can be read",
+		`{"url": "https://www.uol.com.br/x", "text": "um texto"}`: "send text or url, not both",
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/texts", strings.NewReader(body)))
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("%s: %d %s", body, rec.Code, rec.Body)
 		}
 	}

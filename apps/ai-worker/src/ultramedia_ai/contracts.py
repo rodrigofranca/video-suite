@@ -34,7 +34,7 @@ KINDS = [KIND_VIDEO, KIND_AUDIO, KIND_TEXT]
 # Script modes (see jobcontracts.ScriptModes) and a summary's length in minutes.
 SCRIPT_SUMMARY, SCRIPT_FULL = "summary", "full"
 SCRIPT_MODES = [SCRIPT_SUMMARY, SCRIPT_FULL]
-MIN_SCRIPT_MINUTES, MAX_SCRIPT_MINUTES, DEFAULT_SCRIPT_MINUTES = 3, 30, 12
+MIN_SCRIPT_MINUTES, MAX_SCRIPT_MINUTES, DEFAULT_SCRIPT_MINUTES = 1, 30, 12
 
 # Every pipeline step, in order (see jobcontracts.Steps), and the steps each
 # kind runs (see jobcontracts.Pipelines).

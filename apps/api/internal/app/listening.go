@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -53,6 +54,7 @@ type CatalogRequest struct {
 	Format      string `json:"format"`
 	Description string `json:"description"`
 	CoverURL    string `json:"coverUrl"`
+	SourceURL   string `json:"sourceUrl"`
 }
 
 // entry checks the request and returns the entry it describes. format
@@ -61,6 +63,7 @@ func (req CatalogRequest) entry(assetID, format string) (domain.CatalogEntry, er
 	e := domain.CatalogEntry{
 		AssetID: assetID, Title: oneLine(req.Title), Author: oneLine(req.Author), Category: oneLine(req.Category),
 		Format: strings.TrimSpace(req.Format), Description: strings.TrimSpace(req.Description), CoverURL: strings.TrimSpace(req.CoverURL),
+		SourceURL: strings.TrimSpace(req.SourceURL),
 	}
 	if e.Format == "" {
 		e.Format = format
@@ -78,6 +81,8 @@ func (req CatalogRequest) entry(assetID, format string) (domain.CatalogEntry, er
 		return e, fail(Invalid, "format must be one of: "+strings.Join(domain.CatalogFormats, ", "))
 	case e.CoverURL != "" && !isWebURL(e.CoverURL):
 		return e, fail(Invalid, "coverUrl must be an http or https address")
+	case e.SourceURL != "" && !isWebURL(e.SourceURL):
+		return e, fail(Invalid, "sourceUrl must be an http or https address")
 	}
 	return e, nil
 }
@@ -141,10 +146,17 @@ func (uc RemoveCatalogEntry) Run(ctx context.Context, assetID string) error {
 
 // ---- A text ----
 
+// DefaultArticleMinutes is a summary's length when the text came from a
+// page: a news article is short, and its summary says what it is about.
+const DefaultArticleMinutes = 2
+
 // TextRequest is a text to narrate, and how it shows in the catalog.
 type TextRequest struct {
 	CatalogRequest
 	Text string `json:"text"`
+	// URL is an article's address, read in place of Text (docs/adr/0047).
+	// What the page says fills the catalog fields the request leaves empty.
+	URL string `json:"url"`
 	// Mode is jobcontracts.ScriptSummary (the default) or ScriptFull.
 	Mode string `json:"mode"`
 	// Minutes is a summary's length; 0 for the default.
@@ -164,11 +176,19 @@ var voiceName = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,100}$`)
 type CreateText struct {
 	Writer TextWriter
 	Files  Files
-	Log    *slog.Logger
+	// Pages reads an article from its address; nil when the API reads none.
+	Pages PageReader
+	Log   *slog.Logger
 	clock
 }
 
 func (uc CreateText) Run(ctx context.Context, req TextRequest) (string, error) {
+	if strings.TrimSpace(req.URL) != "" {
+		var err error
+		if req, err = uc.fromPage(ctx, req); err != nil {
+			return "", err
+		}
+	}
 	text := strings.TrimSpace(strings.ReplaceAll(req.Text, "\r\n", "\n"))
 	mode := strings.TrimSpace(req.Mode)
 	if mode == "" {
@@ -177,6 +197,9 @@ func (uc CreateText) Run(ctx context.Context, req TextRequest) (string, error) {
 	minutes := req.Minutes
 	if minutes == 0 {
 		minutes = jobcontracts.DefaultScriptMinutes
+		if req.URL != "" {
+			minutes = DefaultArticleMinutes
+		}
 	}
 	language := strings.ToLower(strings.TrimSpace(req.Language))
 	if language == "" {
@@ -184,7 +207,10 @@ func (uc CreateText) Run(ctx context.Context, req TextRequest) (string, error) {
 	}
 	voice := strings.TrimSpace(req.Voice)
 	format := domain.FormatMicrobook
-	if mode == jobcontracts.ScriptFull {
+	switch {
+	case req.URL != "":
+		format = domain.FormatArticle
+	case mode == jobcontracts.ScriptFull:
 		format = domain.FormatAudiobook
 	}
 	switch {
@@ -230,8 +256,53 @@ func (uc CreateText) Run(ctx context.Context, req TextRequest) (string, error) {
 		uc.discard(ctx, asset.ID, key)
 		return "", err
 	}
-	orDiscard(uc.Log).Info("text added", "asset_id", asset.ID, "characters", utf8.RuneCountInString(text), "mode", mode)
+	orDiscard(uc.Log).Info("text added", "asset_id", asset.ID, "characters", utf8.RuneCountInString(text), "mode", mode,
+		"url", req.URL)
 	return asset.ID, nil
+}
+
+// fromPage reads the article at req.URL into req.Text, and fills the
+// catalog fields the request left empty with what the page says.
+func (uc CreateText) fromPage(ctx context.Context, req TextRequest) (TextRequest, error) {
+	if strings.TrimSpace(req.Text) != "" {
+		return req, fail(Invalid, "send text or url, not both")
+	}
+	if uc.Pages == nil {
+		return req, fail(Unavailable, "this API does not read pages")
+	}
+	p, err := uc.Pages.Read(ctx, strings.TrimSpace(req.URL))
+	if err != nil {
+		return req, pageError(err)
+	}
+	req.Text, req.URL = p.Text, p.URL
+	c := &req.CatalogRequest
+	c.Title = cmp.Or(oneLine(c.Title), clip(p.Title, domain.MaxCatalogTitle))
+	c.Author = cmp.Or(oneLine(c.Author), clip(p.Author, domain.MaxCatalogName))
+	c.Category = cmp.Or(oneLine(c.Category), clip(p.Section, domain.MaxCatalogName))
+	c.Description = cmp.Or(strings.TrimSpace(c.Description), clip(p.Description, domain.MaxCatalogDescription))
+	if c.CoverURL == "" && isWebURL(p.ImageURL) {
+		c.CoverURL = p.ImageURL
+	}
+	if c.SourceURL == "" && isWebURL(p.URL) {
+		c.SourceURL = p.URL
+	}
+	if c.Title == "" {
+		return req, fail(Invalid, "the page has no title: send one with the url")
+	}
+	return req, nil
+}
+
+// clip shortens s to at most n characters, at a word when it can.
+func clip(s string, n int) string {
+	s = oneLine(s)
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	r := []rune(s)[:n-1]
+	if i := strings.LastIndex(string(r), " "); i > len(string(r))/2 {
+		return strings.TrimSpace(string(r)[:i]) + "…"
+	}
+	return string(r) + "…"
 }
 
 // discard removes what a failed request left behind.

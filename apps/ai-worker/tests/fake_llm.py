@@ -140,7 +140,7 @@ def demo_summary(prompt: str) -> dict:
     """A summary made of the text's own sentences, in four chapters, about as
     long as asked."""
     words = int(re.search(r"about (\d+) words", prompt).group(1))
-    text = re.split(r"\nText:\n|\nPart \d+ of \d+ of .*:\n", prompt, maxsplit=1)[1]
+    text = re.split(r"\nText:\n|\nArticle:\n|\nPart \d+ of \d+ of .*:\n", prompt, maxsplit=1)[1]
     sentences = [s for s in re.split(r"(?<=[.!?])\s+", " ".join(text.split())) if s] or ["Nada."]
     chapters, n, i = [], 0, 0
     for c in range(4):

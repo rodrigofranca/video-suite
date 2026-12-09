@@ -1,4 +1,4 @@
-.PHONY: help up down demo demo-logs sample sample-speech llm-check text obras jobs migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard dev-listener build test test-go test-ai test-dashboard test-listener env-check
+.PHONY: help up down demo demo-logs sample sample-speech llm-check text url obras jobs migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard dev-listener build test test-go test-ai test-dashboard test-listener env-check
 
 # Load local settings (copy .env.example to .env first).
 -include .env
@@ -57,6 +57,10 @@ text: ## Narrate a text file: make text FILE=livro.txt TITLE="O alienista" [AUTH
 	@test -n "$(FILE)" -a -n "$(TITLE)" || (echo 'Usage: make text FILE=livro.txt TITLE="O alienista" [AUTHOR=... CATEGORY=... MODE=summary|full MINUTES=12]' && exit 1)
 	@python3 scripts/send_text.py "$(FILE)" --title "$(TITLE)" --author "$(AUTHOR)" --category "$(CATEGORY)" \
 		--mode "$(or $(MODE),summary)" --minutes "$(or $(MINUTES),0)"
+
+url: ## Narrate a UOL article from its address: make url URL=https://... [MODE=full MINUTES=2]
+	@test -n "$(URL)" || (echo 'Usage: make url URL=https://noticias.uol.com.br/... [MODE=summary|full MINUTES=2]' && exit 1)
+	@python3 scripts/send_text.py --url "$(URL)" --mode "$(or $(MODE),summary)" --minutes "$(or $(MINUTES),0)"
 
 obras: ## Load the demo's public-domain works: make obras [QUAIS=integra|resumos]
 	@python3 scripts/obras/carregar.py $(if $(QUAIS),--$(QUAIS),)

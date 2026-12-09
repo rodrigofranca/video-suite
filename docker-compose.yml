@@ -135,6 +135,7 @@ services:
       # container network name.
       S3_PUBLIC_URL: http://localhost:9000
       DASHBOARD_ORIGIN: http://localhost:5173,http://localhost:5174
+      PAGE_HOSTS: ${PAGE_HOSTS:-}
     ports:
       - "8080:8080"
     depends_on: &app-deps

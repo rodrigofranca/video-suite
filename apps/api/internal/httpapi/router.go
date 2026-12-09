@@ -31,7 +31,9 @@ type Deps struct {
 	// AllowedOrigin is the origin allowed by CORS (e.g. http://localhost:5173),
 	// or several separated by commas: the dashboard and the listening app.
 	AllowedOrigin string
-	Log           *slog.Logger
+	// Pages reads news articles for POST /texts with a url; nil for none.
+	Pages app.PageReader
+	Log   *slog.Logger
 }
 
 type api struct {
@@ -132,7 +134,7 @@ func (a *api) wire() {
 	a.presets = app.SavePreset{Brand: db, Writer: db}
 	a.presetDeletes = app.DeletePreset{Writer: db}
 	a.library = app.Library{Store: db, Files: files, Log: log}
-	a.texts = app.CreateText{Writer: db, Files: files, Log: log}
+	a.texts = app.CreateText{Writer: db, Files: files, Pages: a.Pages, Log: log}
 	a.catalog = app.SaveCatalogEntry{Assets: db, Catalog: db}
 	a.catalogRemoves = app.RemoveCatalogEntry{Catalog: db}
 }

@@ -56,7 +56,7 @@ var ScriptModes = []string{ScriptSummary, ScriptFull}
 
 // Limits of a summary's length, in minutes of speech.
 const (
-	MinScriptMinutes, MaxScriptMinutes, DefaultScriptMinutes = 3, 30, 12
+	MinScriptMinutes, MaxScriptMinutes, DefaultScriptMinutes = 1, 30, 12
 )
 
 // Clip export formats (ExportClipInput.Format).

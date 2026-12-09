@@ -65,6 +65,20 @@ Title: {title}
 Text:
 {text}"""
 
+# A news article read from its page (docs/adr/0047; catalog format
+# "article"): a short summary that opens with the news.
+ARTICLE_PROMPT = """Write a spoken summary of the news article below, in {language}, for a narrator to read aloud in about {duration}: about {words} words, never more than {max_words}.
+
+Open with the main fact in one or two sentences: what happened, who, when and where. Then give the context and the consequences the article reports, and close with what comes next, when the article says. {chapters}
+
+Write for the ear: short and clear sentences, paragraphs of two to five sentences, no lists, no bullet points, no markdown, no emojis, no headings inside the paragraphs. Write numbers, dates and abbreviations the way a narrator would say them. Keep the article's facts, numbers and quotes exact, and say who said each quote. Do not add opinions, and do not invent anything that is not in the article.
+
+Return {{"chapters": [{{"title": "...", "paragraphs": ["...", "..."]}}]}}. Chapter titles have at most 8 words and do not start with "Chapter" or a number. Inside the strings, quote with “ ” and never with a bare ".
+
+Title: {title}
+Article:
+{text}"""
+
 # A text longer than one request allows (LLM_MAX_INPUT_CHARS; a novel is
 # 300,000 to 500,000 characters) is summarized in parts, in order, each part
 # getting its share of the words; the chapters are put together.
@@ -155,7 +169,17 @@ class SummaryWriter(LLMTask):
         author_clause = f" and its author, {entry['author']}," if entry.get("author") else ""
         title = entry.get("title") or "(no title)"
         parts = split_parts(text, self.cfg.llm_max_input_chars - len(PART_PROMPT) - len(title) * 3 - 1_000)
-        if len(parts) == 1:
+        if entry.get("format") == "article" and len(parts) == 1:
+            # A summary as long as the article is not one: at most half of it.
+            words = min(words, max(120, source_words // 2))
+            minutes = max(1, round(words / WORDS_PER_MINUTE))
+            prompt = ARTICLE_PROMPT.format(
+                language=language_name, duration="1 minute" if minutes == 1 else f"{minutes} minutes", words=words, max_words=int(words * 1.25), title=title, text=text,
+                chapters="Make it a single chapter, titled with the news in a few words." if minutes <= 3
+                else "Split it in 2 or 3 chapters.",
+            )
+            requests = [summary_request(prompt, words)]
+        elif len(parts) == 1:
             prompt = USER_PROMPT.format(
                 language=language_name, minutes=minutes, words=words, max_words=int(words * 1.25),
                 chapters="3 to 4" if minutes <= 6 else "5 to 8", author_clause=author_clause, title=title, text=text,

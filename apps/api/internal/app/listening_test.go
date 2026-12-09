@@ -3,9 +3,12 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"ultramedia/media-core/domain"
 	"ultramedia/media-core/storage"
@@ -151,6 +154,95 @@ func TestCreateTextChecksTheRequest(t *testing.T) {
 		if len(f.assets) != before {
 			t.Errorf("%s: an asset was left", name)
 		}
+	}
+}
+
+type fakePages struct {
+	page  Page
+	err   error
+	asked string
+}
+
+func (f *fakePages) Read(_ context.Context, address string) (Page, error) {
+	f.asked = address
+	return f.page, f.err
+}
+
+var article = Page{
+	URL: "https://noticias.uol.com.br/cotidiano/onibus.htm", Title: "Cidade testa ônibus elétricos",
+	Author: "Ana Souza", Section: "Cotidiano", Description: "Teste de seis meses.",
+	ImageURL: "https://conteudo.imguol.com.br/onibus.jpg", Text: "A prefeitura começou...\n\nO teste vai durar seis meses.",
+}
+
+func TestCreateTextFromAPageFillsTheCatalogFromIt(t *testing.T) {
+	f, files, pages := newWriter(), newFiles(), &fakePages{page: article}
+	uc := texter(f, files)
+	uc.Pages = pages
+	id, err := uc.Run(context.Background(), TextRequest{URL: "  https://noticias.uol.com.br/x  "})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pages.asked != "https://noticias.uol.com.br/x" || string(files.files[storage.SourceTextKey(id)]) != article.Text {
+		t.Fatalf("asked %q, stored %q", pages.asked, files.files[storage.SourceTextKey(id)])
+	}
+	want := domain.CatalogEntry{AssetID: id, Title: article.Title, Author: "Ana Souza", Category: "Cotidiano",
+		Format: domain.FormatArticle, Description: "Teste de seis meses.", CoverURL: article.ImageURL, SourceURL: article.URL}
+	if *f.entry != want {
+		t.Fatalf("entry %+v", *f.entry)
+	}
+	if s := f.script; s.Mode != jobcontracts.ScriptSummary || s.Minutes != DefaultArticleMinutes {
+		t.Fatalf("script %+v", s)
+	}
+
+	// What the request says wins over the page; read in full, still an article.
+	f = newWriter()
+	uc = texter(f, newFiles())
+	uc.Pages = &fakePages{page: article}
+	_, err = uc.Run(context.Background(), TextRequest{URL: "https://noticias.uol.com.br/x", Mode: "full",
+		CatalogRequest: CatalogRequest{Title: "Ônibus elétricos", Category: "Cidades"}})
+	if err != nil || f.entry.Title != "Ônibus elétricos" || f.entry.Category != "Cidades" || f.entry.Author != "Ana Souza" ||
+		f.entry.Format != domain.FormatArticle || f.script.Mode != jobcontracts.ScriptFull {
+		t.Fatalf("entry %+v, script %+v, %v", f.entry, f.script, err)
+	}
+}
+
+func TestCreateTextFromAPageThatCannotBeRead(t *testing.T) {
+	long := article
+	long.Title = strings.Repeat("Título muito longo ", 30)
+	untitled := article
+	untitled.Title = ""
+	cases := map[string]struct {
+		req   TextRequest
+		pages PageReader
+		want  Kind
+	}{
+		"not allowed": {TextRequest{URL: "https://example.com/x"}, &fakePages{err: fmt.Errorf("%w: only pages of uol.com.br can be read", ErrPageNotAllowed)}, Invalid},
+		"no article":  {TextRequest{URL: "https://www.uol.com.br/x"}, &fakePages{err: fmt.Errorf("%w: only 80 characters", ErrPageNoArticle)}, Invalid},
+		"site down":   {TextRequest{URL: "https://www.uol.com.br/x"}, &fakePages{err: errors.New("the site answered 503")}, Unavailable},
+		"no reader":   {TextRequest{URL: "https://www.uol.com.br/x"}, nil, Unavailable},
+		"both":        {TextRequest{URL: "https://www.uol.com.br/x", Text: "texto"}, &fakePages{page: article}, Invalid},
+		"no title":    {TextRequest{URL: "https://www.uol.com.br/x"}, &fakePages{page: untitled}, Invalid},
+	}
+	for name, c := range cases {
+		f := newWriter()
+		before := len(f.assets)
+		uc := texter(f, newFiles())
+		uc.Pages = c.pages
+		_, err := uc.Run(context.Background(), c.req)
+		if kindOf(err) != c.want || len(f.assets) != before {
+			t.Errorf("%s: err = %v (%d assets)", name, err, len(f.assets))
+		}
+		if name == "not allowed" && !strings.Contains(err.Error(), "only pages of uol.com.br") {
+			t.Errorf("not allowed: message %q", err.Error())
+		}
+	}
+	// A title too long for the catalog is cut, not refused.
+	f := newWriter()
+	uc := texter(f, newFiles())
+	uc.Pages = &fakePages{page: long}
+	if _, err := uc.Run(context.Background(), TextRequest{URL: "https://www.uol.com.br/x"}); err != nil ||
+		utf8.RuneCountInString(f.entry.Title) > domain.MaxCatalogTitle || !strings.HasSuffix(f.entry.Title, "…") {
+		t.Fatalf("title %q, %v", f.entry.Title, err)
 	}
 }
 

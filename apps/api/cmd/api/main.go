@@ -14,6 +14,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"ultramedia/api/internal/httpapi"
+	"ultramedia/api/internal/page"
 	"ultramedia/media-core/db"
 	"ultramedia/media-core/outbox"
 	"ultramedia/media-core/storage"
@@ -102,7 +103,9 @@ func run(log *slog.Logger) error {
 			Store:         st,
 			Storage:       files,
 			AllowedOrigin: origin,
-			Log:           log,
+			// Only these sites' articles are read (docs/adr/0047).
+			Pages: page.New(os.Getenv("PAGE_HOSTS")),
+			Log:   log,
 		}),
 		// Only the header read is time-limited here: uploads of up to 2GB need
 		// long request bodies, so the upload handler enforces its own limits.

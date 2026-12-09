@@ -32,12 +32,13 @@ type catalogEntryDTO struct {
 	Format      string    `json:"format"`
 	Description string    `json:"description"`
 	CoverURL    string    `json:"coverUrl"`
+	SourceURL   string    `json:"sourceUrl"`
 	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 func toCatalogEntry(e domain.CatalogEntry) catalogEntryDTO {
 	return catalogEntryDTO{Title: e.Title, Author: e.Author, Category: e.Category, Format: e.Format,
-		Description: e.Description, CoverURL: e.CoverURL, UpdatedAt: e.UpdatedAt}
+		Description: e.Description, CoverURL: e.CoverURL, SourceURL: e.SourceURL, UpdatedAt: e.UpdatedAt}
 }
 
 // titleDTO is a title in the catalog.
@@ -53,6 +54,7 @@ type titleDTO struct {
 	Tags            []string  `json:"tags"`
 	CoverURL        *string   `json:"coverUrl"`     // the entry's image, or null
 	ThumbnailURL    *string   `json:"thumbnailUrl"` // a video's frame, or null
+	SourceURL       *string   `json:"sourceUrl"`    // the page it came from, or null
 	AudioURL        string    `json:"audioUrl"`
 	DurationSeconds float64   `json:"durationSeconds"`
 	Language        string    `json:"language"`
@@ -95,6 +97,9 @@ func (a *api) toTitle(it store.CatalogItem) titleDTO {
 	}
 	if it.CoverURL != "" {
 		t.CoverURL = &it.CoverURL
+	}
+	if it.SourceURL != "" {
+		t.SourceURL = &it.SourceURL
 	}
 	return t
 }

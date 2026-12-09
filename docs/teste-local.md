@@ -144,7 +144,7 @@ O repositório já traz obras prontas, em domínio público (veja a seção 5b).
 make text FILE=meu-texto.txt TITLE="Título" AUTHOR="Autor" CATEGORY=Literatura MINUTES=5
 ```
 
-O modo padrão é `summary`, e `MINUTES` vai de 3 a 30 (o padrão é 12). Comece com 3 a 5 minutos para gastar pouco.
+O modo padrão é `summary`, e `MINUTES` vai de 1 a 30 (o padrão é 12). Comece com 3 a 5 minutos para gastar pouco.
 
 O Roteiro agora chama o modelo e leva de 1 a 2 minutos. O título entra na fileira **Microbooks**. Com a chave, o Resumo também funciona, e a página do título ganha descrição e assuntos.
 
@@ -179,6 +179,30 @@ Uma obra que já está no catálogo não é enviada de novo. Acompanhe cada uma 
 - Os romances são grandes demais para um pedido só ao modelo, então o resumo é feito em duas ou três partes, na ordem. Leva de 1 a 3 minutos e custa de 10 a 20 centavos de dólar por livro.
 - Os contos lidos na íntegra estão com a ortografia de hoje ("ele", não "elle"), para a voz ler direito. As palavras são as do autor.
 - O Alienista inteiro tem uns 100 mil caracteres de narração, e a Narração leva de 5 a 10 minutos. Com o `edge` não custa nada; no Google, é um terço da cota grátis do mês. Para testar rápido, comece pelos contos curtos.
+
+## 5c. Uma matéria do UOL pelo link
+
+Cole o endereço de uma matéria e ouça o resumo, ou a matéria inteira.
+
+**No painel:** em **Enviar** (http://localhost:5173/upload), na parte **Matéria do UOL**, cole o endereço, escolha **Resumo de uns 2 minutos** ou **A matéria inteira** e clique em **Ouvir esta matéria**. A página do asset abre e mostra as etapas.
+
+**No terminal:**
+
+```sh
+make url URL=https://noticias.uol.com.br/...              # resumo de uns 2 minutos (precisa da OPENCODE_API_KEY)
+make url URL=https://noticias.uol.com.br/... MODE=full    # a matéria inteira (não precisa da chave)
+make url URL=https://noticias.uol.com.br/... MINUTES=1    # resumo de 1 minuto
+```
+
+O que conferir:
+
+- O título, o autor, a editoria e a imagem vêm da página. No app, a matéria entra na fileira **Artigos**.
+- A página do título no app tem **Ler a matéria no UOL**, que abre a página original.
+- O resumo começa pelo fato principal, e tem no máximo metade da matéria.
+- Um endereço de outro site é recusado, e o painel diz que só dá para ouvir matérias do UOL.
+- Uma matéria só para assinantes, uma galeria ou um vídeo são recusados: a página não tem o texto.
+
+Se uma matéria aberta for recusada por falta de texto, ou o texto vier com sobras (legendas, "leia também"), guarde o HTML da página (no navegador: **Salvar como**) e mande para quem cuida do leitor (`apps/api/internal/page`). Esse leitor foi escrito sem acesso às páginas reais do UOL.
 
 ## 6. Um podcast e um vídeo no catálogo
 

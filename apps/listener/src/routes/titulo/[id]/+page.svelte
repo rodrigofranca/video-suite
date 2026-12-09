@@ -59,6 +59,11 @@
 					</button>
 				{/if}
 			</div>
+			{#if t.sourceUrl}
+				<p class="fonte">
+					<a href={t.sourceUrl} target="_blank" rel="noopener" data-testid="source">Ler a matéria no UOL ↗</a>
+				</p>
+			{/if}
 			{#if heard && !heard.finished && resume > 0}
 				<p class="falta">{left(heard.position, heard.duration)}</p>
 			{:else if heard?.finished}
@@ -139,6 +144,10 @@
 	}
 	.falta.ok {
 		color: var(--ok);
+	}
+	.fonte {
+		margin: var(--espaco-3) 0 0;
+		font-size: 14px;
 	}
 	@media (min-width: 700px) {
 		.titulo {

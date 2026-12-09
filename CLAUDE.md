@@ -189,7 +189,8 @@ make test-listener
 | Command | What it does |
 |---|---|
 | `make help` | Every target |
-| `make text FILE=… TITLE=… [AUTHOR= CATEGORY= MODE=summary\|full MINUTES=3..30]` | Sends a text to narrate (`scripts/send_text.py`, every option of `POST /texts`) |
+| `make text FILE=… TITLE=… [AUTHOR= CATEGORY= MODE=summary\|full MINUTES=1..30]` | Sends a text to narrate (`scripts/send_text.py`, every option of `POST /texts`) |
+| `make url URL=https://… [MODE=full MINUTES=2]` | Reads a UOL article from its address: a 2-minute summary, or the whole article with `MODE=full`. Only `uol.com.br` pages (`PAGE_HOSTS`). |
 | `make obras [QUAIS=integra\|resumos]` | Loads the nine public-domain demo works in `docs/exemplos/obras`. `integra`: the four stories read in full, no key needed. `resumos`: the five novels as microbooks, needs `OPENCODE_API_KEY`. |
 | `make jobs ID=<id>` | An asset's steps and its listening file |
 | `make llm-check` | Checks `OPENCODE_API_KEY` through the gateway. Prints `OK`. |
