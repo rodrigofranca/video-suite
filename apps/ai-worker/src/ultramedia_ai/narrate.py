@@ -18,6 +18,9 @@ import os
 import re
 import tempfile
 import wave
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from typing import Iterator
 
 from . import contracts, tts
 from .answers import NotConfigured
@@ -90,10 +93,11 @@ class Narrator:
         rate = 0
         position = 0.0  # seconds written
         chapters: list[dict] = []
+        speeches = self._speeches(ctx, [piece for item in plan for piece in item["pieces"]], voice, language)
         try:
             for item in plan:
-                for n, piece in enumerate(item["pieces"]):
-                    speech = self.provider.speak(piece, voice=voice, language=language, sleep=ctx.stop.wait, check=ctx.check)
+                for n, _ in enumerate(item["pieces"]):
+                    speech = next(speeches)
                     if out is None:
                         rate = speech.rate
                         out = wave.open(path, "wb")
@@ -119,6 +123,7 @@ class Narrator:
                 out.writeframes(tts.silence(TAIL, rate))
                 position += TAIL
         finally:
+            speeches.close()
             if out is not None:
                 out.close()
         if out is None:
@@ -126,6 +131,37 @@ class Narrator:
         for c in chapters:
             c.pop("opening", None)
         return chapters, position
+
+
+    def _speeches(self, ctx: JobContext, pieces: list[str], voice: str, language: str) -> Iterator[tts.Speech]:
+        """The pieces spoken, in order, asking for a few at once
+        (TTS_CONCURRENCY): a book has hundreds of pieces, and one after the
+        other they would take longer than a job may run."""
+        def speak(piece: str) -> tts.Speech:
+            return self.provider.speak(piece, voice=voice, language=language, sleep=ctx.stop.wait, check=ctx.check)
+
+        n = self.cfg.tts_concurrency
+        if n <= 1:
+            for piece in pieces:
+                yield speak(piece)
+            return
+        with ThreadPoolExecutor(n, thread_name_prefix="tts") as pool:
+            ahead: deque = deque()
+            waiting = iter(pieces)
+            try:
+                for piece in waiting:
+                    ahead.append(pool.submit(speak, piece))
+                    if len(ahead) == n:
+                        break
+                while ahead:
+                    speech = ahead.popleft().result()
+                    piece = next(waiting, None)
+                    if piece is not None:
+                        ahead.append(pool.submit(speak, piece))
+                    yield speech
+            finally:
+                for future in ahead:
+                    future.cancel()
 
 
 def record(chapters: list[dict], item: dict, start: float, end: float) -> None:

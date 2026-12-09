@@ -140,7 +140,7 @@ def demo_summary(prompt: str) -> dict:
     """A summary made of the text's own sentences, in four chapters, about as
     long as asked."""
     words = int(re.search(r"about (\d+) words", prompt).group(1))
-    text = prompt.split("\nText:\n", 1)[1]
+    text = re.split(r"\nText:\n|\nPart \d+ of \d+ of .*:\n", prompt, maxsplit=1)[1]
     sentences = [s for s in re.split(r"(?<=[.!?])\s+", " ".join(text.split())) if s] or ["Nada."]
     chapters, n, i = [], 0, 0
     for c in range(4):
@@ -160,7 +160,7 @@ def demo_answer(body: dict) -> tuple[int, dict, None]:
     prompt = next((m["content"] for m in body.get("messages", []) if m.get("role") == "user"), "")
     if "standalone clips" in prompt:
         return 200, completion(json.dumps(demo_clips(prompt)), "fake-model"), None
-    if prompt.startswith("Write a spoken summary"):
+    if prompt.startswith("Write a spoken summary") or re.match(r"The text below is part \d+ of \d+", prompt):
         return 200, completion(json.dumps(demo_summary(prompt), ensure_ascii=False), "fake-model"), None
     if prompt.startswith("Translate these subtitle lines"):
         return 200, completion(json.dumps(demo_translation(prompt), ensure_ascii=False), "fake-model"), None

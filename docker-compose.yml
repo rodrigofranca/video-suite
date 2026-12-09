@@ -186,6 +186,7 @@ services:
       TTS_MODEL: ${TTS_MODEL:-}
       TTS_REGION: ${TTS_REGION:-}
       TTS_BASE_URL: ${TTS_BASE_URL:-}
+      TTS_CONCURRENCY: ${TTS_CONCURRENCY:-}
     volumes:
       # Downloaded Whisper models, the face detector and the speaker model survive restarts and rebuilds.
       - whisper_models:/models

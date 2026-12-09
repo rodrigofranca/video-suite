@@ -139,7 +139,8 @@ Tell the person:
 
 - the URLs: listening app http://localhost:5174, dashboard http://localhost:5173, API http://localhost:8080;
 - the sample title is in the app;
-- the next tests are in `docs/teste-local.md`: microbook, podcast and video in the catalog, search.
+- the next tests are in `docs/teste-local.md`: microbook, podcast and video in the catalog, search;
+- `make obras QUAIS=integra` fills the app with four Machado de Assis stories read in full (no key needed; O Alienista alone is about 1h50 of audio, 5 to 10 minutes of narration).
 
 `make demo-logs` follows the logs.
 
@@ -189,6 +190,7 @@ make test-listener
 |---|---|
 | `make help` | Every target |
 | `make text FILE=… TITLE=… [AUTHOR= CATEGORY= MODE=summary\|full MINUTES=3..30]` | Sends a text to narrate (`scripts/send_text.py`, every option of `POST /texts`) |
+| `make obras [QUAIS=integra\|resumos]` | Loads the nine public-domain demo works in `docs/exemplos/obras`. `integra`: the four stories read in full, no key needed. `resumos`: the five novels as microbooks, needs `OPENCODE_API_KEY`. |
 | `make jobs ID=<id>` | An asset's steps and its listening file |
 | `make llm-check` | Checks `OPENCODE_API_KEY` through the gateway. Prints `OK`. |
 | `curl -X PUT localhost:8080/assets/<id>/catalog -H 'Content-Type: application/json' -d '{"title":"…","format":"podcast"}'` | Puts an uploaded sound file or video in the listening catalog |

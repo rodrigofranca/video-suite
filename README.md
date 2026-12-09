@@ -47,7 +47,7 @@ make sample            # optional: creates samples/sample.mp4 to upload
 
 Open http://localhost:5173 and upload an MP4; videos with speech also get a transcript, subtitles, a summary, tags and chapters. The first start downloads the Whisper model (about 140 MB) into a Docker volume. `make demo-logs` follows the API and worker logs; `make down` stops everything. A walkthrough for presenting it is in [docs/demo.md](docs/demo.md).
 
-**Listening.** The listening app is at http://localhost:5174 ([ADR 0046](docs/adr/0046-listening-app.md)). It shows what is in the catalog and ready: send a text to narrate with `make text FILE=livro.txt TITLE="O alienista" AUTHOR="Machado de Assis"` (with `TTS_PROVIDER` set in `.env`; `edge` needs no key, for tests), or put an uploaded video or podcast in the catalog with `PUT /assets/{id}/catalog` ([ADR 0045](docs/adr/0045-listening-texts-narration-and-catalog.md)). A step-by-step test, in Portuguese, is in [docs/teste-local.md](docs/teste-local.md).
+**Listening.** The listening app is at http://localhost:5174 ([ADR 0046](docs/adr/0046-listening-app.md)). It shows what is in the catalog and ready: send a text to narrate with `make text FILE=livro.txt TITLE="O alienista" AUTHOR="Machado de Assis"` (with `TTS_PROVIDER` set in `.env`; `edge` needs no key, for tests), or put an uploaded video or podcast in the catalog with `PUT /assets/{id}/catalog` ([ADR 0045](docs/adr/0045-listening-texts-narration-and-catalog.md)). `make obras` loads nine public-domain works ready for a demo. A step-by-step test, in Portuguese, is in [docs/teste-local.md](docs/teste-local.md).
 
 **Summaries need a language model.** In the [OpenCode](https://opencode.ai) console, add credits to Zen (pay per use), create an API key and set `OPENCODE_API_KEY` in `.env`. Then `make llm-check` should print `OK`. The default model is Claude Haiku 5.5: a 2-minute video cost US$ 0.0005 in testing, so a 10-minute one stays under US$ 0.001. OpenCode Go and the free models do not work here (Go is meant for coding agents; the free models only work inside OpenCode). Without a key everything else works and only the jobs that use the model (**Summary**, **Clips** and caption **Translation**) fail, saying which key to check. To use another model or provider, edit [`infra/litellm/config.yaml`](infra/litellm/config.yaml) and restart the gateway (`docker compose restart litellm`).
 
@@ -135,6 +135,7 @@ Open http://localhost:5173, click **Enviar vídeo**, pick an MP4 and watch the s
 | `make sample` | Create `samples/sample.mp4` (tone, no speech) with the worker image's FFmpeg |
 | `make sample-speech` | Create `samples/speech.mp4` with synthetic English speech (needs a local FFmpeg with flite, as on Ubuntu/Debian) |
 | `make text FILE=livro.txt TITLE="O alienista" MODE=full` | Send a text to be narrated (`scripts/send_text.py`, with every option of `POST /texts`); `MODE=summary` (the default) with `MINUTES=12` for a spoken summary |
+| `make obras [QUAIS=integra\|resumos]` | Send the demo's public-domain works (`docs/exemplos/obras`, prepared by `scripts/obras/preparar.py`): five novels as 12-minute summaries, four stories read in full |
 | `make llm-check` | Ask the language model one short question through the gateway, to check `OPENCODE_API_KEY` |
 | `make down` | Stop all containers, including the demo stack (data volumes are kept) |
 
@@ -168,7 +169,7 @@ All settings come from environment variables; see [`.env.example`](.env.example)
 | `TTS_PROVIDER` | AI worker (narration) | empty (narration jobs fail); `google`, `azure`, `elevenlabs`, `gemini`, `openai` (any OpenAI-compatible `/audio/speech`), `edge` (Microsoft Edge's read-aloud voices through `edge-tts`: no key; unofficial, for one-off tests only) or `tone` (no voice, to try the pipeline) |
 | `TTS_API_KEY` | AI worker (the provider's key) | empty |
 | `TTS_VOICE` | AI worker | the provider's: `pt-BR-Chirp3-HD-Charon` (google), `pt-BR-FranciscaNeural` (azure, and edge, which otherwise picks one for the text's language), `Kore` (gemini), `alloy` (openai); ElevenLabs needs a voice ID. `POST /texts` can choose another |
-| `TTS_MODEL`, `TTS_REGION`, `TTS_BASE_URL` | AI worker | the provider's model; Azure's region (required for `azure`, e.g. `brazilsouth`); another endpoint. `TTS_TIMEOUT_SECONDS`: `120` |
+| `TTS_MODEL`, `TTS_REGION`, `TTS_BASE_URL` | AI worker | the provider's model; Azure's region (required for `azure`, e.g. `brazilsouth`); another endpoint. `TTS_TIMEOUT_SECONDS`: `120`. `TTS_CONCURRENCY`: `3`, pieces of narration asked for at once |
 
 ## Known limitations
 

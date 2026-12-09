@@ -40,6 +40,7 @@ class Config:
     tts_region: str = ""
     tts_base_url: str = ""
     tts_timeout_seconds: float = 120
+    tts_concurrency: int = 3  # pieces asked for at once; a long book takes minutes, not an hour
 
 
 def from_env(env: dict[str, str] | None = None) -> Config:
@@ -80,6 +81,7 @@ def from_env(env: dict[str, str] | None = None) -> Config:
         tts_region=env.get("TTS_REGION") or "",
         tts_base_url=(env.get("TTS_BASE_URL") or "").rstrip("/"),
         tts_timeout_seconds=_number(env, "TTS_TIMEOUT_SECONDS", 120),
+        tts_concurrency=max(1, int(_number(env, "TTS_CONCURRENCY", 3))),
     )
 
 

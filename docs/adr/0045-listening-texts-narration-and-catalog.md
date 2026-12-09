@@ -22,7 +22,7 @@ A plataforma recebia só vídeo, e tudo o que ela fazia terminava num vídeo par
 
 **O roteiro (`write-script`, worker de IA):**
 
-- `summary` (o padrão): o modelo, pelo gateway, escreve um resumo falado de N minutos (3 a 30, 12 por padrão), a uns 150 palavras por minuto, dividido em capítulos. É um texto para ouvir: sem markdown, sem listas, sem "neste capítulo veremos". Um resumo com menos de 40% das palavras pedidas é recusado.
+- `summary` (o padrão): o modelo, pelo gateway, escreve um resumo falado de N minutos (3 a 30, 12 por padrão), a uns 150 palavras por minuto, dividido em capítulos. É um texto para ouvir: sem markdown, sem listas, sem "neste capítulo veremos". Um resumo com menos de 40% das palavras pedidas é recusado. Um texto maior do que cabe num pedido (`LLM_MAX_INPUT_CHARS`, 200 mil caracteres; um romance tem de 300 a 500 mil) é resumido em partes, na ordem, e cada parte recebe a sua fatia das palavras: a primeira apresenta a obra, a última fecha, e os capítulos se juntam num resumo só.
 - `full` (audiolivro): o texto inteiro, sem modelo. Ele é dividido nos títulos (markdown, "Capítulo…", algarismos romanos, linhas curtas em maiúsculas) e nos parágrafos. O subtítulo logo abaixo de um título vai junto com o título. O primeiro título, quando é o nome da obra, sai, porque a abertura já o diz.
 - O roteiro fica em `scripts.chapters`, junto com o modo, os minutos, o idioma e a voz.
 
@@ -43,6 +43,7 @@ A plataforma recebia só vídeo, e tudo o que ela fazia terminava num vídeo par
   3. Os parágrafos, cortados nas frases para caber no limite de cada provedor.
 - Pausas fixas entre parágrafos, títulos e capítulos. Ninguém lê de uma vez só.
 - O WAV é escrito aos poucos no disco, sem guardar o livro inteiro na memória.
+- Os trechos são pedidos alguns de cada vez (`TTS_CONCURRENCY`, 3 por padrão) e escritos na ordem. Um livro tem centenas de trechos, e um depois do outro passariam dos 30 minutos que um job pode durar.
 - Os tempos de cada capítulo e parágrafo ficam em `scripts.narration`. O app mostra o texto acompanhando a voz sem precisar transcrever.
 - A transcrição roda mesmo assim, para a busca e a análise valerem também para o que foi narrado.
 
@@ -62,7 +63,7 @@ A plataforma recebia só vídeo, e tudo o que ela fazia terminava num vídeo par
 
 - O app de ouvir em si. A API é o que ele usa, e ele vem separado do painel.
 - Contas, progresso de quem ouve, downloads offline.
-- Uma fila para os limites de cada provedor de voz: um job narra um texto inteiro, um trecho de cada vez.
+- Uma fila para os limites de cada provedor de voz: um job narra um texto inteiro, poucos trechos de cada vez. Um provedor que recusa por excesso (429) pede `TTS_CONCURRENCY` menor.
 - Escolher uma voz por capítulo ou por personagem.
 - Direitos autorais. O catálogo aceita qualquer texto, e cabe a quem envia usar obra em domínio público ou do próprio UOL.
 

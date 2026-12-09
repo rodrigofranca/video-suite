@@ -138,10 +138,10 @@ O microbook precisa do modelo de linguagem.
 3. Rode `make demo` de novo, para recriar os serviços que mudaram.
 4. Rode `make llm-check`. Ele deve imprimir `OK`.
 
-Para o texto, use uma obra em domínio público: Machado de Assis, Aluísio Azevedo, Lima Barreto e outros. Ela está no Projeto Gutenberg ou no portal Domínio Público. Salve como `.txt` em UTF-8 e apague o cabeçalho e a licença do Gutenberg, que senão entram no texto.
+O repositório já traz obras prontas, em domínio público (veja a seção 5b). Para um texto seu, use `make text`:
 
 ```sh
-make text FILE=alienista.txt TITLE="O Alienista" AUTHOR="Machado de Assis" CATEGORY=Literatura MINUTES=5
+make text FILE=meu-texto.txt TITLE="Título" AUTHOR="Autor" CATEGORY=Literatura MINUTES=5
 ```
 
 O modo padrão é `summary`, e `MINUTES` vai de 3 a 30 (o padrão é 12). Comece com 3 a 5 minutos para gastar pouco.
@@ -149,6 +149,36 @@ O modo padrão é `summary`, e `MINUTES` vai de 3 a 30 (o padrão é 12). Comece
 O Roteiro agora chama o modelo e leva de 1 a 2 minutos. O título entra na fileira **Microbooks**. Com a chave, o Resumo também funciona, e a página do título ganha descrição e assuntos.
 
 O texto inteiro do mesmo livro, com `MODE=full`, vira audiolivro. Um livro de verdade leva vários minutos de narração.
+
+## 5b. As obras da demo
+
+Em `docs/exemplos/obras` há nove obras em domínio público, do Projeto Gutenberg, já limpas: sem o cabeçalho e a licença do Gutenberg, sem índice nem notas, com os capítulos marcados.
+
+| Obra | Autor | Vira |
+|---|---|---|
+| Dom Casmurro | Machado de Assis | microbook de 12 minutos |
+| Memórias Póstumas de Brás Cubas | Machado de Assis | microbook |
+| O Cortiço | Aluísio Azevedo | microbook |
+| Triste Fim de Policarpo Quaresma | Lima Barreto | microbook |
+| Iracema | José de Alencar | microbook |
+| O Alienista | Machado de Assis | audiolivro, na íntegra (uns 1h50) |
+| A Igreja do Diabo | Machado de Assis | audiolivro (uns 17 minutos) |
+| Teoria do Medalhão | Machado de Assis | audiolivro (uns 19 minutos) |
+| O Espelho | Machado de Assis | audiolivro (uns 20 minutos) |
+
+Para carregar todas:
+
+```sh
+make obras                  # todas
+make obras QUAIS=integra    # só os quatro contos lidos na íntegra: não precisa da chave
+make obras QUAIS=resumos    # só os cinco microbooks: precisa da OPENCODE_API_KEY
+```
+
+Uma obra que já está no catálogo não é enviada de novo. Acompanhe cada uma com `make jobs ID=<id>`.
+
+- Os romances são grandes demais para um pedido só ao modelo, então o resumo é feito em duas ou três partes, na ordem. Leva de 1 a 3 minutos e custa de 10 a 20 centavos de dólar por livro.
+- Os contos lidos na íntegra estão com a ortografia de hoje ("ele", não "elle"), para a voz ler direito. As palavras são as do autor.
+- O Alienista inteiro tem uns 100 mil caracteres de narração, e a Narração leva de 5 a 10 minutos. Com o `edge` não custa nada; no Google, é um terço da cota grátis do mês. Para testar rápido, comece pelos contos curtos.
 
 ## 6. Um podcast e um vídeo no catálogo
 

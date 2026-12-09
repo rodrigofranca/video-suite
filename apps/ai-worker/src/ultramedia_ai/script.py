@@ -57,13 +57,35 @@ Structure it in {chapters} chapters:
 - each middle chapter covers one key idea of the text, with the examples, facts and arguments the text gives;
 - the last one closes with the main lessons or conclusions.
 
-Write for the ear: short and clear sentences, paragraphs of two to five sentences, no lists, no bullet points, no markdown, no emojis, no headings inside the paragraphs. Write numbers, dates and abbreviations the way a narrator would say them. Do not address the listener as "you" too often, and do not invent anything that is not in the text.
+Write for the ear: short and clear sentences, paragraphs of two to five sentences, no lists, no bullet points, no markdown, no emojis, no headings inside the paragraphs. Write numbers, dates and abbreviations the way a narrator would say them. Do not address the listener as "you" too often, and do not invent anything that is not in the text. If the text has an old spelling ("elle", "theatro", "Matacavallos"), write in today's.
 
-Return {{"chapters": [{{"title": "...", "paragraphs": ["...", "..."]}}]}}. Chapter titles have at most 8 words and do not start with "Chapter" or a number.
+Return {{"chapters": [{{"title": "...", "paragraphs": ["...", "..."]}}]}}. Chapter titles have at most 8 words and do not start with "Chapter" or a number. Inside the strings, quote with “ ” and never with a bare ".
 
 Title: {title}
 Text:
 {text}"""
+
+# A text longer than one request allows (LLM_MAX_INPUT_CHARS; a novel is
+# 300,000 to 500,000 characters) is summarized in parts, in order, each part
+# getting its share of the words; the chapters are put together.
+PART_PROMPT = """The text below is part {part} of {parts} of a longer work, "{title}". A narrator reads a spoken summary of the whole work aloud, part by part. Write the piece of that summary that covers this part only, in {language}: about {words} words, never more than {max_words}, in {chapters} chapters.
+
+{position} Never mention parts, or that the text was split ("this is the first part", "picking up where we left off"): the listener hears one continuous summary.
+
+Each chapter covers one key moment or idea of this part, with the examples, facts and arguments the text gives.
+
+Write for the ear: short and clear sentences, paragraphs of two to five sentences, no lists, no bullet points, no markdown, no emojis, no headings inside the paragraphs. Write numbers, dates and abbreviations the way a narrator would say them. Do not address the listener as "you" too often, and do not invent anything that is not in the text. If the text has an old spelling ("elle", "theatro", "Matacavallos"), write in today's.
+
+Return {{"chapters": [{{"title": "...", "paragraphs": ["...", "..."]}}]}}. Chapter titles have at most 8 words and do not start with "Chapter" or a number. Inside the strings, quote with “ ” and never with a bare ".
+
+Part {part} of {parts} of "{title}":
+{text}"""
+
+PART_POSITION = {
+    "first": "The first chapter presents the work{author_clause}, what it is about and why it matters; the next ones follow this stretch of the text. Do not close the summary: it goes on after this.",
+    "middle": "The listener has just heard the summary of what comes before: carry on from there, without presenting the work again and without closing it.",
+    "last": "The listener has just heard the summary of what comes before: carry on from there, without presenting the work again, and close with a chapter on the main lessons or conclusions of the whole work.",
+}
 
 
 class ScriptWriter:
@@ -129,24 +151,69 @@ class SummaryWriter(LLMTask):
                 source_words, words,
             )
             words = max(200, source_words)
-        prompt = USER_PROMPT.format(
-            language=LANGUAGE_NAMES.get(language, language), minutes=minutes, words=words,
-            max_words=int(words * 1.25), chapters="3 to 4" if minutes <= 6 else "5 to 8",
-            author_clause=f" and its author, {entry['author']}," if entry.get("author") else "",
-            title=entry.get("title") or "(no title)", text=text,
-        )
-        max_tokens = min(32_000, int(words * 3) + 2_000)  # about two tokens a word, and room for models that think first
-        return Plan(
-            [Request(prompt, lambda answer: parse_summary(answer, words), max_tokens)],
-            f"{source_words} words of text, about {words} words of summary",
-            {"words": words},
-        )
+        language_name = LANGUAGE_NAMES.get(language, language)
+        author_clause = f" and its author, {entry['author']}," if entry.get("author") else ""
+        title = entry.get("title") or "(no title)"
+        parts = split_parts(text, self.cfg.llm_max_input_chars - len(PART_PROMPT) - len(title) * 3 - 1_000)
+        if len(parts) == 1:
+            prompt = USER_PROMPT.format(
+                language=language_name, minutes=minutes, words=words, max_words=int(words * 1.25),
+                chapters="3 to 4" if minutes <= 6 else "5 to 8", author_clause=author_clause, title=title, text=text,
+            )
+            requests = [summary_request(prompt, words)]
+        else:
+            share = max(150, words // len(parts))
+            requests = []
+            for i, part in enumerate(parts):
+                position = "first" if i == 0 else "last" if i == len(parts) - 1 else "middle"
+                prompt = PART_PROMPT.format(
+                    part=i + 1, parts=len(parts), title=title, language=language_name, words=share,
+                    max_words=int(share * 1.25), chapters="1 to 2" if share < 600 else "2 to 3",
+                    position=PART_POSITION[position].format(author_clause=author_clause), text=part,
+                )
+                requests.append(summary_request(prompt, share))
+        detail = f"{source_words} words of text, about {words} words of summary"
+        if len(parts) > 1:
+            detail += f", in {len(parts)} parts"
+        return Plan(requests, detail, {"words": words})
 
     def save(self, ctx: JobContext, inp, plan: Plan, answers: list, usage: Usage) -> str:
-        chapters = answers[0]
+        chapters = [c for answer in answers for c in answer]
         self.store.save_script(inp.asset_id, ctx.job.id, chapters, usage.model)
         n = count_words(chapters)
         return f"summary written: {len(chapters)} chapters, {n} words (about {round(n / WORDS_PER_MINUTE)} minutes)"
+
+
+def summary_request(prompt: str, words: int) -> Request:
+    # Portuguese runs to about three tokens a word, a model may write a
+    # quarter more than asked, and some think before answering.
+    return Request(prompt, lambda answer: parse_summary(answer, words), min(32_000, words * 5 + 4_000))
+
+
+def split_parts(text: str, size: int) -> list[str]:
+    """The text in as few parts as fit in size characters, of about the same
+    length, cut between paragraphs (or lines, or sentences, when a paragraph is
+    longer than a part)."""
+    size = max(size, 1_000)
+    if len(text) <= size:
+        return [text]
+    n = -(-len(text) // size)
+    target = -(-len(text) // n)
+    parts, start = [], 0
+    while len(text) - start > size:
+        end = start + target
+        cut = -1
+        for sep in ("\n\n", "\n", ". "):
+            cut = text.rfind(sep, start + target // 2, min(end, start + size))
+            if cut != -1:
+                cut += len(sep)
+                break
+        if cut == -1:
+            cut = start + size
+        parts.append(text[start:cut].strip())
+        start = cut
+    parts.append(text[start:].strip())
+    return [p for p in parts if p]
 
 
 # ---- Reading the model's answer ----

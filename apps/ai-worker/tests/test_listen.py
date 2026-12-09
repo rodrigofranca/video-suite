@@ -183,6 +183,41 @@ def test_summary_asks_the_model_for_the_minutes_asked(cfg):
     assert script.count_words(chapters) >= 450
 
 
+def test_a_long_text_is_summarized_in_parts(cfg):
+    store = FakeStore(mode="summary", minutes=12)
+    paragraph = " ".join(f"Frase {i} sobre Simão Bacamarte e a Casa Verde." for i in range(40))
+    text = "\n\n".join(f"{paragraph} Parágrafo {n}." for n in range(60))  # about 120,000 characters
+    small = replace(cfg, llm_max_input_chars=50_000)
+    with FakeLLM() as fake:
+        fake.default = demo_answer
+        client = ChatClient(fake.base_url, "sk-test", "ultramedia-text", timeout=5, backoff=0.01)
+        writer = script.ScriptWriter(small, FakeStorage(text), store, client, logging.getLogger("test"))
+        writer(make_ctx("job"), payload("script"))
+        prompts = [r["body"]["messages"][1]["content"] for r in fake.requests]
+        tokens = [r["body"]["max_tokens"] for r in fake.requests]
+    assert len(prompts) == 3 and all(len(p) <= 50_000 for p in prompts)
+    assert all(p.startswith(f"The text below is part {i} of 3") for i, p in enumerate(prompts, 1))
+    assert "presents the work and its author, Machado de Assis," in prompts[0]
+    assert "close with a chapter" in prompts[2] and "Do not close" in prompts[0] and "presents the work" not in prompts[1]
+    assert all("about 600 words" in p for p in prompts) and tokens == [7_000] * 3
+    # In order, and nothing left out: each part starts where the one before ended.
+    assert "Parágrafo 0." in prompts[0] and "Parágrafo 59." in prompts[2]
+    chapters, _ = store.saved
+    assert len(chapters) == 12 and script.count_words(chapters) >= 1800
+
+
+def test_split_parts_cuts_between_paragraphs():
+    text = "\n\n".join("x" * 90 for _ in range(30))  # 30 paragraphs, 2,758 characters
+    parts = script.split_parts(text, 1_000)
+    assert len(parts) == 3 and all(len(p) <= 1_000 for p in parts)
+    assert "\n\n".join(parts) == text
+    assert script.split_parts("curto", 1_000) == ["curto"]
+    one = "Uma frase. " * 300  # a single paragraph: cut between sentences
+    parts = script.split_parts(one.strip(), 1_000)
+    assert all(len(p) <= 1_000 and p.endswith(".") for p in parts)
+    assert " ".join(parts) == one.strip()
+
+
 def test_summary_needs_a_model(cfg):
     writer = script.ScriptWriter(cfg, FakeStorage(BOOK), FakeStore(mode="summary"), None, logging.getLogger("test"))
     with pytest.raises(NotConfigured):
@@ -210,7 +245,7 @@ def test_narration_reads_opening_chapters_and_paragraphs_with_times():
         {"title": "Fim", "paragraphs": ["Último parágrafo, mais longo que um pedido aceita, então ele vai em duas partes. Assim."]},
     ]
     store, storage, voice = FakeStore(chapters=chapters, voice="Kore"), FakeStorage(), FakeVoice()
-    cfg = type("C", (), {"temp_dir": None})()
+    cfg = type("C", (), {"temp_dir": None, "tts_concurrency": 1})()
     narrate.Narrator(cfg, storage, store, voice, logging.getLogger("test"))(make_ctx("job"), payload("speech"))
 
     said = [t for t, _, _ in voice.spoken]
@@ -244,16 +279,59 @@ def test_a_named_chapter_is_not_numbered_again():
     assert [i["text"] for i in plan if i["kind"] == "chapter"] == ["CAPÍTULO I. Início.", "Capítulo 2. Meio."]
 
 
+def test_narration_asks_for_a_few_pieces_at_once_and_keeps_their_order():
+    paragraphs = [f"Parágrafo número {i}, curto." for i in range(12)]
+    store, storage = FakeStore(chapters=[{"title": "Um", "paragraphs": paragraphs}]), FakeStorage()
+
+    class SlowVoice(FakeVoice):
+        lock = threading.Lock()
+        now = most = 0
+
+        def speak(self, text, **kw):
+            with self.lock:
+                SlowVoice.now += 1
+                SlowVoice.most = max(SlowVoice.most, SlowVoice.now)
+            n = int(text.split()[2].rstrip(",")) if text.startswith("Parágrafo") else 0
+            threading.Event().wait(0.02 * (12 - n) / 12)  # the early pieces come back last
+            with self.lock:
+                SlowVoice.now -= 1
+            return super().speak(text, **kw)
+
+    cfg = type("C", (), {"temp_dir": None, "tts_concurrency": 3})()
+    narrate.Narrator(cfg, storage, store, SlowVoice(), logging.getLogger("test"))(make_ctx("job"), payload("speech"))
+    (chapter,) = store.narrated["narration"]
+    assert [p["text"] for p in chapter["paragraphs"]] == paragraphs
+    starts = [p["start"] for p in chapter["paragraphs"]]
+    assert starts == sorted(starts)
+    assert 1 < SlowVoice.most <= 3
+
+
+def test_a_failed_piece_fails_the_narration_without_waiting_for_the_rest():
+    store, storage = FakeStore(chapters=[{"title": "Um", "paragraphs": [f"Parágrafo {i}." for i in range(30)]}]), FakeStorage()
+
+    class BrokenVoice(FakeVoice):
+        def speak(self, text, **kw):
+            if text == "Parágrafo 2.":
+                raise tts.TTSError("the voice broke")
+            return super().speak(text, **kw)
+
+    voice = BrokenVoice()
+    cfg = type("C", (), {"temp_dir": None, "tts_concurrency": 3})()
+    with pytest.raises(tts.TTSError, match="the voice broke"):
+        narrate.Narrator(cfg, storage, store, voice, logging.getLogger("test"))(make_ctx("job"), payload("speech"))
+    assert len(voice.spoken) < 10 and store.narrated is None
+
+
 def test_a_single_chapter_is_read_without_its_title():
     store, voice = FakeStore(chapters=[{"title": "Artigo", "paragraphs": ["Só um parágrafo."]}], title=""), FakeVoice()
-    cfg = type("C", (), {"temp_dir": None})()
+    cfg = type("C", (), {"temp_dir": None, "tts_concurrency": 1})()
     narrate.Narrator(cfg, FakeStorage(), store, voice, logging.getLogger("test"))(make_ctx("job"), payload("speech"))
     assert [t for t, _, _ in voice.spoken] == ["Só um parágrafo."]
     assert [c["title"] for c in store.narrated["narration"]] == ["Artigo"]
 
 
 def test_narration_needs_a_provider_and_a_script():
-    cfg = type("C", (), {"temp_dir": None})()
+    cfg = type("C", (), {"temp_dir": None, "tts_concurrency": 1})()
     with pytest.raises(NotConfigured):
         narrate.Narrator(cfg, FakeStorage(), FakeStore(), None, logging.getLogger("test"))(make_ctx("j"), payload("speech"))
     with pytest.raises(ValueError, match="empty"):

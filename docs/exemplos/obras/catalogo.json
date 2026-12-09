@@ -1,0 +1,92 @@
+[
+  {
+    "file": "dom-casmurro.txt",
+    "title": "Dom Casmurro",
+    "author": "Machado de Assis",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "Bento Santiago, já velho, conta a própria vida para reconstruir a juventude, o amor por Capitu e a dúvida que o consome: teria sido traído pela mulher e pelo melhor amigo?",
+    "source": "https://www.gutenberg.org/ebooks/55752"
+  },
+  {
+    "file": "memorias-postumas-de-bras-cubas.txt",
+    "title": "Memórias Póstumas de Brás Cubas",
+    "author": "Machado de Assis",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "Um defunto autor conta a própria vida, sem pressa e sem pudor, e expõe com ironia a vaidade e o egoísmo da elite do Rio de Janeiro no século XIX.",
+    "source": "https://www.gutenberg.org/ebooks/54829"
+  },
+  {
+    "file": "o-cortico.txt",
+    "title": "O Cortiço",
+    "author": "Aluísio Azevedo",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "Em torno de um cortiço no Rio de Janeiro, a ambição de João Romão e a vida de dezenas de moradores mostram como o meio molda as pessoas, num dos grandes romances naturalistas do país.",
+    "source": "https://www.gutenberg.org/ebooks/69187"
+  },
+  {
+    "file": "triste-fim-de-policarpo-quaresma.txt",
+    "title": "Triste Fim de Policarpo Quaresma",
+    "author": "Lima Barreto",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "Um funcionário público nacionalista ao extremo tenta salvar o Brasil pela língua tupi, pela agricultura e pela política, e descobre o preço de levar o patriotismo a sério.",
+    "source": "https://www.gutenberg.org/ebooks/67535"
+  },
+  {
+    "file": "iracema.txt",
+    "title": "Iracema",
+    "author": "José de Alencar",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "A lenda da virgem dos lábios de mel e do guerreiro português Martim: um romance indianista sobre o encontro de dois mundos e a origem do Ceará.",
+    "source": "https://www.gutenberg.org/ebooks/67740"
+  },
+  {
+    "file": "o-alienista.txt",
+    "title": "O Alienista",
+    "author": "Machado de Assis",
+    "category": "Contos e novelas",
+    "mode": "full",
+    "minutes": 0,
+    "description": "Em Itaguaí, o médico Simão Bacamarte funda a Casa Verde para estudar a loucura e acaba internando a vila inteira: uma sátira sobre ciência, poder e os limites da razão. Na íntegra.",
+    "source": "https://www.gutenberg.org/ebooks/57001"
+  },
+  {
+    "file": "a-igreja-do-diabo.txt",
+    "title": "A Igreja do Diabo",
+    "author": "Machado de Assis",
+    "category": "Contos e novelas",
+    "mode": "full",
+    "minutes": 0,
+    "description": "O Diabo resolve fundar a própria igreja e inverter todas as virtudes, até descobrir algo inesperado sobre os seus fiéis. Um conto curto e irônico, na íntegra.",
+    "source": "https://www.gutenberg.org/ebooks/33056"
+  },
+  {
+    "file": "teoria-do-medalhao.txt",
+    "title": "Teoria do Medalhão",
+    "author": "Machado de Assis",
+    "category": "Contos e novelas",
+    "mode": "full",
+    "minutes": 0,
+    "description": "Na noite em que o filho faz vinte e um anos, um pai ensina como subir na vida sem nunca ter uma ideia própria. Um diálogo cheio de ironia, na íntegra.",
+    "source": "https://www.gutenberg.org/ebooks/57001"
+  },
+  {
+    "file": "o-espelho.txt",
+    "title": "O Espelho",
+    "author": "Machado de Assis",
+    "category": "Contos e novelas",
+    "mode": "full",
+    "minutes": 0,
+    "description": "Numa conversa entre amigos, Jacobina defende que cada pessoa tem duas almas, uma de dentro e outra de fora, e conta o que viveu sozinho diante de um espelho. Na íntegra.",
+    "source": "https://www.gutenberg.org/ebooks/57001"
+  }
+]
