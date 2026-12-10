@@ -56,6 +56,8 @@ class Work:
     part: str | None = None  # a line that opens a part (Primeira parte...)
     drop: list[str] = field(default_factory=list)  # lines to leave out
     minutes: int = 12
+    # More volumes, appended in order: (gutenberg id, start, end, after).
+    more: list[tuple[int, str, str | None, str | None]] = field(default_factory=list)
 
 
 WORKS = [
@@ -93,6 +95,45 @@ WORKS = [
         start=r"^I$", end=r"^FIM$", after=r"^NOTICIA BIOGRAPHICA$", titled=False,
     ),
     Work(
+        "quincas-borba", 55682, "Quincas Borba", "Machado de Assis", "Literatura brasileira", "summary",
+        "Rubião, um professor de Barbacena, herda a fortuna do filósofo Quincas Borba e o cachorro que tem o mesmo "
+        "nome, muda-se para a Corte e é devorado pela sociedade que o cerca. Ao vencedor, as batatas.",
+        start=r"^CAPITULO PRIMEIRO$", end=r"^FIM$", chapter=r"^(?i:cap[ií]tulo)\s+([IVXLC]+|PRIMEIRO)\.?$", titled=False,
+    ),
+    Work(
+        "o-guarani", 67724, "O Guarani", "José de Alencar", "Literatura brasileira", "summary",
+        "No século XVII, às margens do rio Paquequer, o índio Peri dedica a vida a Ceci, filha de um fidalgo "
+        "português, entre aventureiros traidores e o cerco dos aimorés. O grande romance indianista de Alencar.",
+        start=r"^PRIMEIRA PARTE$", after=r"^Notas\.+\s*\d+$", end=r"^NOTAS$",
+        part=r"^(PRIMEIRA|SEGUNDA|TERCEIRA|QUARTA) PARTE$",
+        drop=[r"^(OS AVENTUREIROS|PERY|OS AYMORÉS|A CATASTROPHE)$", r"^FIM DA .*PARTE\.$"],
+        more=[(67725, r"^TERCEIRA PARTE$", r"^FIM DA QUARTA E ULTIMA PARTE\.$", r"^TOMO SEGUNDO$")],
+    ),
+    Work(
+        "inocencia", 68635, "Inocência", "Visconde de Taunay", "Literatura brasileira", "summary",
+        "No sertão de Mato Grosso, o jovem curandeiro Cirino se apaixona por Inocência, filha de um sitiante "
+        "que a prometeu a outro homem. Um romance de amor proibido e de costumes do interior do Brasil.",
+        start=r"^CAPITULO I$", end=r"^FIM$", chapter=r"^CAPITULO\s+[IVXLC]+$", drop=[r"^[IVX]+$"],
+    ),
+    Work(
+        "a-escrava-isaura", 74475, "A Escrava Isaura", "Bernardo Guimarães", "Literatura brasileira", "summary",
+        "Isaura, escravizada numa fazenda de Campos, foge da perseguição do senhor Leôncio e luta pela liberdade. "
+        "O romance que levou a questão da escravidão ao grande público, pouco antes da Abolição.",
+        start=r"^CAPITULO I\.$", end=r"^FIM$", chapter=r"^(?i:cap[ií]tulo)\s+([IVXLC]+|PRIMEIRO)\.?$", titled=False,
+    ),
+    Work(
+        "o-primo-basilio", 42942, "O Primo Basílio", "Eça de Queirós", "Literatura portuguesa", "summary",
+        "Em Lisboa, com o marido em viagem, Luísa se deixa seduzir pelo primo Basílio, e a criada Juliana descobre "
+        "tudo. Um retrato impiedoso do casamento burguês no século XIX.",
+        start=r"^I$", after=r"^1878$", end=r"^FIM$", titled=False,
+    ),
+    Work(
+        "o-crime-do-padre-amaro", 31971, "O Crime do Padre Amaro", "Eça de Queirós", "Literatura portuguesa", "summary",
+        "Em Leiria, o jovem padre Amaro se envolve com Amélia, filha da dona da casa onde mora, e o escândalo é "
+        "abafado a qualquer preço. A crítica de Eça à hipocrisia da Igreja e da sociedade de província.",
+        start=r"^I$", after=r"^_Eça do Queiroz\._$", end=r"^Outubro 1878--Outubro 1879\.$", titled=False,
+    ),
+    Work(
         "o-alienista", 57001, "O Alienista", "Machado de Assis", "Contos e novelas", "full",
         "Em Itaguaí, o médico Simão Bacamarte funda a Casa Verde para estudar a loucura e acaba "
         "internando a vila inteira: uma sátira sobre ciência, poder e os limites da razão. Na íntegra.",
@@ -118,17 +159,35 @@ WORKS = [
         "outra de fora, e conta o que viveu sozinho diante de um espelho. Na íntegra.",
         start=r"^O ESPELHO$", after=r"^FIM DA SERENISSIMA REPUBLICA$", end=r"^FIM DO ESPELHO$",
     ),
+    Work(
+        "pai-contra-mae", 67935, "Pai contra Mãe", "Machado de Assis", "Contos e novelas", "full",
+        "Cândido Neves, pobre e com um filho para criar, vive de caçar escravizados fugidos, até o dia em que a "
+        "fuga de uma mulher grávida decide o destino do próprio filho. Um dos contos mais duros de Machado, na íntegra.",
+        start=r"^Pae contra Mãe$", after=r"^A Carolina$", end=r"^Maria Cora$",
+    ),
+    Work(
+        "noite-de-almirante", 33056, "Noite de Almirante", "Machado de Assis", "Contos e novelas", "full",
+        "O marinheiro Deolindo volta de uma longa viagem sonhando com a noite que passaria com Genoveva, que jurou "
+        "esperá-lo. Um conto curto sobre promessas e o tempo, na íntegra.",
+        start=r"^NOITE DE ALMIRANTE$", after=r"^FIM DA SENHORA DO GALVÃO|^NOITE DE ALMIRANTE  ", end=r"^FIM DA NOITE DE ALMIRANTE\.?$",
+    ),
+    Work(
+        "a-serenissima-republica", 57001, "A Sereníssima República", "Machado de Assis", "Contos e novelas", "full",
+        "Um cônego conta como uma república de aranhas inventou um sistema eleitoral à prova de fraude, e como "
+        "cada reforma criou uma fraude nova. Uma sátira política de Machado, na íntegra.",
+        start=r"^A SERENISSIMA REPUBLICA(\[1\])?$", after=r"^FIM D[OA] .*$", end=r"^FIM DA SERENISSIMA REPUBLICA$",
+    ),
 ]
 
 
 # ---- Download and clean ----
 
 
-def download(work: Work) -> str:
+def download(gutenberg: int) -> str:
     CACHE.mkdir(parents=True, exist_ok=True)
-    path = CACHE / f"pg{work.gutenberg}.txt"
+    path = CACHE / f"pg{gutenberg}.txt"
     if not path.exists():
-        url = f"https://www.gutenberg.org/cache/epub/{work.gutenberg}/pg{work.gutenberg}.txt"
+        url = f"https://www.gutenberg.org/cache/epub/{gutenberg}/pg{gutenberg}.txt"
         req = urllib.request.Request(url, headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=120) as resp:
             path.write_bytes(resp.read())
@@ -145,15 +204,15 @@ def body(raw: str) -> list[str]:
     return raw[start.end() : end.start()].split("\n")
 
 
-def cut(lines: list[str], work: Work) -> list[str]:
+def cut(lines: list[str], start: str, end: str | None, after: str | None) -> list[str]:
     i = 0
-    if work.after:
-        i = next(n for n, line in enumerate(lines) if re.search(work.after, line.strip()))
-        i += 1 if not re.search(work.start, lines[i].strip()) else 0
-    first = next(n for n in range(i, len(lines)) if re.search(work.start, lines[n].strip()))
+    if after:
+        i = next(n for n, line in enumerate(lines) if re.search(after, line.strip()))
+        i += 1 if not re.search(start, lines[i].strip()) else 0
+    first = next(n for n in range(i, len(lines)) if re.search(start, lines[n].strip()))
     last = len(lines)
-    if work.end:
-        last = next(n for n in range(first + 1, len(lines)) if re.search(work.end, lines[n].strip()))
+    if end:
+        last = next(n for n in range(first + 1, len(lines)) if re.search(end, lines[n].strip()))
     return lines[first:last]
 
 
@@ -230,7 +289,9 @@ def headed(work: Work, paras: list[str]) -> list[str]:
 
 
 def prepare(work: Work) -> str:
-    lines = cut(body(download(work)), work)
+    lines = cut(body(download(work.gutenberg)), work.start, work.end, work.after)
+    for gutenberg, start, end, after in work.more:
+        lines += [""] + cut(body(download(gutenberg)), start, end, after)
     return "\n\n".join(headed(work, paragraphs(lines))) + "\n"
 
 
@@ -354,6 +415,9 @@ def main() -> int:
     ap.add_argument("obras", nargs="*", help="slugs to prepare (all by default)")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
+    old = {}
+    if (OUT / "catalogo.json").exists():
+        old = {w["title"]: w for w in json.loads((OUT / "catalogo.json").read_text(encoding="utf-8"))}
     catalog = []
     for work in WORKS:
         path = OUT / f"{work.slug}.txt"
@@ -370,6 +434,7 @@ def main() -> int:
             "mode": work.mode, "minutes": work.minutes if work.mode == "summary" else 0,
             "description": work.description,
             "source": f"https://www.gutenberg.org/ebooks/{work.gutenberg}",
+            **{k: v for k, v in old.get(work.title, {}).items() if k in ("summary", "extras")},
         })
     (OUT / "catalogo.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return 0

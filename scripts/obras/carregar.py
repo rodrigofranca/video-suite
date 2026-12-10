@@ -3,7 +3,11 @@
 
     python3 scripts/obras/carregar.py              # every work
     python3 scripts/obras/carregar.py --integra    # only those read in full: no language model needed
-    python3 scripts/obras/carregar.py --resumos    # only the microbooks: needs OPENCODE_API_KEY
+    python3 scripts/obras/carregar.py --resumos    # only the microbooks
+    python3 scripts/obras/carregar.py --ao-vivo    # the microbooks written now by the model (OPENCODE_API_KEY)
+
+The microbooks' summaries are written ahead of time (scripts/obras/resumir.py,
+docs/exemplos/obras/resumos) and read in full: no language model is needed.
 
 A work already in the catalog, by title, is not sent again, but its UOL Play
 curation ("extras": year, cover, UOL link, film) is sent again every time.
@@ -33,6 +37,7 @@ def main() -> int:
     only.add_argument("--resumos", action="store_true", help="only the spoken summaries (microbooks)")
     p.add_argument("--api", default=os.environ.get("API_URL", "http://localhost:8080"))
     p.add_argument("--filme", default=os.environ.get("FILME", ""), help="asset id of a video every film plays")
+    p.add_argument("--ao-vivo", action="store_true", help="have the model write the summaries now, not the ones in resumos/")
     p.add_argument("--extras", dest="so_extras", action="store_true", help="only send the curation, narrate nothing")
     a = p.parse_args()
 
@@ -48,11 +53,14 @@ def main() -> int:
         if a.so_extras:
             print(f"{work['title']}: ainda não está no catálogo")
             continue
+        source, mode = work["file"], work["mode"]
+        if work.get("summary") and not a.ao_vivo:
+            source, mode = work["summary"], "full"  # the summary written ahead, read as it is
         out = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "send_text.py"), str(WORKS / work["file"]),
+            [sys.executable, str(ROOT / "scripts" / "send_text.py"), str(WORKS / source),
              "--title", work["title"], "--author", work["author"], "--category", work["category"],
              "--format", FORMATS[work["mode"]], "--description", work["description"],
-             "--mode", work["mode"], "--minutes", str(work["minutes"]), "--api", a.api],
+             "--mode", mode, "--minutes", str(work["minutes"] or 12), "--api", a.api],
             capture_output=True, text=True,
         )
         if out.returncode != 0:

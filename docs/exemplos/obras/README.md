@@ -1,6 +1,6 @@
 # Obras em domínio público para a demo
 
-Nove obras brasileiras do século XIX e do começo do XX, todas em domínio público no Brasil (os autores morreram há mais de 70 anos), tiradas do [Projeto Gutenberg](https://www.gutenberg.org). O endereço de cada uma está em `catalogo.json`, no campo `source`.
+Dezoito obras do século XIX e do começo do XX, brasileiras e portuguesas, todas em domínio público no Brasil (os autores morreram há mais de 70 anos), tiradas do [Projeto Gutenberg](https://www.gutenberg.org). O endereço de cada uma está em `catalogo.json`, no campo `source`.
 
 | Arquivo | Obra | Autor | Modo |
 |---|---|---|---|
@@ -13,8 +13,23 @@ Nove obras brasileiras do século XIX e do começo do XX, todas em domínio púb
 | `a-igreja-do-diabo.txt` | A Igreja do Diabo (1884) | Machado de Assis | na íntegra |
 | `teoria-do-medalhao.txt` | Teoria do Medalhão (1882) | Machado de Assis | na íntegra |
 | `o-espelho.txt` | O Espelho (1882) | Machado de Assis | na íntegra |
+| `quincas-borba.txt` | Quincas Borba (1891) | Machado de Assis | resumo |
+| `o-guarani.txt` | O Guarani (1857) | José de Alencar | resumo |
+| `inocencia.txt` | Inocência (1872) | Visconde de Taunay | resumo |
+| `a-escrava-isaura.txt` | A Escrava Isaura (1875) | Bernardo Guimarães | resumo |
+| `o-primo-basilio.txt` | O Primo Basílio (1878) | Eça de Queirós | resumo |
+| `o-crime-do-padre-amaro.txt` | O Crime do Padre Amaro (1875) | Eça de Queirós | resumo |
+| `pai-contra-mae.txt` | Pai contra Mãe (1906) | Machado de Assis | na íntegra |
+| `noite-de-almirante.txt` | Noite de Almirante (1884) | Machado de Assis | na íntegra |
+| `a-serenissima-republica.txt` | A Sereníssima República (1882) | Machado de Assis | na íntegra |
 
 Para mandar todas para o app: `make obras` (veja `docs/teste-local.md`, seção 5b).
+
+## Resumos prontos
+
+Os onze resumos estão em `resumos/`, já escritos e revisados (`scripts/obras/resumir.py`, com os mesmos prompts do worker). O `make obras` manda cada um para ser lido como está, no formato microbook: a demo não precisa de modelo de linguagem nem da `OPENCODE_API_KEY`. Para o modelo escrever na hora, como antes: `python3 scripts/obras/carregar.py --ao-vivo`.
+
+Os nomes ficaram na grafia de hoje (Peri, Ceci, Cirino, Sofia, Luísa). Os fatos centrais de cada livro foram conferidos, mas vale ouvir antes do pitch.
 
 ## Como foram preparadas
 
