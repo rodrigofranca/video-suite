@@ -59,6 +59,17 @@ type titleDTO struct {
 	DurationSeconds float64   `json:"durationSeconds"`
 	Language        string    `json:"language"`
 	CreatedAt       time.Time `json:"createdAt"`
+
+	// UOL Play.
+	Label          string         `json:"label"` // resumo, audiolivro, conto, podcast...
+	Year           int            `json:"year,omitempty"`
+	Genre          string         `json:"genre,omitempty"`
+	Featured       bool           `json:"featured,omitempty"`
+	Cover          *coverDTO      `json:"cover"`
+	UOL            *store.UOLLink `json:"uol"`
+	Film           *filmDTO       `json:"film"`
+	SessionSeconds float64        `json:"sessionSeconds,omitempty"` // the listening plus the film
+	Me             *store.Mine    `json:"me,omitempty"`             // with X-Listener
 }
 
 type chapterDTO struct {
@@ -83,6 +94,9 @@ type titleDetailDTO struct {
 	Passages []passageDTO `json:"passages"`
 	// Narrator is "provider/voice" for a narrated text; empty otherwise.
 	Narrator string `json:"narrator"`
+	// Sentences are the passages cut into sentences, for the player.
+	Sentences    []sentenceDTO `json:"sentences"`
+	SubtitlesURL *string       `json:"subtitlesUrl"`
 }
 
 func (a *api) toTitle(it store.CatalogItem) titleDTO {
@@ -118,6 +132,12 @@ func (a *api) listCatalog(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, err)
 		return
 	}
+	d, err := a.decorator(r)
+	if err != nil {
+		a.internalError(w, r, err)
+		return
+	}
+	hasFilm := q.Get("hasFilm") == "true"
 	categories, err := a.Store.CatalogCategories(r.Context())
 	if err != nil {
 		a.internalError(w, r, err)
@@ -125,7 +145,12 @@ func (a *api) listCatalog(w http.ResponseWriter, r *http.Request) {
 	}
 	titles := make([]titleDTO, 0, len(items))
 	for _, it := range items {
-		titles = append(titles, a.toTitle(it))
+		t := a.toTitle(it)
+		d.decorate(&t)
+		if hasFilm && t.Film == nil {
+			continue
+		}
+		titles = append(titles, t)
 	}
 	type categoryDTO struct {
 		Name   string `json:"name"`
@@ -159,6 +184,15 @@ func (a *api) getCatalogTitle(w http.ResponseWriter, r *http.Request) {
 	}
 	it := items[0]
 	detail := titleDetailDTO{titleDTO: a.toTitle(it), Chapters: []chapterDTO{}, Passages: []passageDTO{}}
+	d, err := a.decorator(r)
+	if err != nil {
+		a.internalError(w, r, err)
+		return
+	}
+	d.decorate(&detail.titleDTO)
+	if key, err := a.Store.ArtifactKey(ctx, id, domain.ArtifactSubtitles); err == nil {
+		detail.SubtitlesURL = a.publicURL(key)
+	}
 
 	script, err := a.Store.GetScript(ctx, id)
 	switch {
@@ -191,6 +225,7 @@ func (a *api) getCatalogTitle(w http.ResponseWriter, r *http.Request) {
 				detail.Chapters[i].End = it.DurationSeconds
 			}
 		}
+		detail.Sentences = sentencesOf(detail.Passages)
 		writeJSON(w, http.StatusOK, detail)
 		return
 	case err != nil && !errors.Is(err, store.ErrNotFound):
@@ -222,6 +257,7 @@ func (a *api) getCatalogTitle(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, err)
 		return
 	}
+	detail.Sentences = sentencesOf(detail.Passages)
 	writeJSON(w, http.StatusOK, detail)
 }
 

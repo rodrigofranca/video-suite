@@ -70,8 +70,8 @@ vozes: ## Hear every configured voice service side by side: make vozes [SERVICOS
 		$(if $(VOZES),--genders "$(VOZES)",) $(if $(TEXTO),--text "$(TEXTO)",)
 	@echo "Abra vozes/index.html no navegador para ouvir lado a lado."
 
-obras: ## Load the demo's public-domain works: make obras [QUAIS=integra|resumos]
-	@python3 scripts/obras/carregar.py $(if $(QUAIS),--$(QUAIS),)
+obras: ## Load the demo's works and their UOL Play curation: make obras [QUAIS=integra|resumos|extras] [FILME=<video asset id>]
+	@python3 scripts/obras/carregar.py $(if $(QUAIS),--$(QUAIS),) $(if $(FILME),--filme $(FILME),)
 
 jobs: ## Show an asset's steps and where they are: make jobs ID=<asset id>
 	@test -n "$(ID)" || (echo 'Usage: make jobs ID=<asset id>' && exit 1)

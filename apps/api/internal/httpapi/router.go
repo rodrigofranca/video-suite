@@ -95,6 +95,13 @@ func NewRouter(deps Deps) http.Handler {
 	mux.HandleFunc("DELETE /assets/{id}/catalog", a.deleteCatalogEntry)
 	mux.HandleFunc("GET /catalog", a.listCatalog)
 	mux.HandleFunc("GET /catalog/{id}", a.getCatalogTitle)
+	mux.HandleFunc("GET /home", a.home)
+	mux.HandleFunc("PUT /assets/{id}/extras", a.putExtras)
+	mux.HandleFunc("GET /me", a.getMe)
+	mux.HandleFunc("PUT /me/progress/{id}", a.putProgress)
+	mux.HandleFunc("PUT /me/ratings/{id}", a.putRating)
+	mux.HandleFunc("PUT /me/saved/{id}", a.putSaved)
+	mux.HandleFunc("DELETE /me/saved/{id}", a.deleteSaved)
 
 	mux.HandleFunc("POST /vignettes/upload", a.uploadVignette)
 	mux.HandleFunc("GET /vignettes", a.listVignettes)
@@ -158,13 +165,13 @@ func cors(allowed string, next http.Handler) http.Handler {
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
-		if origin != "" && origins[origin] {
+		if origin != "" && (origins[origin] || origins["*"]) {
 			h := w.Header()
 			h.Set("Access-Control-Allow-Origin", origin)
 			h.Add("Vary", "Origin")
 			if r.Method == http.MethodOptions {
 				h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-				h.Set("Access-Control-Allow-Headers", "Content-Type")
+				h.Set("Access-Control-Allow-Headers", "Content-Type, X-Listener")
 				h.Set("Access-Control-Max-Age", "600")
 				w.WriteHeader(http.StatusNoContent)
 				return

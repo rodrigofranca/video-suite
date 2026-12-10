@@ -7,7 +7,35 @@
     "mode": "summary",
     "minutes": 12,
     "description": "Bento Santiago, já velho, conta a própria vida para reconstruir a juventude, o amor por Capitu e a dúvida que o consome: teria sido traído pela mulher e pelo melhor amigo?",
-    "source": "https://www.gutenberg.org/ebooks/55752"
+    "source": "https://www.gutenberg.org/ebooks/55752",
+    "extras": {
+      "year": 1899,
+      "genre": "romance",
+      "coverLines": [
+        "DOM",
+        "CAS",
+        "MUR",
+        "RO"
+      ],
+      "coverTone": "laranja",
+      "featured": true,
+      "links": {
+        "uol": {
+          "label": "UOL Educação",
+          "url": "https://educacao.uol.com.br/",
+          "why": "Machado de Assis é presença constante nos vestibulares."
+        },
+        "film": {
+          "title": "Capitu",
+          "year": 1968,
+          "director": "Paulo César Saraceni",
+          "durationSeconds": 6300,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    }
   },
   {
     "file": "memorias-postumas-de-bras-cubas.txt",
@@ -17,7 +45,33 @@
     "mode": "summary",
     "minutes": 12,
     "description": "Um defunto autor conta a própria vida, sem pressa e sem pudor, e expõe com ironia a vaidade e o egoísmo da elite do Rio de Janeiro no século XIX.",
-    "source": "https://www.gutenberg.org/ebooks/54829"
+    "source": "https://www.gutenberg.org/ebooks/54829",
+    "extras": {
+      "year": 1881,
+      "genre": "romance",
+      "coverLines": [
+        "BRÁS",
+        "CUBAS",
+        "†"
+      ],
+      "coverTone": "escuro",
+      "links": {
+        "uol": {
+          "label": "UOL Educação",
+          "url": "https://educacao.uol.com.br/",
+          "why": "Está na lista de leituras da Unicamp 2027."
+        },
+        "film": {
+          "title": "Memórias Póstumas",
+          "year": 2001,
+          "director": "André Klotzel",
+          "durationSeconds": 6060,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    }
   },
   {
     "file": "o-cortico.txt",
@@ -27,7 +81,33 @@
     "mode": "summary",
     "minutes": 12,
     "description": "Em torno de um cortiço no Rio de Janeiro, a ambição de João Romão e a vida de dezenas de moradores mostram como o meio molda as pessoas, num dos grandes romances naturalistas do país.",
-    "source": "https://www.gutenberg.org/ebooks/69187"
+    "source": "https://www.gutenberg.org/ebooks/69187",
+    "extras": {
+      "year": 1890,
+      "genre": "romance",
+      "coverLines": [
+        "O",
+        "COR",
+        "TIÇO"
+      ],
+      "coverTone": "vermelho",
+      "links": {
+        "uol": {
+          "label": "UOL Notícias · Cotidiano",
+          "why": "Moradia e desigualdade nas cidades, hoje.",
+          "url": "https://noticias.uol.com.br/cotidiano/"
+        },
+        "film": {
+          "title": "O Cortiço",
+          "year": 1978,
+          "director": "Francisco Ramalho Jr.",
+          "durationSeconds": 6600,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    }
   },
   {
     "file": "triste-fim-de-policarpo-quaresma.txt",
@@ -37,7 +117,34 @@
     "mode": "summary",
     "minutes": 12,
     "description": "Um funcionário público nacionalista ao extremo tenta salvar o Brasil pela língua tupi, pela agricultura e pela política, e descobre o preço de levar o patriotismo a sério.",
-    "source": "https://www.gutenberg.org/ebooks/67535"
+    "source": "https://www.gutenberg.org/ebooks/67535",
+    "extras": {
+      "year": 1915,
+      "genre": "romance",
+      "coverLines": [
+        "POLI",
+        "CARPO",
+        "QUA",
+        "RESMA"
+      ],
+      "coverTone": "amarelo",
+      "links": {
+        "uol": {
+          "label": "UOL Notícias · Política",
+          "why": "Nacionalismo e poder, cem anos depois.",
+          "url": "https://noticias.uol.com.br/politica/"
+        },
+        "film": {
+          "title": "Policarpo Quaresma, Herói do Brasil",
+          "year": 1998,
+          "director": "Paulo Thiago",
+          "durationSeconds": 7200,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    }
   },
   {
     "file": "iracema.txt",
@@ -47,7 +154,32 @@
     "mode": "summary",
     "minutes": 12,
     "description": "A lenda da virgem dos lábios de mel e do guerreiro português Martim: um romance indianista sobre o encontro de dois mundos e a origem do Ceará.",
-    "source": "https://www.gutenberg.org/ebooks/67740"
+    "source": "https://www.gutenberg.org/ebooks/67740",
+    "extras": {
+      "year": 1865,
+      "genre": "romance",
+      "coverLines": [
+        "IRACEMA",
+        "AMERICA"
+      ],
+      "coverTone": "papel",
+      "links": {
+        "uol": {
+          "label": "Nossa",
+          "why": "Viagens pelo litoral do Ceará, onde a história se passa.",
+          "url": "https://www.uol.com.br/nossa/"
+        },
+        "film": {
+          "title": "Iracema",
+          "year": 1979,
+          "director": "Carlos Coimbra",
+          "durationSeconds": 5700,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    }
   },
   {
     "file": "o-alienista.txt",
@@ -57,7 +189,33 @@
     "mode": "full",
     "minutes": 0,
     "description": "Em Itaguaí, o médico Simão Bacamarte funda a Casa Verde para estudar a loucura e acaba internando a vila inteira: uma sátira sobre ciência, poder e os limites da razão. Na íntegra.",
-    "source": "https://www.gutenberg.org/ebooks/57001"
+    "source": "https://www.gutenberg.org/ebooks/57001",
+    "extras": {
+      "year": 1882,
+      "genre": "novela",
+      "coverLines": [
+        "ALI",
+        "ENI",
+        "STA"
+      ],
+      "coverTone": "amarelo",
+      "links": {
+        "uol": {
+          "label": "VivaBem",
+          "why": "Saúde mental: o que mudou desde Itaguaí.",
+          "url": "https://www.uol.com.br/vivabem/"
+        },
+        "film": {
+          "title": "Azyllo Muito Louco",
+          "year": 1970,
+          "director": "Nelson Pereira dos Santos",
+          "durationSeconds": 5100,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    }
   },
   {
     "file": "a-igreja-do-diabo.txt",
@@ -67,7 +225,25 @@
     "mode": "full",
     "minutes": 0,
     "description": "O Diabo resolve fundar a própria igreja e inverter todas as virtudes, até descobrir algo inesperado sobre os seus fiéis. Um conto curto e irônico, na íntegra.",
-    "source": "https://www.gutenberg.org/ebooks/33056"
+    "source": "https://www.gutenberg.org/ebooks/33056",
+    "extras": {
+      "year": 1884,
+      "genre": "conto",
+      "coverLines": [
+        "A",
+        "IGREJA",
+        "DO",
+        "DIABO"
+      ],
+      "coverTone": "escuro",
+      "links": {
+        "uol": {
+          "label": "UOL Educação",
+          "url": "https://educacao.uol.com.br/",
+          "why": "Machado de Assis é presença constante nos vestibulares."
+        }
+      }
+    }
   },
   {
     "file": "teoria-do-medalhao.txt",
@@ -77,7 +253,25 @@
     "mode": "full",
     "minutes": 0,
     "description": "Na noite em que o filho faz vinte e um anos, um pai ensina como subir na vida sem nunca ter uma ideia própria. Um diálogo cheio de ironia, na íntegra.",
-    "source": "https://www.gutenberg.org/ebooks/57001"
+    "source": "https://www.gutenberg.org/ebooks/57001",
+    "extras": {
+      "year": 1882,
+      "genre": "conto",
+      "coverLines": [
+        "TEO",
+        "RIA DO",
+        "MEDA",
+        "LHÃO"
+      ],
+      "coverTone": "laranja",
+      "links": {
+        "uol": {
+          "label": "UOL Economia",
+          "why": "Carreira, aparência e sucesso: o conselho do pai, hoje.",
+          "url": "https://economia.uol.com.br/"
+        }
+      }
+    }
   },
   {
     "file": "o-espelho.txt",
@@ -87,6 +281,22 @@
     "mode": "full",
     "minutes": 0,
     "description": "Numa conversa entre amigos, Jacobina defende que cada pessoa tem duas almas, uma de dentro e outra de fora, e conta o que viveu sozinho diante de um espelho. Na íntegra.",
-    "source": "https://www.gutenberg.org/ebooks/57001"
+    "source": "https://www.gutenberg.org/ebooks/57001",
+    "extras": {
+      "year": 1882,
+      "genre": "conto",
+      "coverLines": [
+        "O ES",
+        "PELHO"
+      ],
+      "coverTone": "papel",
+      "links": {
+        "uol": {
+          "label": "VivaBem",
+          "why": "Identidade e autoimagem, segundo a psicologia.",
+          "url": "https://www.uol.com.br/vivabem/"
+        }
+      }
+    }
   }
 ]

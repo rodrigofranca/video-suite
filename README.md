@@ -153,7 +153,7 @@ All settings come from environment variables; see [`.env.example`](.env.example)
 | `S3_REGION` | API, worker | `us-east-1` |
 | `S3_PUBLIC_URL` | API (playback URLs and clip download links: the address browsers reach) | `S3_ENDPOINT` |
 | `API_PORT` | API | `8080` |
-| `DASHBOARD_ORIGIN` | API (CORS: the dashboard and the listening app, separated by commas) | `http://localhost:5173,http://localhost:5174` |
+| `DASHBOARD_ORIGIN` | API (CORS: the dashboard and the listening app, separated by commas) | `http://localhost:5173,http://localhost:5174`; `*` allows any site (the Docker demo uses it, for Figma Make) |
 | `PAGE_HOSTS` | API (the sites whose articles `POST /texts` reads from a `url`, with their subdomains, separated by commas) | `uol.com.br` |
 | `PUBLIC_API_URL` | dashboard | `http://localhost:8080` |
 | `WORKER_NAME` | worker | hostname. Keep it stable so a restarted worker resumes unfinished jobs |

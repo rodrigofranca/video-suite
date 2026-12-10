@@ -5,8 +5,10 @@
     python3 scripts/obras/carregar.py --integra    # only those read in full: no language model needed
     python3 scripts/obras/carregar.py --resumos    # only the microbooks: needs OPENCODE_API_KEY
 
-A work already in the catalog, by title, is not sent again. Prints each new
-asset's ID; follow it with make jobs ID=<id>.
+A work already in the catalog, by title, is not sent again, but its UOL Play
+curation ("extras": year, cover, UOL link, film) is sent again every time.
+With --filme <asset id>, every film plays that video (the demo's placeholder).
+Prints each new asset's ID; follow it with make jobs ID=<id>.
 """
 
 from __future__ import annotations
@@ -30,15 +32,21 @@ def main() -> int:
     only.add_argument("--integra", action="store_true", help="only the works read in full")
     only.add_argument("--resumos", action="store_true", help="only the spoken summaries (microbooks)")
     p.add_argument("--api", default=os.environ.get("API_URL", "http://localhost:8080"))
+    p.add_argument("--filme", default=os.environ.get("FILME", ""), help="asset id of a video every film plays")
+    p.add_argument("--extras", dest="so_extras", action="store_true", help="only send the curation, narrate nothing")
     a = p.parse_args()
 
     with urllib.request.urlopen(a.api.rstrip("/") + "/catalog", timeout=10) as resp:
-        have = {t["title"].casefold() for t in json.load(resp).get("titles", [])}
+        have = {t["title"].casefold(): t["id"] for t in json.load(resp).get("titles", [])}
     for work in json.loads((WORKS / "catalogo.json").read_text(encoding="utf-8")):
         if (a.integra and work["mode"] != "full") or (a.resumos and work["mode"] != "summary"):
             continue
         if work["title"].casefold() in have:
-            print(f"{work['title']}: já está no catálogo")
+            put_extras(a, have[work["title"].casefold()], work)
+            print(f"{work['title']}: já está no catálogo (curadoria atualizada)")
+            continue
+        if a.so_extras:
+            print(f"{work['title']}: ainda não está no catálogo")
             continue
         out = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "send_text.py"), str(WORKS / work["file"]),
@@ -50,9 +58,23 @@ def main() -> int:
         if out.returncode != 0:
             print(f"{work['title']}: {out.stderr.strip()}", file=sys.stderr)
             return 1
+        put_extras(a, out.stdout.strip(), work)
         kind = "resumo de 12 minutos" if work["mode"] == "summary" else "na íntegra"
         print(f"{work['title']} ({kind}): {out.stdout.strip()}")
     return 0
+
+
+def put_extras(a: argparse.Namespace, asset_id: str, work: dict) -> None:
+    extras = json.loads(json.dumps(work.get("extras", {})))
+    film = extras.get("links", {}).get("film")
+    if film and a.filme:
+        film["playAssetId"] = a.filme
+    req = urllib.request.Request(
+        f"{a.api.rstrip('/')}/assets/{asset_id}/extras", method="PUT",
+        data=json.dumps(extras).encode(), headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=10):
+        pass
 
 
 if __name__ == "__main__":
