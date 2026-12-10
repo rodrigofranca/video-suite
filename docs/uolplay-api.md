@@ -1,6 +1,6 @@
 # API para as telas "Audiolivros no UOL Play"
 
-O que o front (Figma Make ou outro) chama. Base: `http://localhost:8080`, ou o endereço do túnel. O CORS aceita qualquer site.
+O que o front (Figma Make ou outro) chama. Base: `http://localhost:8080`, ou o endereço que `make tunel` imprime ([tunel.md](tunel.md)). O CORS aceita qualquer site e qualquer cabeçalho que o navegador pedir.
 
 ## Quem está ouvindo
 
@@ -94,9 +94,9 @@ Um trilho vazio não aparece.
 
 ```sh
 make demo
-make obras QUAIS=integra          # os 4 contos, sem chave, já com a curadoria
-make obras QUAIS=resumos          # os 5 resumos, com a OPENCODE_API_KEY
+make obras                        # as 18 obras, já com a curadoria, sem chave
 make obras QUAIS=extras           # só reenvia a curadoria (ano, capa, UOL, filme)
+make tunel                        # o endereço público para o Figma Make
 ```
 
 O vídeo do filme: envie um vídeo qualquer pelo painel (http://localhost:5173) e, quando ficar pronto, rode `make obras QUAIS=extras FILME=<id do vídeo>`. Todos os filmes passam a tocar esse vídeo.

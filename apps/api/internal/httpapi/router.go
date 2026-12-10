@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 
 	"ultramedia/api/internal/app"
@@ -96,6 +97,7 @@ func NewRouter(deps Deps) http.Handler {
 	mux.HandleFunc("GET /catalog", a.listCatalog)
 	mux.HandleFunc("GET /catalog/{id}", a.getCatalogTitle)
 	mux.HandleFunc("GET /home", a.home)
+	mux.Handle("/files/", filesProxy(os.Getenv("S3_ENDPOINT")))
 	mux.HandleFunc("PUT /assets/{id}/extras", a.putExtras)
 	mux.HandleFunc("GET /me", a.getMe)
 	mux.HandleFunc("PUT /me/progress/{id}", a.putProgress)
@@ -171,7 +173,11 @@ func cors(allowed string, next http.Handler) http.Handler {
 			h.Add("Vary", "Origin")
 			if r.Method == http.MethodOptions {
 				h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-				h.Set("Access-Control-Allow-Headers", "Content-Type, X-Listener")
+				if asked := r.Header.Get("Access-Control-Request-Headers"); asked != "" {
+					h.Set("Access-Control-Allow-Headers", asked) // X-Listener, ngrok-skip-browser-warning...
+				} else {
+					h.Set("Access-Control-Allow-Headers", "Content-Type, X-Listener")
+				}
 				h.Set("Access-Control-Max-Age", "600")
 				w.WriteHeader(http.StatusNoContent)
 				return

@@ -7,6 +7,8 @@ import (
 	"hash/fnv"
 	"io"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -450,4 +452,36 @@ func splitSentences(text string) []string {
 		out = append(out, s)
 	}
 	return out
+}
+
+// filesProxy serves the public bucket at /files/<bucket>/<key>, so one tunnel
+// to the API is enough for a front on another site: set S3_PUBLIC_URL to
+// <the API's public address>/files. It forwards anonymously, GET and HEAD
+// only, so the bucket's own policy still decides what is public; Range
+// requests (audio and video seeking) pass through.
+func filesProxy(endpoint string) http.Handler {
+	target, err := url.Parse(endpoint)
+	if err != nil || endpoint == "" {
+		return http.NotFoundHandler()
+	}
+	proxy := httputil.NewSingleHostReverseProxy(target)
+	proxy.ModifyResponse = func(resp *http.Response) error {
+		// The API's own CORS headers go out; the storage's would duplicate them.
+		for k := range resp.Header {
+			if strings.HasPrefix(k, "Access-Control-") {
+				resp.Header.Del(k)
+			}
+		}
+		return nil
+	}
+	return http.StripPrefix("/files", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			writeError(w, http.StatusMethodNotAllowed, "GET or HEAD only")
+			return
+		}
+		r.Header.Del("Authorization")
+		r.Header.Del("Cookie")
+		r.Host = target.Host
+		proxy.ServeHTTP(w, r)
+	}))
 }

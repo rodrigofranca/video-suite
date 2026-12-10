@@ -133,7 +133,7 @@ services:
       S3_BUCKET: ultramedia
       # The browser reads public files from the host port, not the
       # container network name.
-      S3_PUBLIC_URL: http://localhost:9000
+      S3_PUBLIC_URL: ${PUBLIC_FILES_URL:-http://localhost:9000} # scripts/tunel.sh sets it to <tunnel>/files
       DASHBOARD_ORIGIN: "*" # any site: the Figma Make front calls the API through a tunnel
       PAGE_HOSTS: ${PAGE_HOSTS:-}
     ports:

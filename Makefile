@@ -1,4 +1,4 @@
-.PHONY: help up down demo demo-logs sample sample-speech llm-check text url vozes obras jobs migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard dev-listener build test test-go test-ai test-dashboard test-listener env-check
+.PHONY: help up down demo demo-logs sample sample-speech llm-check text url vozes obras tunel tunel-checar tunel-parar jobs migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard dev-listener build test test-go test-ai test-dashboard test-listener env-check
 
 # Load local settings (copy .env.example to .env first).
 -include .env
@@ -72,6 +72,15 @@ vozes: ## Hear every configured voice service side by side: make vozes [SERVICOS
 
 obras: ## Load the demo's works and their UOL Play curation: make obras [QUAIS=integra|resumos|extras] [FILME=<video asset id>]
 	@python3 scripts/obras/carregar.py $(if $(QUAIS),--$(QUAIS),) $(if $(FILME),--filme $(FILME),)
+
+tunel: ## Public HTTPS address of the API for Figma Make: make tunel [COM=ngrok] (docs/tunel.md)
+	@scripts/tunel.sh iniciar $(or $(COM),cloudflared)
+
+tunel-checar: ## Can this network open a tunnel? (docs/tunel.md)
+	@scripts/tunel.sh checar
+
+tunel-parar: ## Close the tunnel; files go back to localhost:9000
+	@scripts/tunel.sh parar
 
 jobs: ## Show an asset's steps and where they are: make jobs ID=<asset id>
 	@test -n "$(ID)" || (echo 'Usage: make jobs ID=<asset id>' && exit 1)
