@@ -4,6 +4,8 @@ O front do Figma Make roda sem API e sem túnel: lê arquivos estáticos gerados
 
 ## 1. Gerar os arquivos (no Mac)
 
+Para o OpenCode (ou o Claude Code) fazer tudo sozinho, cole o prompt de [prompt-mock.md](prompt-mock.md).
+
 ```sh
 make demo
 make obras                 # espere os títulos ficarem ready (45 a 60 min na primeira vez)

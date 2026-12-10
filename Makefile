@@ -70,8 +70,8 @@ vozes: ## Hear every configured voice service side by side: make vozes [SERVICOS
 		$(if $(VOZES),--genders "$(VOZES)",) $(if $(TEXTO),--text "$(TEXTO)",)
 	@echo "Abra vozes/index.html no navegador para ouvir lado a lado."
 
-obras: ## Load the demo's works and their UOL Play curation: make obras [QUAIS=integra|resumos|extras] [FILME=<video asset id>]
-	@python3 scripts/obras/carregar.py $(if $(QUAIS),--$(QUAIS),) $(if $(FILME),--filme $(FILME),)
+obras: ## Load the demo's works and their UOL Play curation: make obras [QUAIS=integra|resumos|extras] [OBRAS=dom-casmurro,o-cortico] [FILME=<video asset id>]
+	@python3 scripts/obras/carregar.py $(if $(QUAIS),--$(QUAIS),) $(if $(OBRAS),--obras $(OBRAS),) $(if $(FILME),--filme $(FILME),)
 
 mock: ## Static files for Figma Make (JSON, MP3, covers) in mock/: make mock [TITULOS=dom-casmurro,o-cortico] [MAX=15]
 	@python3 scripts/mock/exportar.py $(if $(TITULOS),--titulos $(TITULOS),) $(if $(MAX),--max-minutos $(MAX),)

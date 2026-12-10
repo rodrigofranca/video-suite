@@ -15,6 +15,7 @@ Ideas agreed on but not scheduled are in the [backlog](backlog.md).
 To test listening end to end on a machine with Docker (a text narrated, the listening app, a podcast and a video in the catalog, search), follow [teste-local.md](teste-local.md), in Portuguese.
 
 A prompt to paste into Claude Code on that machine, to bring the project up and test narration with Edge and ElevenLabs, is in [prompt-local.md](prompt-local.md).
+The prompt that generates the static mock for Figma Make is in [prompt-mock.md](prompt-mock.md).
 
 ## Known differences in the PRD and roadmap
 

@@ -38,6 +38,7 @@ def main() -> int:
     p.add_argument("--api", default=os.environ.get("API_URL", "http://localhost:8080"))
     p.add_argument("--filme", default=os.environ.get("FILME", ""), help="asset id of a video every film plays")
     p.add_argument("--ao-vivo", action="store_true", help="have the model write the summaries now, not the ones in resumos/")
+    p.add_argument("--obras", default=os.environ.get("OBRAS", ""), help="only these works, by file name, comma-separated (dom-casmurro,o-cortico)")
     p.add_argument("--extras", dest="so_extras", action="store_true", help="only send the curation, narrate nothing")
     a = p.parse_args()
 
@@ -45,6 +46,8 @@ def main() -> int:
         have = {t["title"].casefold(): t["id"] for t in json.load(resp).get("titles", [])}
     for work in json.loads((WORKS / "catalogo.json").read_text(encoding="utf-8")):
         if (a.integra and work["mode"] != "full") or (a.resumos and work["mode"] != "summary"):
+            continue
+        if a.obras and Path(work["file"]).stem not in {x.strip() for x in a.obras.split(",")}:
             continue
         if work["title"].casefold() in have:
             put_extras(a, have[work["title"].casefold()], work)

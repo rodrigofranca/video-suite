@@ -32,6 +32,7 @@ Infrastructure runs in Docker: PostgreSQL, Redis, S3 (RustFS) and the LiteLLM ga
 - `docs/uolplay-api.md`: the API the UOL Play screens use.
 - `docs/tunel.md`: the public address for Figma Make, and how to check a corporate network.
 - `docs/mock-figma-make.md`: the static files for a Figma Make front without the API (`make mock`), and the text to paste into Make.
+- `docs/prompt-mock.md`: the person's prompt for running that flow end to end: narrate the demo titles (`make obras OBRAS=…`), wait for the transcription, `make mock`, validate.
 
 ## Bring it up (Docker: the default path)
 
@@ -218,7 +219,7 @@ make test-listener
 | `make text FILE=… TITLE=… [AUTHOR= CATEGORY= MODE=summary\|full MINUTES=1..30]` | Sends a text to narrate (`scripts/send_text.py`, every option of `POST /texts`) |
 | `make url URL=https://… [MODE=full MINUTES=2]` | Reads a UOL article from its address: a 2-minute summary, or the whole article with `MODE=full`. Only `uol.com.br` pages (`PAGE_HOSTS`). |
 | `make vozes [SERVICOS=edge,elevenlabs VOZES=male TEXTO="…"]` | Reads a short sample with the female and the male voice of every voice service that has its key (`TTS_<SERVICE>_API_KEY` in `.env`), into `vozes/index.html`, to compare by ear. `make text` and `make url` take `VOZ=feminina\|masculina` and `SERVICO=…`. |
-| `make obras [QUAIS=integra\|resumos\|extras] [FILME=<id>]` | Loads the 18 demo works in `docs/exemplos/obras` and their UOL Play curation, no key needed. `extras`: only the curation. `FILME=<video id>`: every film plays that video. |
+| `make obras [QUAIS=integra\|resumos\|extras] [OBRAS=a,b] [FILME=<id>]` | Loads the 18 demo works in `docs/exemplos/obras` and their UOL Play curation, no key needed. `OBRAS=`: only these files (names without `.txt`). `extras`: only the curation. `FILME=<video id>`: every film plays that video. |
 | `make mock [TITULOS=a,b] [MAX=15]` | Exports the ready titles to `mock/` for Figma Make: JSON with the time of every word, MP3 and covers (`docs/mock-figma-make.md`). Needs `make demo` up. |
 | `scripts/tunel.sh checar\|iniciar\|parar` | The public HTTPS address for Figma Make (`docs/tunel.md`). Also `make tunel`, `make tunel-checar`, `make tunel-parar`. |
 | `make jobs ID=<id>` | An asset's steps and its listening file |
