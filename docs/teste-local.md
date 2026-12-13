@@ -108,7 +108,7 @@ Abra http://localhost:5174.
 
 **Player:** confira cada item.
 
-- O trecho falado fica marcado com a barra laranja e acompanha a voz.
+- O trecho falado fica marcado com a barra laranja e acompanha a voz, e a palavra dita fica grifada em amarelo.
 - Um toque num parágrafo pula para ele.
 - Ao rolar o texto com o mouse, ele para de seguir a voz e aparece **Seguir a voz**.
 - Os botões -15 s, +30 s, capítulo anterior e próximo funcionam.
@@ -124,6 +124,10 @@ Abra http://localhost:5174.
 - **Continue ouvindo** aparece no Início.
 - A **Biblioteca** mostra quanto falta.
 - Ouça até o fim: o título vai para **Ouvidos**.
+- Na página do título, **Guardar na lista** e uma nota de 1 a 5 estrelas. Os dois aparecem na **Biblioteca**, em **Minha lista**.
+- Tudo isso fica também na API, para o identificador anônimo deste navegador. Ele está no `localStorage`, na chave `ouvir.ouvinte` (F12, Application). `curl -s localhost:8080/me -H "X-Listener: <identificador>"` mostra o que foi ouvido, guardado e avaliado.
+
+**Curadoria e sessão dupla** (depois de `make obras`): o Início mostra o destaque e os trilhos **Para ouvir** e **Ouça o livro, veja o filme**, com as capas tipográficas. A página de Dom Casmurro mostra o filme e o link para o UOL Educação. No fim do resumo aparece **Agora, o filme**. Com `make obras QUAIS=extras FILME=<id de um vídeo>`, o filme toca dentro do app.
 
 **Celular:** no Chrome, abra as ferramentas de desenvolvedor (F12) e use o modo de celular (Ctrl+Shift+M). No player, os controles ficam fixos no pé da tela.
 

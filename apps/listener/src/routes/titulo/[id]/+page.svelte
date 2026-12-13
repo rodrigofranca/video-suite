@@ -2,7 +2,8 @@
 	import { goto } from '$app/navigation';
 	import Cover from '$lib/components/Cover.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { clock, formatName, left, length, narratorName } from '$lib/listen';
+	import Stars from '$lib/components/Stars.svelte';
+	import { clock, filmHref, labelOf, left, length, narratorName, workLine } from '$lib/listen';
 	import { player } from '$lib/player.svelte';
 	import { resumeAt } from '$lib/progress';
 
@@ -12,6 +13,38 @@
 	let heard = $derived(t ? player.shelf[t.id] : undefined);
 	let resume = $derived(t ? resumeAt(player.shelf, t.id) : 0);
 	let isCurrent = $derived(!!t && player.current?.id === t.id);
+	let isSaved = $derived(!!t && !!player.saved[t.id]);
+	let problem = $state('');
+
+	// The title's own `me` stands in until the API's list arrives.
+	$effect(() => {
+		if (t) player.learn(t);
+	});
+
+	/** A chapter counts as heard when the place is past its end. */
+	function heardChapter(end: number) {
+		return !!heard && (heard.finished || heard.position >= end - 1);
+	}
+
+	async function save() {
+		if (!t) return;
+		problem = '';
+		try {
+			await player.toggleSaved(t.id);
+		} catch (e) {
+			problem = (e as Error).message;
+		}
+	}
+
+	async function rate(stars: number) {
+		if (!t) return;
+		problem = '';
+		try {
+			await player.rateTitle(t.id, stars);
+		} catch (e) {
+			problem = (e as Error).message;
+		}
+	}
 
 	function listen(at?: number) {
 		if (!t) return;
@@ -34,9 +67,10 @@
 	<article class="titulo" data-testid="title-page">
 		<div class="capa-grande"><Cover title={t} size="grande" /></div>
 		<div class="sobre">
-			<p class="olho">{formatName(t.format)}{t.category ? ' · ' + t.category : ''}</p>
+			<p class="olho">{labelOf(t)}{t.category ? ' · ' + t.category : ''}</p>
 			<h1>{t.title}</h1>
 			{#if t.author}<p class="autor">{t.author}</p>{/if}
+			{#if workLine(t)}<p class="obra" data-testid="work">{workLine(t)}</p>{/if}
 			<p class="meta">
 				{length(t.durationSeconds)}
 				{#if t.chapters.length > 1}· {t.chapters.length} capítulos{/if}
@@ -58,7 +92,15 @@
 						<Icon name="play" size={20} /> Ouvir
 					</button>
 				{/if}
+				<button class="botao secundario" aria-pressed={isSaved} onclick={save} data-testid="save">
+					{isSaved ? '✓ Na sua lista' : '+ Guardar na lista'}
+				</button>
 			</div>
+			<div class="nota">
+				<span class="rotulo" id="nota-rotulo">Sua nota</span>
+				<Stars value={player.stars[t.id] ?? 0} onrate={rate} labelledby="nota-rotulo" />
+			</div>
+			{#if problem}<p class="erro" role="alert">{problem}</p>{/if}
 			{#if t.sourceUrl}
 				<p class="fonte">
 					<a href={t.sourceUrl} target="_blank" rel="noopener" data-testid="source">Ler a matéria no UOL ↗</a>
@@ -71,6 +113,37 @@
 			{/if}
 		</div>
 	</article>
+
+	{#if t.film || t.uol}
+		<div class="pontes">
+			{#if t.film}
+				<section class="ponte filme" data-testid="film">
+					<p class="olho">Ouça o livro, veja o filme</p>
+					<h2>{t.film.title}{t.film.year ? ` (${t.film.year})` : ''}</h2>
+					<p class="meta">
+						{[t.film.director ? 'de ' + t.film.director : '', t.film.durationSeconds ? length(t.film.durationSeconds) : ''].filter(Boolean).join(' · ')}
+					</p>
+					{#if t.sessionSeconds}
+						<p>Sessão dupla: o {labelOf(t)} e depois o filme, {length(t.sessionSeconds)} ao todo.</p>
+					{/if}
+					{#if t.film.playUrl}
+						{@const href = filmHref(t)}
+						<a class="botao secundario" {href} target={href.startsWith('/') ? undefined : '_blank'} rel="noopener" data-testid="watch">
+							Ver o filme{href.startsWith('/') ? '' : ' ↗'}
+						</a>
+					{/if}
+				</section>
+			{/if}
+			{#if t.uol}
+				<section class="ponte uol" data-testid="uol">
+					<p class="olho">Continue no UOL</p>
+					<h2>{t.uol.label}</h2>
+					{#if t.uol.why}<p>{t.uol.why}</p>{/if}
+					<a class="botao secundario" href={t.uol.url} target="_blank" rel="noopener">Ir para {t.uol.label} ↗</a>
+				</section>
+			{/if}
+		</div>
+	{/if}
 
 	{#if t.description}
 		<section class="secao">
@@ -91,7 +164,7 @@
 				{#each t.chapters as c, i (i)}
 					<li>
 						<button onclick={() => listen(c.start)} aria-current={isCurrent && player.chapter === i ? 'true' : undefined}>
-							<span class="numero">{i + 1}</span>
+							<span class="numero">{#if heardChapter(c.end)}<span class="ouvido" aria-label="ouvido">✓</span>{:else}{i + 1}{/if}</span>
 							<span class="titulo">{c.title}</span>
 							<span class="meta"><time class="tempo">{clock(c.start)}</time> · {length(c.end - c.start)}</span>
 						</button>
@@ -115,7 +188,7 @@
 		gap: var(--espaco-5);
 	}
 	.capa-grande {
-		width: min(280px, 72%);
+		width: min(240px, 62%);
 		margin: 0 auto;
 	}
 	.olho {
@@ -137,6 +210,77 @@
 		gap: var(--espaco-2);
 		margin-top: var(--espaco-5);
 	}
+	.obra {
+		margin: var(--espaco-1) 0 0;
+		color: var(--esmaecido);
+	}
+	.nota {
+		display: flex;
+		align-items: center;
+		gap: var(--espaco-3);
+		margin-top: var(--espaco-4);
+	}
+	.rotulo {
+		font-size: 14px;
+		color: var(--esmaecido);
+	}
+	.erro {
+		margin: var(--espaco-2) 0 0;
+		color: var(--erro);
+	}
+	.pontes {
+		display: grid;
+		gap: var(--espaco-4);
+		margin-top: var(--espaco-8);
+	}
+	@media (min-width: 700px) {
+		.pontes {
+			grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+		}
+	}
+	.ponte {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--espaco-2);
+		padding: var(--espaco-5);
+		border: var(--traco) solid var(--borda);
+		border-radius: var(--raio-bloco);
+		background: var(--superficie);
+	}
+	.ponte p {
+		margin: 0;
+		line-height: 1.5;
+	}
+	.ponte .olho {
+		margin: 0;
+	}
+	.ponte .botao {
+		margin-top: var(--espaco-2);
+	}
+	.ponte.filme {
+		color: var(--faixa-texto);
+		background: var(--faixa);
+		border-color: var(--faixa-borda);
+	}
+	.ponte.filme .olho {
+		color: var(--amarelo);
+	}
+	.ponte.filme h2 {
+		color: var(--faixa-texto);
+	}
+	.ponte.filme .meta {
+		margin: 0;
+		color: var(--faixa-esmaecido);
+	}
+	.ponte.filme .botao {
+		color: var(--faixa);
+		background: var(--amarelo);
+		border-color: var(--amarelo);
+	}
+	.ouvido {
+		color: var(--ok);
+	}
 	.falta {
 		margin: var(--espaco-2) 0 0;
 		font-size: 14px;
@@ -151,7 +295,7 @@
 	}
 	@media (min-width: 700px) {
 		.titulo {
-			grid-template-columns: 280px minmax(0, 1fr);
+			grid-template-columns: 240px minmax(0, 1fr);
 			align-items: end;
 			gap: var(--espaco-8);
 		}

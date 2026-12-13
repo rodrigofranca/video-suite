@@ -13,6 +13,12 @@
 	let byId = $derived(new Map((data.catalog?.titles ?? []).map((t) => [t.id, t])));
 	let going = $derived(inProgress(player.shelf).map((id) => byId.get(id)).filter((t): t is Title => !!t));
 	let heard = $derived(finished(player.shelf).map((id) => byId.get(id)).filter((t): t is Title => !!t));
+	let list = $derived(
+		Object.entries(player.saved)
+			.filter(([, on]) => on)
+			.map(([id]) => byId.get(id))
+			.filter((t): t is Title => !!t)
+	);
 </script>
 
 <svelte:head>
@@ -20,13 +26,13 @@
 </svelte:head>
 
 <h1>Biblioteca</h1>
-<p class="apoio">O que você está ouvindo e o que já ouviu, neste aparelho.</p>
+<p class="apoio">O que você está ouvindo, a sua lista e o que já ouviu. Fica guardado para este navegador, sem precisar de conta.</p>
 
 {#if data.error}
 	<p class="erro" role="alert">{data.error}</p>
 {/if}
 
-{#snippet item(t: Title, done: boolean)}
+{#snippet item(t: Title, done: boolean, remove: 'progresso' | 'lista' = 'progresso')}
 	<li>
 		<a href="/titulo/{t.id}">
 			<span class="capinha"><Cover title={t} size="pequena" /></span>
@@ -38,6 +44,7 @@
 					{:else}
 						{byline(t)}
 					{/if}
+					{#if player.stars[t.id]}<span class="nota" aria-label="Sua nota: {player.stars[t.id]} de 5">· {'★'.repeat(player.stars[t.id])}</span>{/if}
 				</span>
 				{#if !done && player.shelf[t.id]}
 					<span class="progresso" role="progressbar" aria-label="Quanto já foi ouvido" aria-valuenow={Math.round((player.shelf[t.id].position / player.shelf[t.id].duration) * 100)} aria-valuemin={0} aria-valuemax={100}>
@@ -46,7 +53,11 @@
 				{/if}
 			</span>
 		</a>
-		<button class="tirar" onclick={() => player.forget(t.id)} aria-label="Tirar {t.title} da biblioteca">
+		<button
+			class="tirar"
+			onclick={() => (remove === 'lista' ? player.toggleSaved(t.id).catch(() => {}) : player.forget(t.id))}
+			aria-label={remove === 'lista' ? `Tirar ${t.title} da sua lista` : `Tirar ${t.title} da biblioteca`}
+		>
 			<Icon name="close" size={18} />
 		</button>
 	</li>
@@ -60,6 +71,17 @@
 		</ul>
 	{:else}
 		<p class="vazio">Nada pela metade. <a href="/">Escolha algo para ouvir</a>.</p>
+	{/if}
+</section>
+
+<section class="secao" data-testid="saved">
+	<header><h2>Minha lista</h2></header>
+	{#if list.length}
+		<ul class="estante">
+			{#each list as t (t.id)}{@render item(t, true, 'lista')}{/each}
+		</ul>
+	{:else}
+		<p class="vazio">Use “Guardar na lista” na página de um título para ouvir depois.</p>
 	{/if}
 </section>
 
@@ -128,6 +150,10 @@
 	.meta {
 		font-size: 13px;
 		color: var(--esmaecido);
+	}
+	.nota {
+		color: var(--laranja);
+		letter-spacing: 1px;
 	}
 	.progresso {
 		display: block;

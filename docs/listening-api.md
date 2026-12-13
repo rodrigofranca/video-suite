@@ -1,6 +1,6 @@
 # API de escuta: catálogo, curadoria e ouvintes
 
-O que um front de escuta chama (o `apps/listener`, ou um protótipo como o do Figma Make). A decisão está na [ADR 0049](adr/0049-curadoria-e-ouvintes.md). Base: `http://localhost:8080`, ou o endereço que `make tunel` imprime ([tunel.md](tunel.md)). O CORS aceita qualquer site e qualquer cabeçalho que o navegador pedir.
+O que um front de escuta chama: o `apps/listener` usa todas estas rotas ([ADR 0050](adr/0050-app-do-ouvinte-unificado.md)), e um protótipo, como o do Figma Make, pode usar as mesmas. A decisão está na [ADR 0049](adr/0049-curadoria-e-ouvintes.md). Base: `http://localhost:8080`, ou o endereço que `make tunel` imprime ([tunel.md](tunel.md)). O CORS aceita qualquer site e qualquer cabeçalho que o navegador pedir.
 
 ## Quem está ouvindo
 

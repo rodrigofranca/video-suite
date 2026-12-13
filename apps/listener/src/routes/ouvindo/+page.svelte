@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { clock, formatName, length, SPEEDS, speedName } from '$lib/listen';
+	import { clock, filmHref, indexAt, labelOf, length, sentencesIn, SPEEDS, speedName, wordsOf } from '$lib/listen';
 	import { player } from '$lib/player.svelte';
 
 	let t = $derived(player.current);
@@ -13,6 +13,34 @@
 
 	let chapterTitle = $derived(t && player.chapter >= 0 && t.chapters.length ? t.chapters[player.chapter].title : '');
 	let hasText = $derived(!!t && t.passages.length > 0);
+
+	// The passage being said, split into its words with their times, so the
+	// word being said is marked (the ouça+ prototype's reading, docs/adr/0050).
+	let words = $derived.by(() => {
+		const p = t && player.passage >= 0 ? t.passages[player.passage] : undefined;
+		return p ? sentencesIn(p, t?.sentences).flatMap(wordsOf) : [];
+	});
+	// The audio's own time, read every frame while playing: timeupdate comes
+	// only a few times a second, too slow for words.
+	let wordTime = $state(0);
+	$effect(() => {
+		wordTime = player.time;
+		if (!player.playing) return;
+		let frame = requestAnimationFrame(function tick() {
+			wordTime = player.now();
+			frame = requestAnimationFrame(tick);
+		});
+		return () => cancelAnimationFrame(frame);
+	});
+	let word = $derived(indexAt(words, wordTime));
+
+	// Where each chapter starts on the line of the whole title.
+	let marks = $derived(
+		t && t.chapters.length > 1 && player.total ? t.chapters.slice(1).map((c) => (c.start / player.total) * 100) : []
+	);
+
+	// At the end of a title with a film, the second part of the session.
+	let ended = $derived(!!t && !player.playing && player.total > 0 && player.time >= player.total - 1);
 
 	$effect(() => {
 		if (t && !hasText) view = 'capitulos';
@@ -69,7 +97,7 @@
 		<section class="painel">
 			<div class="capa"><Cover title={t} size="grande" /></div>
 			<div class="info">
-				<p class="olho">{formatName(t.format)}</p>
+				<p class="olho">{labelOf(t)}</p>
 				<h1><a href="/titulo/{t.id}">{t.title}</a></h1>
 				{#if t.author}<p class="autor">{t.author}</p>{/if}
 				{#if chapterTitle && t.chapters.length > 1}
@@ -81,6 +109,8 @@
 
 			<div class="controles">
 				<label class="so-leitor" for="posicao">Posição</label>
+				<div class="linha-tempo">
+					{#each marks as m, i (i)}<span class="marca-capitulo" style="left: {m}%" aria-hidden="true"></span>{/each}
 				<input
 					id="posicao"
 					class="posicao"
@@ -94,6 +124,7 @@
 					aria-valuetext="{clock(player.time)} de {clock(player.total)}"
 					data-testid="seek"
 				/>
+				</div>
 				<div class="tempos">
 					<time class="tempo" data-testid="time">{clock(player.time)}</time>
 					<button class="velocidade" onclick={nextSpeed} aria-label="Velocidade: {speedName(player.rate)}. Mudar" data-testid="speed">
@@ -124,6 +155,13 @@
 				</div>
 				{#if player.error}<p class="erro" role="alert">{player.error}</p>{/if}
 			</div>
+			{#if ended && t.film?.playUrl}
+				{@const href = filmHref(t)}
+				<a class="agora-filme" {href} target={href.startsWith('/') ? undefined : '_blank'} rel="noopener" data-testid="film-next">
+					<span class="olho">Sessão dupla</span>
+					<span>Agora, o filme: <strong>{t.film.title}</strong>{t.film.durationSeconds ? ' · ' + length(t.film.durationSeconds) : ''}</span>
+				</a>
+			{/if}
 		</section>
 
 		<section class="junto">
@@ -147,7 +185,11 @@
 								aria-current={i === player.passage ? 'true' : undefined}
 								onclick={() => player.seek(p.start)}
 							>
-								{p.text}
+								{#if i === player.passage && words.length}
+									{#each words as w, j (j)}<span class="palavra" class:dita={j < word} class:agora={j === word}>{w.text}</span>{' '}{/each}
+								{:else}
+									{p.text}
+								{/if}
 							</button>
 						</li>
 					{/each}
@@ -232,6 +274,49 @@
 		background: var(--fundo);
 		border-top: var(--traco) solid var(--borda);
 		box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.06);
+	}
+	.linha-tempo {
+		position: relative;
+	}
+	.marca-capitulo {
+		position: absolute;
+		top: 4px;
+		bottom: 4px;
+		width: 2px;
+		margin-left: -1px;
+		background: var(--fundo);
+		pointer-events: none;
+		z-index: 1;
+	}
+	.agora-filme {
+		display: flex;
+		flex-direction: column;
+		gap: var(--espaco-1);
+		padding: var(--espaco-4);
+		color: var(--faixa-texto);
+		text-decoration: none;
+		background: var(--faixa);
+		border-radius: var(--raio-cartao);
+	}
+	.agora-filme .olho {
+		margin: 0;
+		color: var(--amarelo);
+	}
+	.agora-filme:hover strong {
+		text-decoration: underline;
+	}
+	.palavra {
+		transition: color 0.12s;
+	}
+	.palavra:not(.dita):not(.agora) {
+		color: var(--esmaecido);
+	}
+	.palavra.agora {
+		color: var(--texto);
+		background: var(--grifo);
+		color: var(--sobre-marca);
+		border-radius: 3px;
+		box-shadow: 0 0 0 2px var(--grifo);
 	}
 	.posicao {
 		width: 100%;
@@ -395,7 +480,7 @@
 			top: var(--espaco-5);
 		}
 		.capa {
-			width: 100%;
+			width: min(260px, 100%);
 		}
 		.ouvindo {
 			padding-bottom: 0;

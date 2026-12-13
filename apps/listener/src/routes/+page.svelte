@@ -3,7 +3,8 @@
 	import { page } from '$app/state';
 	import Cover from '$lib/components/Cover.svelte';
 	import Row from '$lib/components/Row.svelte';
-	import { byFormat, byline, formatAbout, formatName } from '$lib/listen';
+	import type { Title } from '$lib/api';
+	import { byFormat, byline, formatAbout, formatName, labelOf, length, workLine } from '$lib/listen';
 	import { player } from '$lib/player.svelte';
 	import { inProgress } from '$lib/progress';
 
@@ -14,7 +15,12 @@
 	let category = $derived(page.url.searchParams.get('categoria') ?? '');
 	let shown = $derived(category ? titles.filter((t) => t.category === category) : titles);
 	let groups = $derived(byFormat(shown));
-	let featured = $derived(shown.find((t) => t.format === 'microbook') ?? shown[0]);
+	// The API's rails, but "Continue ouvindo" from what this browser knows
+	// now, so it changes as soon as something is heard.
+	let rails = $derived((data.home?.rails ?? []).filter((r) => r.id !== 'continuar'));
+	let featured = $derived<Title | undefined>(
+		data.home?.featured ?? shown.find((t) => t.featured) ?? shown.find((t) => t.format === 'microbook') ?? shown[0]
+	);
 	let going = $derived(
 		inProgress(player.shelf)
 			.map((id) => titles.find((t) => t.id === id))
@@ -53,11 +59,18 @@
 		<a class="destaque" href="/titulo/{featured.id}" data-testid="featured">
 			<div class="destaque-capa"><Cover title={featured} size="grande" /></div>
 			<div class="destaque-texto">
-				<p class="olho">{formatName(featured.format)} em destaque</p>
+				<p class="olho">Em destaque · {labelOf(featured)}{workLine(featured) ? ' · ' + workLine(featured) : ''}</p>
 				<h1>{featured.title}</h1>
 				<p class="autor">{byline(featured)}</p>
 				{#if featured.description}<p class="resumo">{featured.description}</p>{/if}
-				<span class="botao">Ouvir agora</span>
+				<span class="acoes-destaque">
+					<span class="botao">Ouvir agora</span>
+					{#if featured.film && featured.sessionSeconds}
+						<span class="sessao" data-testid="featured-session">
+							Sessão dupla com <em>{featured.film.title}</em> · {length(featured.sessionSeconds)}
+						</span>
+					{/if}
+				</span>
 			</div>
 		</a>
 	{/if}
@@ -78,6 +91,19 @@
 		</section>
 	{/if}
 
+	{#if rails.length && !category}
+		{#each rails as r (r.id)}
+			<section class="secao" data-testid="rail-{r.id}">
+				<header>
+					<div>
+						<h2>{r.title}</h2>
+						{#if r.subtitle}<p>{r.subtitle}</p>{/if}
+					</div>
+				</header>
+				<Row titles={r.items} />
+			</section>
+		{/each}
+	{:else}
 	{#each groups as g (g.format)}
 		<section class="secao" data-testid="format-{g.format}">
 			<header>
@@ -89,6 +115,7 @@
 			<Row titles={g.titles} grid={!!category} />
 		</section>
 	{/each}
+	{/if}
 {/if}
 
 <style>
@@ -112,7 +139,7 @@
 		border-radius: var(--raio-bloco);
 	}
 	.destaque-capa {
-		width: min(180px, 50%);
+		width: min(160px, 44%);
 	}
 	.destaque-capa :global(.capa) {
 		box-shadow: 0 0 0 1px var(--faixa-borda);
@@ -141,8 +168,23 @@
 		line-height: 1.5;
 		color: var(--faixa-texto);
 	}
-	.destaque .botao {
+	.acoes-destaque {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--espaco-3) var(--espaco-4);
 		margin-top: var(--espaco-5);
+	}
+	.sessao {
+		font-size: 14px;
+		color: var(--faixa-esmaecido);
+	}
+	.sessao em {
+		font-style: normal;
+		font-weight: 700;
+		color: var(--faixa-texto);
+	}
+	.destaque .botao {
 		color: var(--faixa);
 		background: var(--amarelo);
 		border-color: var(--amarelo);

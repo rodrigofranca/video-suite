@@ -16,6 +16,11 @@
 		if (audio) return player.attach(audio);
 	});
 
+	// What this listener did, kept by the API, joins what this browser knows.
+	$effect(() => {
+		player.sync();
+	});
+
 	// After a reload, the last title comes back paused, if it was not finished.
 	$effect(() => {
 		const id = player.lastId;
@@ -27,7 +32,7 @@
 
 	// Where the title was left survives closing the tab.
 	$effect(() => {
-		const save = () => player.save();
+		const save = () => player.save(true, true);
 		window.addEventListener('pagehide', save);
 		return () => window.removeEventListener('pagehide', save);
 	});
