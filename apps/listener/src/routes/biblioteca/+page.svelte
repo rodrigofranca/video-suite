@@ -44,7 +44,7 @@
 					{:else}
 						{byline(t)}
 					{/if}
-					{#if player.stars[t.id]}<span class="nota" aria-label="Sua nota: {player.stars[t.id]} de 5">· {'★'.repeat(player.stars[t.id])}</span>{/if}
+					{#if player.stars[t.id]}<span class="nota" aria-label="Sua nota: {player.stars[t.id]} de 5">{'★'.repeat(player.stars[t.id])}</span>{/if}
 				</span>
 				{#if !done && player.shelf[t.id]}
 					<span class="progresso" role="progressbar" aria-label="Quanto já foi ouvido" aria-valuenow={Math.round((player.shelf[t.id].position / player.shelf[t.id].duration) * 100)} aria-valuemin={0} aria-valuemax={100}>
@@ -152,6 +152,7 @@
 		color: var(--esmaecido);
 	}
 	.nota {
+		display: block;
 		color: var(--laranja);
 		letter-spacing: 1px;
 	}

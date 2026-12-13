@@ -1,6 +1,7 @@
 // The one player of the app (docs/adr/0046). The audio element lives in the
 // layout, so a title keeps playing from screen to screen; every screen reads
 // and drives it through this object.
+import { untrack } from 'svelte';
 import { browser } from '$app/environment';
 import { getMe, putProgress, putRating, setSaved, type Title, type TitleDetail } from './api';
 import { APP_NAME, chapterAt, nextChapterStart, passageAt, picture, previousChapterStart, SPEEDS } from './listen';
@@ -78,9 +79,13 @@ class Player {
 
 	/** What a title's page shows before GET /me answered: the title's own `me`. */
 	learn(t: Title) {
-		if (this.synced || !t.me) return;
-		if (t.me.stars) this.stars = { ...this.stars, [t.id]: t.me.stars };
-		if (t.me.saved) this.saved = { ...this.saved, [t.id]: true };
+		// Called from a page's effect: reading the lists it writes would make
+		// that effect depend on them and run again forever.
+		untrack(() => {
+			if (this.synced || !t.me) return;
+			if (t.me.stars) this.stars = { ...this.stars, [t.id]: t.me.stars };
+			if (t.me.saved) this.saved = { ...this.saved, [t.id]: true };
+		});
 	}
 
 	/** Rates a title, 1 to 5; the same stars again take the rating away. */
