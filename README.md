@@ -132,6 +132,7 @@ Open http://localhost:5173, click **Enviar vídeo**, pick an MP4 and watch the s
 | `make build` | Build all Go modules |
 | `make migrate-down` | Revert all migrations |
 | `make demo` / `make demo-logs` | Run everything in Docker / follow its API and worker logs |
+| `make demo-api` | Start only the REST API and the media worker, without the AI stack (`AI_ENABLED=false`); see [docs/subir-api.md](docs/subir-api.md) |
 | `make sample` | Create `samples/sample.mp4` (tone, no speech) with the worker image's FFmpeg |
 | `make sample-speech` | Create `samples/speech.mp4` with synthetic English speech (needs a local FFmpeg with flite, as on Ubuntu/Debian) |
 | `make url URL=https://noticias.uol.com.br/...` | Read a UOL article from its address ([ADR 0047](docs/adr/0047-uol-articles-from-their-address.md)): a 2-minute summary, or `MODE=full` for the whole article |
@@ -155,6 +156,7 @@ All settings come from environment variables; see [`.env.example`](.env.example)
 | `API_PORT` | API | `8080` |
 | `DASHBOARD_ORIGIN` | API (CORS: the dashboard and the listening app, separated by commas) | `http://localhost:5173,http://localhost:5174`; `*` allows any site (the Docker demo uses it, for Figma Make) |
 | `PAGE_HOSTS` | API (the sites whose articles `POST /texts` reads from a `url`, with their subdomains, separated by commas) | `uol.com.br` |
+| `AI_ENABLED` | API (`false` runs without the AI stack: uploads keep only the media steps, `POST /texts` is refused, AI jobs cannot be re-run) | `true` |
 | `PUBLIC_API_URL` | dashboard | `http://localhost:8080` |
 | `WORKER_NAME` | worker | hostname. Keep it stable so a restarted worker resumes unfinished jobs |
 | `WORKER_TEMP_DIR` | workers (work files) | system temp dir |

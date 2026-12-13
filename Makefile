@@ -1,4 +1,4 @@
-.PHONY: help up down demo demo-logs sample sample-speech llm-check text url vozes obras mock tunel tunel-checar tunel-parar jobs migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard dev-listener build test test-go test-ai test-dashboard test-listener env-check
+.PHONY: help up down demo demo-api demo-logs sample sample-speech llm-check text url vozes obras mock tunel tunel-checar tunel-parar jobs migrate migrate-down dev-api dev-worker dev-ai-worker dev-dashboard dev-listener build test test-go test-ai test-dashboard test-listener env-check
 
 # Load local settings (copy .env.example to .env first).
 -include .env
@@ -23,6 +23,10 @@ down: ## Stop and remove all containers, including the demo stack (data volumes 
 demo: ## Build and start everything in Docker; open http://localhost:5173 (dashboard) and :5174 (listening app)
 	docker compose --profile app up -d --build --wait
 	@echo "UltraMedia is running: dashboard http://localhost:5173, listening app http://localhost:5174, API http://localhost:8080"
+
+demo-api: ## Start only the REST API and the media worker, without the AI stack (AI_ENABLED=false); docs/subir-api.md
+	AI_ENABLED=false docker compose up -d --build --wait postgres redis storage storage-init migrate api worker
+	@echo "APIs running: API http://localhost:8080 (add 'dashboard listener' to the command to serve the fronts)"
 
 demo-logs: ## Follow the API and worker logs of the demo stack
 	docker compose --profile app logs -f api worker ai-worker litellm

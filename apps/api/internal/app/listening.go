@@ -187,10 +187,17 @@ type CreateText struct {
 	// Pages reads an article from its address; nil when the API reads none.
 	Pages PageReader
 	Log   *slog.Logger
+	// SkipAI refuses to narrate a text (AI_ENABLED=false): write-script and
+	// speech synthesis both run on the AI worker, so a text cannot be produced
+	// without it.
+	SkipAI bool
 	clock
 }
 
 func (uc CreateText) Run(ctx context.Context, req TextRequest) (string, error) {
+	if uc.SkipAI {
+		return "", fail(Unavailable, "narrating a text needs the AI stack (write-script and speech synthesis); this API is running with AI_ENABLED=false")
+	}
 	if strings.TrimSpace(req.URL) != "" {
 		var err error
 		if req, err = uc.fromPage(ctx, req); err != nil {
@@ -263,7 +270,7 @@ func (uc CreateText) Run(ctx context.Context, req TextRequest) (string, error) {
 		SizeBytes: int64(len(text)), Checksum: hex.EncodeToString(sum[:])}
 	script := domain.Script{AssetID: asset.ID, Mode: mode, Minutes: minutes, Language: language, Voice: voice,
 		Provider: provider, Gender: gender}
-	jobs, err := pipelineJobs(subject{AssetID: asset.ID, SourceKey: key, Kind: jobcontracts.KindText}, uc.now(), uc.newID)
+	jobs, err := pipelineJobs(subject{AssetID: asset.ID, SourceKey: key, Kind: jobcontracts.KindText}, uc.SkipAI, uc.now(), uc.newID)
 	if err == nil {
 		err = uc.Writer.CompleteUploadWith(ctx, src, jobs, &entry, &script)
 	}

@@ -85,6 +85,17 @@ func texter(f *fakeWriter, files *fakeFiles) CreateText {
 	return CreateText{Writer: f, Files: files, clock: fixedClock()}
 }
 
+func TestCreateTextWithoutAIRefuses(t *testing.T) {
+	f, files := newWriter(), newFiles()
+	tc := texter(f, files)
+	tc.SkipAI = true
+	before := len(f.assets)
+	_, err := tc.Run(context.Background(), TextRequest{Text: "O Alienista"})
+	if kindOf(err) != Unavailable || len(f.assets) != before || len(f.completed) != 0 {
+		t.Fatalf("err = %v, %d assets (before %d), %d jobs", err, len(f.assets), before, len(f.completed))
+	}
+}
+
 func TestCreateTextStoresItAndStartsTheTextPipeline(t *testing.T) {
 	f, files := newWriter(), newFiles()
 	req := TextRequest{

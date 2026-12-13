@@ -34,7 +34,11 @@ type Deps struct {
 	AllowedOrigin string
 	// Pages reads news articles for POST /texts with a url; nil for none.
 	Pages app.PageReader
-	Log   *slog.Logger
+	// SkipAI starts the API without the AI stack (AI_ENABLED=false): uploads
+	// create only the media steps, POST /texts is refused, and AI jobs cannot
+	// be run again by hand, so nothing waits for the ai-worker.
+	SkipAI bool
+	Log    *slog.Logger
 }
 
 type api struct {
@@ -133,9 +137,9 @@ func NewRouter(deps Deps) http.Handler {
 // (docs/adr/0034), which the store writes and the relay sends.
 func (a *api) wire() {
 	db, files, log := a.Store, a.Storage, a.Log
-	a.uploads = app.UploadVideo{Assets: db, Files: files, Log: log, MaxBytes: a.MaxUploadBytes}
+	a.uploads = app.UploadVideo{Assets: db, Files: files, Log: log, MaxBytes: a.MaxUploadBytes, SkipAI: a.SkipAI}
 	a.videoDeletes = app.DeleteVideo{Assets: db, Writer: db, Files: files, Log: log}
-	a.reruns = app.RerunJob{Assets: db, Jobs: db, Log: log}
+	a.reruns = app.RerunJob{Assets: db, Jobs: db, Log: log, SkipAI: a.SkipAI}
 	a.clipCreates = app.CreateClip{Assets: db, Clips: db, Metadata: db, Speech: db, Writer: db, Log: log}
 	a.clipEdits = app.EditClip{Assets: db, Clips: db, Metadata: db, Writer: db, Log: log}
 	a.clipDeletes = app.DeleteClip{Assets: db, Writer: db, Files: files, Log: log}
@@ -143,7 +147,7 @@ func (a *api) wire() {
 	a.presets = app.SavePreset{Brand: db, Writer: db}
 	a.presetDeletes = app.DeletePreset{Writer: db}
 	a.library = app.Library{Store: db, Files: files, Log: log}
-	a.texts = app.CreateText{Writer: db, Files: files, Pages: a.Pages, Log: log}
+	a.texts = app.CreateText{Writer: db, Files: files, Pages: a.Pages, Log: log, SkipAI: a.SkipAI}
 	a.catalog = app.SaveCatalogEntry{Assets: db, Catalog: db}
 	a.catalogRemoves = app.RemoveCatalogEntry{Catalog: db}
 }

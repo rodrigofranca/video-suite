@@ -17,6 +17,11 @@ To test listening end to end on a machine with Docker (a text narrated, the list
 A prompt to paste into Claude Code on that machine, to bring the project up and test narration with Edge and ElevenLabs, is in [prompt-local.md](prompt-local.md).
 The prompt that generates the static mock for Figma Make is in [prompt-mock.md](prompt-mock.md).
 
+Two runbooks for bringing the stacks up on their own:
+
+- [subir-api.md](subir-api.md): the REST API and the media worker, **without** the AI stack (the API does not call the Python worker; they talk through PostgreSQL, Redis Streams and S3).
+- [subir-ia.md](subir-ia.md): the AI stack (`ai-worker` + LiteLLM gateway), either together with everything (`make demo`) or separately, pointing at the Postgres, Redis and S3 of an API running elsewhere.
+
 ## Known differences in the PRD and roadmap
 
 These parts of the PRD v0.1 and the roadmap are superseded:

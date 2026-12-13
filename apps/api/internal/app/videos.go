@@ -95,8 +95,12 @@ func jobInput(jobType string, s subject) ([]byte, error) {
 
 // pipelineJobs builds one pending job per step of the asset kind's pipeline,
 // in order, with distinct times that keep the order when the jobs are listed.
-func pipelineJobs(s subject, base time.Time, newID func() string) ([]domain.Job, error) {
+// With skipAI it leaves out the steps the AI worker runs (AI_ENABLED=false).
+func pipelineJobs(s subject, skipAI bool, base time.Time, newID func() string) ([]domain.Job, error) {
 	steps := jobcontracts.PipelineFor(s.Kind)
+	if skipAI {
+		steps = jobcontracts.MediaPipeline(s.Kind)
+	}
 	jobs := make([]domain.Job, 0, len(steps))
 	for i, jobType := range steps {
 		payload, err := jobInput(jobType, s)
@@ -141,6 +145,9 @@ type UploadVideo struct {
 	Files    Files
 	Log      *slog.Logger
 	MaxBytes int64
+	// SkipAI leaves the AI steps out of the pipeline (AI_ENABLED=false): the
+	// media worker alone still makes the asset playable and listenable.
+	SkipAI bool
 	clock
 }
 
@@ -192,7 +199,7 @@ func (uc UploadVideo) Run(ctx context.Context, req UploadRequest) (string, error
 
 	src := domain.Source{ID: uc.newID(), AssetID: asset.ID, StorageKey: key, MimeType: format.mime,
 		SizeBytes: body.n, Checksum: hex.EncodeToString(body.hash.Sum(nil))}
-	jobs, err := pipelineJobs(subject{AssetID: asset.ID, SourceKey: key, Kind: format.kind}, uc.now(), uc.newID)
+	jobs, err := pipelineJobs(subject{AssetID: asset.ID, SourceKey: key, Kind: format.kind}, uc.SkipAI, uc.now(), uc.newID)
 	if err == nil {
 		err = uc.Assets.CompleteUpload(ctx, src, jobs)
 	}
@@ -288,6 +295,9 @@ type RerunJob struct {
 	Assets Assets
 	Jobs   Jobs
 	Log    *slog.Logger
+	// SkipAI refuses to run an AI step by hand (AI_ENABLED=false): with no AI
+	// worker it would wait forever. The media steps still run.
+	SkipAI bool
 	clock
 }
 
@@ -300,6 +310,9 @@ func (uc RerunJob) Run(ctx context.Context, assetID, jobType string) (domain.Job
 	case !kind.Rerun:
 		return domain.Job{}, &Error{Kind: Invalid, Err: ErrNotRerunnable,
 			Msg: fmt.Sprintf("%s jobs cannot be run again by hand: they run when a clip is exported", kind.Name)}
+	}
+	if uc.SkipAI && kind.Worker == jobcontracts.WorkerAI {
+		return domain.Job{}, fail(Invalid, "AI jobs are disabled on this API (AI_ENABLED=false)")
 	}
 	if err := assetExists(ctx, uc.Assets, assetID); err != nil {
 		return domain.Job{}, err

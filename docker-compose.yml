@@ -136,6 +136,8 @@ services:
       S3_PUBLIC_URL: ${PUBLIC_FILES_URL:-http://localhost:9000} # scripts/tunel.sh sets it to <tunnel>/files
       DASHBOARD_ORIGIN: "*" # any site: the Figma Make front calls the API through a tunnel
       PAGE_HOSTS: ${PAGE_HOSTS:-}
+      # false: the API runs without the AI stack (docs/subir-api.md).
+      AI_ENABLED: ${AI_ENABLED:-true}
     ports:
       - "8080:8080"
     depends_on: &app-deps

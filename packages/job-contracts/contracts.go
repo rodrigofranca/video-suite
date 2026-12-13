@@ -317,6 +317,23 @@ func PipelineFor(kind string) []string {
 	return Pipeline
 }
 
+// MediaPipeline returns a kind's pipeline without the steps that run on the
+// AI worker, for an API started with AI_ENABLED=false: the media worker alone
+// still makes the asset playable and gives it a listening file, while
+// transcription, analysis, clip suggestion and face tracking are left out.
+// It keeps PipelineFor's order.
+func MediaPipeline(kind string) []string {
+	steps := PipelineFor(kind)
+	media := make([]string, 0, len(steps))
+	for _, step := range steps {
+		if t, ok := Lookup(step); ok && t.Worker == WorkerAI {
+			continue
+		}
+		media = append(media, step)
+	}
+	return media
+}
+
 // PlayableStep names the step that makes an asset of a kind playable, and
 // so decides whether it is ready or failed (docs/adr/0003): the HLS
 // encoding for a video, the listening file for the others.
