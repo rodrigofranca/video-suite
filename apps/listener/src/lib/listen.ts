@@ -160,3 +160,65 @@ export function narratorName(narrator: string): string {
 	const name = SERVICE_NAMES[service] ?? service;
 	return voice && service !== 'tone' ? `${name}, ${voice}` : name;
 }
+
+/** What the screens call a title: the curation's label, else its format. */
+export function labelOf(t: Pick<Title, 'format' | 'label'>): string {
+	return t.label || formatName(t.format).toLowerCase();
+}
+
+/** "Romance · 1899", the line about the work, when the curation has it. */
+export function workLine(t: Pick<Title, 'genre' | 'year'>): string {
+	return [t.genre ? t.genre[0].toUpperCase() + t.genre.slice(1) : '', t.year ? String(t.year) : ''].filter(Boolean).join(' · ');
+}
+
+/** The tones of a drawn cover. A title whose curation chose none gets one
+ * of the brand's, always the same. */
+export const TONES = ['amarelo', 'laranja', 'vermelho', 'papel', 'escuro'] as const;
+export type CoverTone = (typeof TONES)[number];
+export function toneOf(t: Pick<Title, 'id' | 'cover'>): CoverTone {
+	const asked = t.cover?.tone;
+	if (asked && (TONES as readonly string[]).includes(asked)) return asked as CoverTone;
+	const c = coverColor(t.id);
+	return c === 'faixa' ? 'escuro' : c;
+}
+
+/** The sentences of a passage: those the API split it into, by time, or the
+ * passage itself. */
+export function sentencesIn(p: Passage, sentences: readonly Passage[] | undefined): Passage[] {
+	const inside = (sentences ?? []).filter(
+		(s) => s.chapter === p.chapter && s.start >= p.start - 0.01 && s.end <= p.end + 0.01
+	);
+	return inside.length ? inside : [p];
+}
+
+export interface TimedWord {
+	text: string;
+	start: number;
+	end: number;
+}
+
+/** The words of a sentence with when each is said. The API times sentences,
+ * not words: the sentence's time is shared by the letters of each word, a
+ * pause counted after a comma or a full stop (as the ouça+ prototype did). */
+export function wordsOf(s: Pick<Passage, 'text' | 'start' | 'end'>): TimedWord[] {
+	const tokens = s.text.split(/\s+/).filter(Boolean);
+	if (!tokens.length) return [];
+	const weight = (w: string) =>
+		Math.max(1, (w.match(/[\p{L}\p{N}]/gu) ?? []).length) + (/[.!?…]["»”)]?$/.test(w) ? 3 : /[,;:]$/.test(w) ? 2 : 0);
+	const weights = tokens.map(weight);
+	const total = weights.reduce((a, b) => a + b, 0);
+	const span = Math.max(0, s.end - s.start);
+	let at = s.start;
+	return tokens.map((text, i) => {
+		const start = at;
+		at = i === tokens.length - 1 ? s.end : at + (span * weights[i]) / total;
+		return { text, start, end: at };
+	});
+}
+
+/** Where "Ver o filme" goes: the app's film page when the film is a video of
+ * this platform (an HLS playlist), else the streaming service's address. */
+export function filmHref(t: Pick<Title, 'id' | 'film'>): string {
+	const url = t.film?.playUrl ?? '';
+	return /\.m3u8(\?|$)/.test(url) ? `/filme/${t.id}` : url;
+}

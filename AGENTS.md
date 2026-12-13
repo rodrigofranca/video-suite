@@ -26,7 +26,7 @@ Infrastructure runs in Docker: PostgreSQL, Redis, S3 (RustFS) and the LiteLLM ga
 
 - `README.md`: architecture, API table, configuration.
 - `CONTEXT.md`: the glossary.
-- `docs/adr/`: decisions, in Portuguese. Listening is in 0045 (pipeline, narration, catalog), 0046 (the listening app), 0047 (UOL articles by link), 0048 (voice kind and several voice services) and 0049 (curation, listeners, the API without the AI stack).
+- `docs/adr/`: decisions, in Portuguese. Listening is in 0045 (pipeline, narration, catalog), 0046 (the listening app), 0047 (UOL articles by link), 0048 (voice kind and several voice services) 0049 (curation, listeners, the API without the AI stack) and 0050 (one listening app using them).
 - `docs/teste-local.md`: the manual test, in Portuguese.
 - `docs/prompt-local.md`: the person's prompt for bringing it up, loading the books and opening the tunnel.
 - `docs/listening-api.md`: the routes a listening front uses (catalog, curation, listeners).

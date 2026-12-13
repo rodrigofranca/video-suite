@@ -2,13 +2,15 @@
 // layout, so a title keeps playing from screen to screen; every screen reads
 // and drives it through this object.
 import { browser } from '$app/environment';
-import type { TitleDetail } from './api';
+import { getMe, putProgress, putRating, setSaved, type Title, type TitleDetail } from './api';
 import { APP_NAME, chapterAt, nextChapterStart, passageAt, picture, previousChapterStart, SPEEDS } from './listen';
 import * as progress from './progress';
 
 const RATE_KEY = 'ouvir.velocidade';
 const LAST_KEY = 'ouvir.ultimo';
 const SAVE_EVERY_MS = 5000;
+// The API hears where the listener is less often than the browser does.
+const SEND_EVERY_MS = 10000;
 
 class Player {
 	/** The title loaded, playing or paused; null before the first. */
@@ -22,6 +24,12 @@ class Player {
 	error = $state('');
 	/** Where each title was left (lib/progress). */
 	shelf = $state<progress.Shelf>({});
+	/** This listener's ratings (1 to 5) and saved list, kept by the API. */
+	stars = $state<Record<string, number>>({});
+	saved = $state<Record<string, boolean>>({});
+	/** Whether the API answered GET /me: before that, the app shows what this
+	 * browser knows. */
+	synced = $state(false);
 
 	passage = $derived(this.current ? passageAt(this.current.passages, this.time) : -1);
 	chapter = $derived(this.current?.chapters.length ? chapterAt(this.current.chapters, this.time) : -1);
@@ -30,6 +38,7 @@ class Player {
 	#audio: HTMLAudioElement | null = null;
 	#seekOnLoad: number | null = null;
 	#savedAt = 0;
+	#sentAt = 0;
 	// Whether the title was played or moved since it was loaded: only then is
 	// its place recorded (a title brought back after a reload is not).
 	#moved = false;
@@ -39,6 +48,64 @@ class Player {
 		this.shelf = progress.read(localStorage);
 		const r = Number(localStorage.getItem(RATE_KEY));
 		if ((SPEEDS as readonly number[]).includes(r)) this.rate = r;
+	}
+
+	/** Joins this browser's places with the API's and reads the ratings and
+	 * the saved list (docs/adr/0050). Without the API, the browser's stay. */
+	async sync() {
+		if (!browser) return;
+		try {
+			const me = await getMe();
+			const server = progress.fromServer([...me.listening, ...me.finished]);
+			const { shelf, send } = progress.merge(this.shelf, server);
+			this.shelf = shelf;
+			progress.write(localStorage, shelf);
+			for (const id of send) {
+				const p = shelf[id];
+				putProgress(id, p.position, p.finished).catch(() => {});
+			}
+			const stars: Record<string, number> = {};
+			for (const t of me.rated) if (t.me?.stars) stars[t.id] = t.me.stars;
+			const saved: Record<string, boolean> = {};
+			for (const t of me.saved) saved[t.id] = true;
+			this.stars = stars;
+			this.saved = saved;
+			this.synced = true;
+		} catch {
+			// The API is away or older: the places of this browser are enough.
+		}
+	}
+
+	/** What a title's page shows before GET /me answered: the title's own `me`. */
+	learn(t: Title) {
+		if (this.synced || !t.me) return;
+		if (t.me.stars) this.stars = { ...this.stars, [t.id]: t.me.stars };
+		if (t.me.saved) this.saved = { ...this.saved, [t.id]: true };
+	}
+
+	/** Rates a title, 1 to 5; the same stars again take the rating away. */
+	async rateTitle(id: string, stars: number) {
+		const before = this.stars[id] ?? 0;
+		const next = stars === before ? 0 : stars;
+		this.stars = { ...this.stars, [id]: next };
+		try {
+			await putRating(id, next);
+		} catch {
+			this.stars = { ...this.stars, [id]: before };
+			throw new Error('Não foi possível guardar a nota agora.');
+		}
+	}
+
+	/** Puts a title in the listener's list, or takes it out. */
+	async toggleSaved(id: string) {
+		const next = !this.saved[id];
+		this.saved = { ...this.saved, [id]: next };
+		try {
+			await setSaved(id, next);
+		} catch {
+			this.saved = { ...this.saved, [id]: !next };
+			throw new Error('Não foi possível mudar a sua lista agora.');
+		}
 	}
 
 	/** Connects the layout's audio element; returns what disconnects it. */
@@ -67,12 +134,12 @@ class Player {
 			waiting: () => (this.waiting = true),
 			pause: () => {
 				this.playing = false;
-				this.save();
+				this.save(true);
 			},
 			ended: () => {
 				this.playing = false;
 				this.time = this.total;
-				this.save();
+				this.save(true);
 			},
 			error: () => {
 				this.playing = false;
@@ -135,6 +202,12 @@ class Player {
 		this.#mediaSessionMetadata(title);
 	}
 
+	/** The audio's time right now, finer than `time` (which follows the
+	 * audio's timeupdate, a few times a second): for the word being said. */
+	now(): number {
+		return this.#audio?.currentTime ?? this.time;
+	}
+
 	toggle() {
 		const audio = this.#audio;
 		if (!audio || !this.current) return;
@@ -174,17 +247,26 @@ class Player {
 		if (browser) localStorage.setItem(RATE_KEY, String(r));
 	}
 
-	/** Records where the current title is. */
-	save() {
+	/** Records where the current title is: in the browser each time, in the
+	 * API every few seconds, and at once when send is true (a pause, the end,
+	 * the tab closing). */
+	save(send = false, leaving = false) {
 		this.#savedAt = Date.now();
 		if (!this.current || !browser || !this.#moved) return;
 		this.shelf = progress.record(this.shelf, this.current.id, this.time, this.total);
 		progress.write(localStorage, this.shelf);
+		const p = this.shelf[this.current.id];
+		if (p && (send || Date.now() - this.#sentAt > SEND_EVERY_MS)) {
+			this.#sentAt = Date.now();
+			putProgress(this.current.id, p.position, p.finished, leaving).catch(() => {});
+		}
 	}
 
+	/** Takes a title out of what is being heard, here and in the API. */
 	forget(id: string) {
 		this.shelf = progress.forget(this.shelf, id);
 		if (browser) progress.write(localStorage, this.shelf);
+		putProgress(id, 0, false).catch(() => {});
 	}
 
 	// The lock screen and the headphones' buttons.

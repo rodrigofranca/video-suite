@@ -1,5 +1,8 @@
-// Where each title was left, kept in the browser (localStorage): the app has
-// no accounts (docs/adr/0046).
+// Where each title was left. Kept in the browser (localStorage), so the app
+// answers at once and works offline, and in the API for this listener's
+// anonymous id (docs/adr/0049 and 0050): the two are joined when the app
+// opens, the newer place winning.
+import type { Mine } from './api';
 
 export interface Progress {
 	position: number;
@@ -71,4 +74,35 @@ export function finished(shelf: Shelf): string[] {
 		.filter(([, p]) => p.finished)
 		.sort((a, b) => b[1].at - a[1].at)
 		.map(([id]) => id);
+}
+
+/** The places the API keeps (the titles of GET /me), as a shelf. */
+export function fromServer(titles: readonly { id: string; durationSeconds: number; me?: Mine | null }[]): Shelf {
+	const shelf: Shelf = {};
+	for (const t of titles) {
+		if (!t.me || !(t.durationSeconds > 0)) continue;
+		shelf[t.id] = {
+			position: t.me.position,
+			duration: t.durationSeconds,
+			at: Date.parse(t.me.updatedAt ?? '') || 0,
+			finished: t.me.finished
+		};
+	}
+	return shelf;
+}
+
+/** This browser's shelf joined with the API's: for each title the newer
+ * place wins. send lists the titles whose newer place is only here, to be
+ * sent to the API (a place kept before the API knew this listener, too). */
+export function merge(local: Shelf, server: Shelf): { shelf: Shelf; send: string[] } {
+	const shelf: Shelf = { ...server };
+	const send: string[] = [];
+	for (const [id, p] of Object.entries(local)) {
+		const s = server[id];
+		if (!s || p.at > s.at) {
+			shelf[id] = p;
+			send.push(id);
+		}
+	}
+	return { shelf, send };
 }
