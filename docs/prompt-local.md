@@ -1,14 +1,15 @@
 # Prompt para o agente local (OpenCode ou Claude Code)
 
-Para subir o projeto no Mac, carregar os audiolivros e validar o túnel para o Figma Make.
+Para subir o projeto no Mac, carregar os audiolivros e, se precisar, validar o túnel para um front hospedado fora (o Figma Make, por exemplo).
 
 ## Antes
 
 1. Docker Desktop instalado e aberto, com pelo menos 8 GB de memória (Settings, Resources).
 2. O repositório atualizado:
    ```sh
-   git clone https://github.com/rodrigofranca/hacka26-uol.git   # ou, se já tem: git pull
-   cd hacka26-uol
+   git clone https://github.com/rodrigofranca/video-suite.git   # ou, se já tem: git pull
+   cd video-suite
+   git checkout ccr-47cb680e-02l5qu   # enquanto o trabalho não está no main
    ```
 3. O OpenCode instalado (`curl -fsSL https://opencode.ai/install | bash`; veja opencode.ai/docs). Abra-o na pasta do repositório com `opencode`. Ele lê o `AGENTS.md` sozinho. **Não rode `/init`**, que reescreveria esse arquivo.
 4. Para o túnel: `brew install cloudflared`.
@@ -18,7 +19,7 @@ Nenhuma chave é necessária: a voz é o Edge, e os resumos já estão escritos.
 ---
 
 ```text
-Suba o projeto neste Mac, carregue os audiolivros e valide o túnel para o Figma Make. Siga o AGENTS.md e me responda em português. Confira cada passo antes de seguir.
+Suba o projeto neste Mac, carregue os audiolivros e valide o túnel. Siga o AGENTS.md e me responda em português. Confira cada passo antes de seguir.
 
 1. Confira a máquina como está no AGENTS.md: Docker, portas livres, espaço em disco e memória do Docker Desktop. Se algo estiver faltando, me diga o quê e espere.
 2. Prepare o .env: crie a partir do .env.example se não existir e garanta TTS_PROVIDER=edge. Nunca mostre, copie ou comite o .env.
@@ -42,4 +43,4 @@ Cuidados:
 - **Fechar o túnel:** `make tunel-parar`. Para reabrir: `make tunel`. O endereço muda a cada vez.
 - **O filme da sessão dupla:** envie um vídeo qualquer pelo painel e rode `make obras QUAIS=extras FILME=<id do vídeo>`.
 - **Outra voz:** `SERVICO=elevenlabs` em `make text` (seção 5d de [teste-local.md](teste-local.md)). A cota gratuita da ElevenLabs não dá para os livros inteiros.
-- **Detalhes:** a API em [uolplay-api.md](uolplay-api.md), o túnel em [tunel.md](tunel.md).
+- **Detalhes:** a API em [listening-api.md](listening-api.md), o túnel em [tunel.md](tunel.md).

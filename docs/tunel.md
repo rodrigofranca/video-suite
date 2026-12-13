@@ -49,7 +49,7 @@ Para fechar: `make tunel-parar`. A API volta a servir os arquivos em `localhost:
 ## 3. No Figma Make
 
 - **Endereço da API:** o que o script imprimiu, como `https://algo.trycloudflare.com`.
-- **Rotas e formatos:** em `docs/uolplay-api.md`.
+- **Rotas e formatos:** em `docs/listening-api.md`.
 - **Ouvinte:** cada pedido leva o cabeçalho `X-Listener` com um identificador aleatório guardado no navegador.
 - **Áudio:** `audioUrl` toca direto num `<audio>`. O filme (`film.playUrl`), quando termina em `.m3u8`, precisa do hls.js no Chrome.
 - **Com ngrok gratuito:** mande também o cabeçalho `ngrok-skip-browser-warning: true` nos `fetch`. O `<audio>` não manda cabeçalhos, então a tela de aviso do ngrok pode impedir o som. Se a validação do áudio falhar com o ngrok, use o Cloudflare ou o plano C.

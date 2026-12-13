@@ -1,4 +1,4 @@
--- UOL Play: what the screens need beyond the catalog entry (curation), and
+-- Curation (ADR 0049): what the listening screens need beyond the catalog entry (curation), and
 -- what each listener does (progress, rating, saved list), by an anonymous id.
 CREATE TABLE title_extras (
     asset_id    UUID PRIMARY KEY REFERENCES media_assets(id) ON DELETE CASCADE,

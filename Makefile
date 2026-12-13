@@ -74,13 +74,13 @@ vozes: ## Hear every configured voice service side by side: make vozes [SERVICOS
 		$(if $(VOZES),--genders "$(VOZES)",) $(if $(TEXTO),--text "$(TEXTO)",)
 	@echo "Abra vozes/index.html no navegador para ouvir lado a lado."
 
-obras: ## Load the demo's works and their UOL Play curation: make obras [QUAIS=integra|resumos|extras] [OBRAS=dom-casmurro,o-cortico] [FILME=<video asset id>]
+obras: ## Load the demo's works and their curation: make obras [QUAIS=integra|resumos|extras] [OBRAS=dom-casmurro,o-cortico] [FILME=<video asset id>]
 	@python3 scripts/obras/carregar.py $(if $(QUAIS),--$(QUAIS),) $(if $(OBRAS),--obras $(OBRAS),) $(if $(FILME),--filme $(FILME),)
 
-mock: ## Static files for Figma Make (JSON, MP3, covers) in mock/: make mock [TITULOS=dom-casmurro,o-cortico] [MAX=15]
+mock: ## Static files for a front-end prototype without the API (Figma Make, say) (JSON, MP3, covers) in mock/: make mock [TITULOS=dom-casmurro,o-cortico] [MAX=15]
 	@python3 scripts/mock/exportar.py $(if $(TITULOS),--titulos $(TITULOS),) $(if $(MAX),--max-minutos $(MAX),)
 
-tunel: ## Public HTTPS address of the API for Figma Make: make tunel [COM=ngrok] (docs/tunel.md)
+tunel: ## Public HTTPS address of the local API, for a front hosted elsewhere: make tunel [COM=ngrok] (docs/tunel.md)
 	@scripts/tunel.sh iniciar $(or $(COM),cloudflared)
 
 tunel-checar: ## Can this network open a tunnel? (docs/tunel.md)

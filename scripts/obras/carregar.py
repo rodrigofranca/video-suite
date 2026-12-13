@@ -9,7 +9,7 @@
 The microbooks' summaries are written ahead of time (scripts/obras/resumir.py,
 docs/exemplos/obras/resumos) and read in full: no language model is needed.
 
-A work already in the catalog, by title, is not sent again, but its UOL Play
+A work already in the catalog, by title, is not sent again, but its
 curation ("extras": year, cover, UOL link, film) is sent again every time.
 With --filme <asset id>, every film plays that video (the demo's placeholder).
 Prints each new asset's ID; follow it with make jobs ID=<id>.

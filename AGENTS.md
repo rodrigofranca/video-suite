@@ -6,9 +6,9 @@ Do not run OpenCode's `/init` here: it would rewrite this file.
 
 ## What this is
 
-UltraMedia: a video platform turned into a listening platform for a hackathon: books in audio inside UOL Play ("Audiolivros no UOL Play"). Spoken summaries of about 12 minutes (microbooks), short stories read in full, each with a link to UOL and the film the book became ("sessão dupla"). Podcasts, documentaries and UOL articles can join the same catalog.
+UltraMedia: a video platform (upload, HLS, transcription, chapters, search, AI analysis) that also became a listening platform: texts narrated by a voice service, spoken summaries of books (microbooks), stories read in full, podcasts, documentaries and UOL articles in one catalog. Each title can carry curation (year, cover, a link to UOL, the film the book became) and each listener their progress, rating and saved list (ADR 0049).
 
-The screens are being made in Figma Make and call this API through a tunnel: the routes are in `docs/uolplay-api.md`, the tunnel in `docs/tunel.md`.
+A front hosted elsewhere (a Figma Make prototype, say) reaches the local API through a tunnel (`docs/tunel.md`), or reads a static export of the catalog (`make mock`).
 
 | Part | Path | Stack |
 |---|---|---|
@@ -26,12 +26,13 @@ Infrastructure runs in Docker: PostgreSQL, Redis, S3 (RustFS) and the LiteLLM ga
 
 - `README.md`: architecture, API table, configuration.
 - `CONTEXT.md`: the glossary.
-- `docs/adr/`: decisions, in Portuguese. Listening is in 0045 (pipeline, narration, catalog), 0046 (the listening app), 0047 (UOL articles by link) and 0048 (voice kind and several voice services).
+- `docs/adr/`: decisions, in Portuguese. Listening is in 0045 (pipeline, narration, catalog), 0046 (the listening app), 0047 (UOL articles by link), 0048 (voice kind and several voice services) and 0049 (curation, listeners, the API without the AI stack).
 - `docs/teste-local.md`: the manual test, in Portuguese.
 - `docs/prompt-local.md`: the person's prompt for bringing it up, loading the books and opening the tunnel.
-- `docs/uolplay-api.md`: the API the UOL Play screens use.
-- `docs/tunel.md`: the public address for Figma Make, and how to check a corporate network.
-- `docs/mock-figma-make.md`: the static files for a Figma Make front without the API (`make mock`), and the text to paste into Make.
+- `docs/listening-api.md`: the routes a listening front uses (catalog, curation, listeners).
+- `docs/subir-api.md` and `docs/subir-ia.md`: the API and the media worker without the AI stack, and the AI stack on its own.
+- `docs/tunel.md`: a public address for the local API, and how to check a corporate network.
+- `docs/mock-figma-make.md`: the static export for a front without the API (`make mock`), and the text to paste into Figma Make.
 - `docs/prompt-mock.md`: the person's prompt for running that flow end to end: narrate the demo titles (`make obras OBRAS=…`), wait for the transcription, `make mock`, validate.
 
 ## Bring it up (Docker: the default path)
@@ -150,14 +151,14 @@ When `ready`, `curl -s localhost:8080/catalog` lists the title, and http://local
 make obras
 ```
 
-- Sends the 18 works in `docs/exemplos/obras` (11 summaries already written, 7 stories read in full) with their UOL Play curation: year, cover, UOL link, film. No key needed.
+- Sends the 18 works in `docs/exemplos/obras` (11 summaries already written, 7 stories read in full) with their curation: year, cover, UOL link, film. No key needed.
 - Narration with Edge takes 45 to 60 minutes in all; O Alienista alone takes 5 to 10. It runs in the background: check with `make jobs ID=<id>` or `curl -s localhost:8080/catalog`.
 - Running it again sends only what is missing and refreshes the curation.
-- Check the UOL Play screens' data: `curl -s localhost:8080/home` lists the featured title and the rails.
+- Check the curation: `curl -s localhost:8080/home` lists the featured title and the rails.
 
 ### 7. The tunnel (only when the person asks)
 
-For the Figma Make front: `scripts/tunel.sh checar` first (it says whether this network can open a tunnel), then `scripts/tunel.sh iniciar`. It prints the public address to paste into Figma Make. Follow `docs/tunel.md`; if both tunnels are blocked, tell the person the options there (phone hotspot, localhost in Chrome) and let them choose.
+For a front hosted elsewhere (Figma Make, say): `scripts/tunel.sh checar` first (it says whether this network can open a tunnel), then `scripts/tunel.sh iniciar`. It prints the public address to give that front. Follow `docs/tunel.md`; if both tunnels are blocked, tell the person the options there (phone hotspot, localhost in Chrome) and let them choose.
 
 ### 8. Hand over
 
@@ -165,7 +166,7 @@ Tell the person:
 
 - the URLs: listening app http://localhost:5174, dashboard http://localhost:5173, API http://localhost:8080;
 - the sample title is in the app;
-- how many of the 18 works are ready, and that `curl -s localhost:8080/home` shows the UOL Play rails;
+- how many of the 18 works are ready, and that `curl -s localhost:8080/home` shows the rails;
 - the tunnel address, if one was opened;
 - the next tests are in `docs/teste-local.md`.
 
@@ -219,9 +220,9 @@ make test-listener
 | `make text FILE=… TITLE=… [AUTHOR= CATEGORY= MODE=summary\|full MINUTES=1..30]` | Sends a text to narrate (`scripts/send_text.py`, every option of `POST /texts`) |
 | `make url URL=https://… [MODE=full MINUTES=2]` | Reads a UOL article from its address: a 2-minute summary, or the whole article with `MODE=full`. Only `uol.com.br` pages (`PAGE_HOSTS`). |
 | `make vozes [SERVICOS=edge,elevenlabs VOZES=male TEXTO="…"]` | Reads a short sample with the female and the male voice of every voice service that has its key (`TTS_<SERVICE>_API_KEY` in `.env`), into `vozes/index.html`, to compare by ear. `make text` and `make url` take `VOZ=feminina\|masculina` and `SERVICO=…`. |
-| `make obras [QUAIS=integra\|resumos\|extras] [OBRAS=a,b] [FILME=<id>]` | Loads the 18 demo works in `docs/exemplos/obras` and their UOL Play curation, no key needed. `OBRAS=`: only these files (names without `.txt`). `extras`: only the curation. `FILME=<video id>`: every film plays that video. |
-| `make mock [TITULOS=a,b] [MAX=15]` | Exports the ready titles to `mock/` for Figma Make: JSON with the time of every word, MP3 and covers (`docs/mock-figma-make.md`). Needs `make demo` up. |
-| `scripts/tunel.sh checar\|iniciar\|parar` | The public HTTPS address for Figma Make (`docs/tunel.md`). Also `make tunel`, `make tunel-checar`, `make tunel-parar`. |
+| `make obras [QUAIS=integra\|resumos\|extras] [OBRAS=a,b] [FILME=<id>]` | Loads the 18 demo works in `docs/exemplos/obras` and their curation, no key needed. `OBRAS=`: only these files (names without `.txt`). `extras`: only the curation. `FILME=<video id>`: every film plays that video. |
+| `make mock [TITULOS=a,b] [MAX=15]` | Exports the ready titles to `mock/` for a front without the API (Figma Make, say): JSON with the time of every word, MP3 and covers (`docs/mock-figma-make.md`). Needs `make demo` up. |
+| `scripts/tunel.sh checar\|iniciar\|parar` | A public HTTPS address for the local API (`docs/tunel.md`). Also `make tunel`, `make tunel-checar`, `make tunel-parar`. |
 | `make jobs ID=<id>` | An asset's steps and its listening file |
 | `make llm-check` | Checks `OPENCODE_API_KEY` through the gateway. Prints `OK`. |
 | `curl -X PUT localhost:8080/assets/<id>/catalog -H 'Content-Type: application/json' -d '{"title":"…","format":"podcast"}'` | Puts an uploaded sound file or video in the listening catalog |

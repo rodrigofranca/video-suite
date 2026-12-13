@@ -48,7 +48,7 @@ Só interessam as variáveis abaixo (todas têm um valor de desenvolvimento em `
 | `S3_PUBLIC_URL` | API | Endereço que o navegador usa para ler HLS/capas (no Docker, `http://localhost:9000`) |
 | `S3_REGION` | API, worker | Padrão `us-east-1` |
 | `API_PORT` | API | Padrão `8080` |
-| `DASHBOARD_ORIGIN` | API | CORS: os fronts, separados por vírgula; `*` libera qualquer site (o demo usa `*` para o Figma Make) |
+| `DASHBOARD_ORIGIN` | API | CORS: os fronts, separados por vírgula; `*` libera qualquer site (o demo usa `*`, para fronts hospedados fora) |
 | `PAGE_HOSTS` | API | Sites cujas matérias `POST /texts` lê de um `url` (padrão `uol.com.br`) |
 | `PUBLIC_API_URL` | fronts | Endereço da API usado no build dos fronts |
 | `WORKER_NAME` | worker | Nome estável, para retomar o job em andamento após reiniciar |
@@ -106,7 +106,7 @@ Se quiser os fronts: `make dev-dashboard` (:5173) e `make dev-listener` (:5174).
 ```sh
 curl -s localhost:8080/healthz                 # {"status":"ok"}
 curl -s localhost:8080/catalog                 # {"titles":[...],"categories":[...],"formats":[...]}
-curl -s localhost:8080/home                    # vitrine do UOL Play (destaque e trilhos)
+curl -s localhost:8080/home                    # vitrine (destaque e trilhos)
 curl -s -o /dev/null -w '%{http_code}\n' localhost:5173   # 200, se subiu o painel
 curl -s -o /dev/null -w '%{http_code}\n' localhost:5174   # 200, se subiu o app do ouvinte
 ```
@@ -119,7 +119,7 @@ O console do armazenamento fica em http://localhost:9001 (usuário e senha `ultr
 |---|---|
 | Upload de vídeo → metadados, thumbnail, **HLS/playback**, arquivo de escuta | ✅ |
 | Upload de áudio (podcast) → metadados, **áudio para ouvir** | ✅ |
-| Catálogo e rotas do UOL Play (`/home`, `/catalog`, `/catalog/{id}`, `/me`, `/assets/{id}/extras`) | ✅ (só leem o banco) |
+| Catálogo, curadoria e ouvintes (`/home`, `/catalog`, `/catalog/{id}`, `/me`, `/assets/{id}/extras`) | ✅ (só leem o banco) |
 | Transcrição, legendas, resumo/análise, sugestão de cortes, rostos | ❌ ficam `pending` |
 | `POST /texts` (narrar texto, livro ou matéria) | ❌ sem o flag trava no Roteiro (a narração é TTS na IA); com `AI_ENABLED=false` é recusado com erro |
 | Descrição de um título pelo resumo da análise | cai no `description` curado |

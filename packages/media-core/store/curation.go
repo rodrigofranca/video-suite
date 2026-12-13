@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// ---- UOL Play: curation per title and what each listener does ----
+// ---- Curation per title and what each listener does (ADR 0049) ----
 
 // UOLLink is where a title continues on UOL.
 type UOLLink struct {
@@ -27,7 +27,7 @@ type Film struct {
 	Director        string  `json:"director"`
 	DurationSeconds float64 `json:"durationSeconds"`
 	ImageURL        string  `json:"imageUrl"`
-	// PlayURL is where the film plays (UOL Play); PlayAssetID, a video on
+	// PlayURL is where the film plays (a streaming service); PlayAssetID, a video on
 	// this platform played in its place (the demo's placeholder).
 	PlayURL     string `json:"playUrl"`
 	PlayAssetID string `json:"playAssetId"`
@@ -39,7 +39,7 @@ type Links struct {
 	Film *Film    `json:"film,omitempty"`
 }
 
-// Extras are what the UOL Play screens show beyond the catalog entry.
+// Extras are what the listening screens show beyond the catalog entry.
 type Extras struct {
 	AssetID    string   `json:"-"`
 	Year       int      `json:"year"`

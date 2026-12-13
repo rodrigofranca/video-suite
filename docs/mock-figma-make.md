@@ -20,7 +20,7 @@ Sai a pasta `mock/`:
 | `home.json` | O destaque e os trilhos do Início |
 | `titulos/<slug>.json` | Um título: capítulos, frases e o tempo de cada palavra |
 | `audios/<slug>.mp3` | O áudio, mono, 48 kbps (um resumo de 12 min tem uns 4 MB). Cortado em `MAX` minutos (15 por padrão), no fim de uma frase |
-| `capas/<slug>.svg` | A capa tipográfica, 3:4, nas cores do UOL Play |
+| `capas/<slug>.svg` | A capa tipográfica, 3:4, nas cores da curadoria |
 
 - As 18 capas já estão no repositório, em `mock/capas`. Para gerá-las de novo sem a API: `python3 scripts/mock/exportar.py --so-capas`.
 - Os tempos das palavras vêm da transcrição (Whisper), que roda depois da narração. Se um título for exportado antes dela, os tempos são estimados pelo tamanho das palavras. Nesse caso, rode `make mock` de novo mais tarde.

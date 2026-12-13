@@ -19,7 +19,7 @@ import (
 	"ultramedia/media-core/store"
 )
 
-// UOL Play: the screens of "Audiolivros no UOL Play". Curation per title
+// Curation and listeners (ADR 0049). Curation per title
 // (PUT /assets/{id}/extras), the home rails (GET /home), and what each
 // listener does, by an anonymous id in the X-Listener header (or ?listener=).
 
@@ -34,8 +34,8 @@ type filmDTO struct {
 	Director        string  `json:"director"`
 	DurationSeconds float64 `json:"durationSeconds"`
 	ImageURL        string  `json:"imageUrl"`
-	// PlayURL is what to play when the summary ends: a UOL Play address or
-	// an HLS playlist (.m3u8) on this platform.
+	// PlayURL is what to play when the summary ends: a streaming service's
+	// address or an HLS playlist (.m3u8) on this platform.
 	PlayURL string `json:"playUrl"`
 }
 
@@ -102,7 +102,7 @@ func autoCover(title string) *coverDTO {
 	return &coverDTO{Lines: words, Tone: tones[h.Sum32()%uint32(len(tones))]}
 }
 
-// decorator fills the UOL Play fields of titles, once per request.
+// decorator fills the curation and listener fields of titles, once per request.
 type decorator struct {
 	a      *api
 	ctx    context.Context

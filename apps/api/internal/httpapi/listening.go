@@ -60,7 +60,7 @@ type titleDTO struct {
 	Language        string    `json:"language"`
 	CreatedAt       time.Time `json:"createdAt"`
 
-	// UOL Play.
+	// Curation and listener state (ADR 0049).
 	Label          string         `json:"label"` // resumo, audiolivro, conto, podcast...
 	Year           int            `json:"year,omitempty"`
 	Genre          string         `json:"genre,omitempty"`

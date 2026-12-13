@@ -1,6 +1,6 @@
-# API para as telas "Audiolivros no UOL Play"
+# API de escuta: catálogo, curadoria e ouvintes
 
-O que o front (Figma Make ou outro) chama. Base: `http://localhost:8080`, ou o endereço que `make tunel` imprime ([tunel.md](tunel.md)). O CORS aceita qualquer site e qualquer cabeçalho que o navegador pedir.
+O que um front de escuta chama (o `apps/listener`, ou um protótipo como o do Figma Make). A decisão está na [ADR 0049](adr/0049-curadoria-e-ouvintes.md). Base: `http://localhost:8080`, ou o endereço que `make tunel` imprime ([tunel.md](tunel.md)). O CORS aceita qualquer site e qualquer cabeçalho que o navegador pedir.
 
 ## Quem está ouvindo
 

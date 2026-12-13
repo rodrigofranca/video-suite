@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exports the narrated catalog as static files for a front made in Figma Make:
+"""Exports the narrated catalog as static files for a front-end prototype (Figma Make, for one) with no API:
 no API, no tunnel. Run it after make obras, with make demo up.
 
     python3 scripts/mock/exportar.py                       # every ready title
@@ -10,7 +10,7 @@ Writes, in mock/ (see docs/mock-figma-make.md):
     home.json               the featured title and the rails, as GET /home
     titulos/<slug>.json     each title, as GET /catalog/{id}, with the time of every word
     audios/<slug>.mp3       mono, 48 kbps; cut at --max-minutos
-    capas/<slug>.svg        the typographic cover (3:4), in the UOL Play colors
+    capas/<slug>.svg        the typographic cover (3:4), in the curation colors
 
 The words' times come from the transcription (Whisper), when it ran; the
 text shown is always the script's. Only the Python standard library; the
@@ -33,7 +33,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# The UOL Play covers: background, text, border (from the design).
+# The cover tones: background, text, border (from the design).
 TONES = {
     "amarelo": ("#ffcc00", "#121316", "#ffcc00"),
     "laranja": ("#ff8200", "#121316", "#ff8200"),
@@ -286,7 +286,7 @@ def main() -> int:
     (out / "home.json").write_text(json.dumps({"featured": featured, "rails": rails}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
-    print(f"\n{len(done)} títulos em {out} ({size / 1e6:.1f} MB). Como usar no Figma Make: docs/mock-figma-make.md")
+    print(f"\n{len(done)} títulos em {out} ({size / 1e6:.1f} MB). Como usar num protótipo: docs/mock-figma-make.md")
     return 0 if done else 1
 
 

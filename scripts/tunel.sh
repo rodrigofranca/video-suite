@@ -116,7 +116,7 @@ validar() { # url: the checks a browser would make
   fi
   echo
   echo "Endereço da API para o Figma Make: $url"
-  echo "Cada pedido leva o cabeçalho X-Listener; veja docs/uolplay-api.md."
+  echo "Cada pedido leva o cabeçalho X-Listener; veja docs/listening-api.md."
   echo "O túnel fica aberto até: scripts/tunel.sh parar (ou make tunel-parar)."
 }
 
