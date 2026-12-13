@@ -42,15 +42,27 @@ func Publish(send Sender) Handler {
 	}
 }
 
-// SettleAsset makes the asset ready when its HLS job is done, and failed
-// when it failed (docs/adr/0003). Other jobs leave the asset as it is.
+// SettleAsset makes the asset ready when the step that makes it playable is
+// done, and failed when it failed (docs/adr/0003): the HLS job for a video,
+// the listening file for a sound file or a text (docs/adr/0045). Other jobs
+// leave the asset as it is.
 func SettleAsset(ctx context.Context, tx store.EventTx, e domain.Event) error {
 	job, err := tx.GetJob(ctx, e.JobID)
-	if errors.Is(err, store.ErrNotFound) || (err == nil && job.Type != jobcontracts.JobTypeTranscodeHLS) {
+	if errors.Is(err, store.ErrNotFound) || (err == nil && job.Type != jobcontracts.JobTypeTranscodeHLS && job.Type != jobcontracts.JobTypePackageAudio) {
 		return nil
 	}
 	if err != nil {
 		return err
+	}
+	asset, err := tx.GetAsset(ctx, job.AssetID)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if jobcontracts.PlayableStep(asset.Kind) != job.Type {
+		return nil
 	}
 	status := domain.AssetReady
 	if job.Status == domain.JobFailed {
@@ -60,9 +72,9 @@ func SettleAsset(ctx context.Context, tx store.EventTx, e domain.Event) error {
 }
 
 // QueueNext queues the asset's next pending job once a job ends, done or
-// failed: the next step of the pipeline, or a job waiting for it
-// (jobcontracts.NextJobType). A failure does not stop the pipeline
-// (docs/adr/0009).
+// failed: the nearest later step the asset has pending (each kind runs
+// some of the steps), or a job waiting for it (jobcontracts.NextJobTypes).
+// A failure does not stop the pipeline (docs/adr/0009).
 func QueueNext(ctx context.Context, tx store.EventTx, e domain.Event) error {
 	job, err := tx.GetJob(ctx, e.JobID)
 	if errors.Is(err, store.ErrNotFound) {
@@ -71,16 +83,21 @@ func QueueNext(ctx context.Context, tx store.EventTx, e domain.Event) error {
 	if err != nil {
 		return err
 	}
-	nextType, ok := jobcontracts.NextJobType(job.Type)
-	if !ok {
-		return nil
+	var next domain.Job
+	found := false
+	for _, nextType := range jobcontracts.NextJobTypes(job.Type) {
+		next, err = tx.NextPendingJob(ctx, job.AssetID, nextType)
+		if errors.Is(err, store.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		found = true
+		break
 	}
-	next, err := tx.NextPendingJob(ctx, job.AssetID, nextType)
-	if errors.Is(err, store.ErrNotFound) {
+	if !found {
 		return nil // nothing waits, as after a job run again on its own
-	}
-	if err != nil {
-		return err
 	}
 	if err := tx.QueueJob(ctx, next); err != nil {
 		return err

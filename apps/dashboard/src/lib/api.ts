@@ -271,6 +271,10 @@ export interface AssetDetail extends Asset {
 	jobs: Job[];
 	artifacts: Artifact[];
 	playback: Playback | null;
+	/** What the asset is: a video, a sound file or a text to narrate (docs/adr/0045). */
+	kind?: 'video' | 'audio' | 'text';
+	/** The file to listen to, once it is ready; null before. */
+	listen?: { url: string; durationSeconds: number } | null;
 	subtitles: Subtitles[];
 	/** What the language model used for this video, in total and per job type. */
 	aiUsage: AIUsage & { byAction: AIUsageGroup[] };
@@ -409,6 +413,15 @@ async function sendJSON<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: st
 	if (!res.ok) throw new ApiError(body.error ?? `O pedido falhou (${res.status}).`, res.status);
 	return body as T;
 }
+
+/** Sends a UOL article's address to be read in full or summarized
+ * (docs/adr/0047); the page fills the title, author, category and cover. */
+export const createTextFromUrl = (
+	url: string,
+	mode: 'summary' | 'full',
+	minutes = 0,
+	voice: { gender?: 'female' | 'male'; provider?: string } = {}
+) => postJSON<{ assetId: string }>('/texts', { url, mode, minutes, ...voice });
 
 /** Deletes a video, its clips and every stored file. */
 export const deleteAsset = (assetId: string) => sendJSON<void>('DELETE', `/assets/${encodeURIComponent(assetId)}`);

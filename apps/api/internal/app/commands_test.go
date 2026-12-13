@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/png"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 
@@ -31,6 +32,8 @@ type fakeWriter struct {
 	metadata  []byte
 	nameTaken bool
 	inUse     bool
+	entry     *domain.CatalogEntry
+	script    *domain.Script
 }
 
 func newWriter() *fakeWriter {
@@ -186,6 +189,19 @@ func TestUploadStoresTheFileAndStartsThePipeline(t *testing.T) {
 	}
 	if len(f.queued) != 1 || f.queued[0].ID != f.completed[0].ID || f.queued[0].Type != jobcontracts.Pipeline[0] {
 		t.Fatalf("queued %+v, want only the first job", f.queued)
+	}
+}
+
+func TestUploadWithoutAILeavesOutTheAIJobs(t *testing.T) {
+	f, files := newWriter(), newFiles()
+	up := uploader(f, files)
+	up.SkipAI = true
+	if _, err := up.Run(context.Background(), UploadRequest{Filename: "talk.mp4", Body: bytes.NewReader(mp4)}); err != nil {
+		t.Fatal(err)
+	}
+	got, want := types(f.completed), jobcontracts.MediaPipeline(jobcontracts.KindVideo)
+	if !slices.Equal(got, want) {
+		t.Fatalf("jobs %v, want %v", got, want)
 	}
 }
 

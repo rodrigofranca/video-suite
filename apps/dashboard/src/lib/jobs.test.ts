@@ -39,6 +39,8 @@ describe('jobs', () => {
 
 	it('says how encoding goes', () => {
 		expect(encodingText(undefined)).toMatch(/aparece aqui quando a codificação terminar/);
+		expect(encodingText(undefined, 'text')).toMatch(/narração/);
+		expect(encodingText(undefined, 'audio')).toMatch(/o áudio aparece aqui/);
 		expect(encodingText(job('transcode-hls', 'running'))).toBe('Codificando o vídeo…');
 		expect(encodingText(job('transcode-hls', 'running', { progress: 42 }))).toBe('Codificando o vídeo… 42%');
 	});

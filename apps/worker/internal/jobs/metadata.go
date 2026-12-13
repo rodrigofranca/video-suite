@@ -22,7 +22,7 @@ func (m Media) ExtractMetadata(ctx context.Context, job Job, in jobcontracts.Ext
 	}
 
 	job.Log.Info("running ffprobe on the source", "key", in.StorageKey)
-	raw, s, err := ffmpeg.Probe(ctx, url, in.StorageKey)
+	raw, s, err := ffmpeg.ProbeAny(ctx, url, in.StorageKey)
 	if err != nil {
 		return err
 	}

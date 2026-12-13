@@ -106,9 +106,27 @@ func Summarize(raw []byte) (Summary, error) {
 		}
 	}
 	if s.VideoCodec == "" {
-		return s, errors.New("the file has no video stream")
+		return s, ErrNoVideo
 	}
 	return s, nil
+}
+
+// ErrNoVideo: the file has no picture. Probe and Summarize still return
+// what they found, so a sound file can be read (ProbeAny).
+var ErrNoVideo = errors.New("the file has no video stream")
+
+// ProbeAny is Probe for a file with a picture, sound or both (a video, a
+// sound file or a narration, docs/adr/0045). It fails only when the file has
+// neither.
+func ProbeAny(ctx context.Context, input, name string) ([]byte, Summary, error) {
+	raw, s, err := Probe(ctx, input, name)
+	if errors.Is(err, ErrNoVideo) {
+		if s.AudioCodec == "" {
+			return nil, s, errors.New("the file has no video or audio stream")
+		}
+		return raw, s, nil
+	}
+	return raw, s, err
 }
 
 // replaceFilename sets format.filename in ffprobe's output to name.

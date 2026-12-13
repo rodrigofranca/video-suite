@@ -31,8 +31,16 @@ storage-data/
 
 # Generated sample videos
 samples/
+vozes/
 
 # Python
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Redis snapshots of a local redis-server
+dump.rdb
+.tunel/
+
+# make mock: the audio is large; the JSON and the covers can be committed
+mock/audios/

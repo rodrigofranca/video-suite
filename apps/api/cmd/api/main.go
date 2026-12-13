@@ -8,12 +8,14 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 
 	"ultramedia/api/internal/httpapi"
+	"ultramedia/api/internal/page"
 	"ultramedia/media-core/db"
 	"ultramedia/media-core/outbox"
 	"ultramedia/media-core/storage"
@@ -49,7 +51,15 @@ func run(log *slog.Logger) error {
 	}
 	origin := os.Getenv("DASHBOARD_ORIGIN")
 	if origin == "" {
-		origin = "http://localhost:5173"
+		origin = "http://localhost:5173,http://localhost:5174"
+	}
+	// AI_ENABLED=false runs the API without the AI stack (docs/subir-api.md):
+	// uploads keep only the media steps and POST /texts is refused, so no job
+	// waits for the ai-worker. It is on unless explicitly turned off.
+	aiEnabled := true
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("AI_ENABLED"))) {
+	case "false", "0", "no", "off":
+		aiEnabled = false
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -102,7 +112,11 @@ func run(log *slog.Logger) error {
 			Store:         st,
 			Storage:       files,
 			AllowedOrigin: origin,
-			Log:           log,
+			// Only these sites' articles are read (docs/adr/0047).
+			Pages: page.New(os.Getenv("PAGE_HOSTS")),
+			Log:   log,
+			// AI_ENABLED=false: no AI steps, no texts (docs/subir-api.md).
+			SkipAI: !aiEnabled,
 		}),
 		// Only the header read is time-limited here: uploads of up to 2GB need
 		// long request bodies, so the upload handler enforces its own limits.

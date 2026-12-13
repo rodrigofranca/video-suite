@@ -1,0 +1,609 @@
+[
+  {
+    "file": "dom-casmurro.txt",
+    "title": "Dom Casmurro",
+    "author": "Machado de Assis",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "Bento Santiago, já velho, conta a própria vida para reconstruir a juventude, o amor por Capitu e a dúvida que o consome: teria sido traído pela mulher e pelo melhor amigo?",
+    "source": "https://www.gutenberg.org/ebooks/55752",
+    "extras": {
+      "year": 1899,
+      "genre": "romance",
+      "coverLines": [
+        "DOM",
+        "CAS",
+        "MUR",
+        "RO"
+      ],
+      "coverTone": "laranja",
+      "featured": true,
+      "links": {
+        "uol": {
+          "label": "UOL Educação",
+          "url": "https://educacao.uol.com.br/",
+          "why": "Machado de Assis é presença constante nos vestibulares."
+        },
+        "film": {
+          "title": "Capitu",
+          "year": 1968,
+          "director": "Paulo César Saraceni",
+          "durationSeconds": 6300,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    },
+    "summary": "resumos/dom-casmurro.md"
+  },
+  {
+    "file": "memorias-postumas-de-bras-cubas.txt",
+    "title": "Memórias Póstumas de Brás Cubas",
+    "author": "Machado de Assis",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "Um defunto autor conta a própria vida, sem pressa e sem pudor, e expõe com ironia a vaidade e o egoísmo da elite do Rio de Janeiro no século XIX.",
+    "source": "https://www.gutenberg.org/ebooks/54829",
+    "extras": {
+      "year": 1881,
+      "genre": "romance",
+      "coverLines": [
+        "BRÁS",
+        "CUBAS",
+        "†"
+      ],
+      "coverTone": "escuro",
+      "links": {
+        "uol": {
+          "label": "UOL Educação",
+          "url": "https://educacao.uol.com.br/",
+          "why": "Está na lista de leituras da Unicamp 2027."
+        },
+        "film": {
+          "title": "Memórias Póstumas",
+          "year": 2001,
+          "director": "André Klotzel",
+          "durationSeconds": 6060,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    },
+    "summary": "resumos/memorias-postumas-de-bras-cubas.md"
+  },
+  {
+    "file": "o-cortico.txt",
+    "title": "O Cortiço",
+    "author": "Aluísio Azevedo",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "Em torno de um cortiço no Rio de Janeiro, a ambição de João Romão e a vida de dezenas de moradores mostram como o meio molda as pessoas, num dos grandes romances naturalistas do país.",
+    "source": "https://www.gutenberg.org/ebooks/69187",
+    "extras": {
+      "year": 1890,
+      "genre": "romance",
+      "coverLines": [
+        "O",
+        "COR",
+        "TIÇO"
+      ],
+      "coverTone": "vermelho",
+      "links": {
+        "uol": {
+          "label": "UOL Notícias · Cotidiano",
+          "why": "Moradia e desigualdade nas cidades, hoje.",
+          "url": "https://noticias.uol.com.br/cotidiano/"
+        },
+        "film": {
+          "title": "O Cortiço",
+          "year": 1978,
+          "director": "Francisco Ramalho Jr.",
+          "durationSeconds": 6600,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    },
+    "summary": "resumos/o-cortico.md"
+  },
+  {
+    "file": "triste-fim-de-policarpo-quaresma.txt",
+    "title": "Triste Fim de Policarpo Quaresma",
+    "author": "Lima Barreto",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "Um funcionário público nacionalista ao extremo tenta salvar o Brasil pela língua tupi, pela agricultura e pela política, e descobre o preço de levar o patriotismo a sério.",
+    "source": "https://www.gutenberg.org/ebooks/67535",
+    "extras": {
+      "year": 1915,
+      "genre": "romance",
+      "coverLines": [
+        "POLI",
+        "CARPO",
+        "QUA",
+        "RESMA"
+      ],
+      "coverTone": "amarelo",
+      "links": {
+        "uol": {
+          "label": "UOL Notícias · Política",
+          "why": "Nacionalismo e poder, cem anos depois.",
+          "url": "https://noticias.uol.com.br/politica/"
+        },
+        "film": {
+          "title": "Policarpo Quaresma, Herói do Brasil",
+          "year": 1998,
+          "director": "Paulo Thiago",
+          "durationSeconds": 7200,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    },
+    "summary": "resumos/triste-fim-de-policarpo-quaresma.md"
+  },
+  {
+    "file": "iracema.txt",
+    "title": "Iracema",
+    "author": "José de Alencar",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "A lenda da virgem dos lábios de mel e do guerreiro português Martim: um romance indianista sobre o encontro de dois mundos e a origem do Ceará.",
+    "source": "https://www.gutenberg.org/ebooks/67740",
+    "extras": {
+      "year": 1865,
+      "genre": "romance",
+      "coverLines": [
+        "IRACEMA",
+        "AMERICA"
+      ],
+      "coverTone": "papel",
+      "links": {
+        "uol": {
+          "label": "Nossa",
+          "why": "Viagens pelo litoral do Ceará, onde a história se passa.",
+          "url": "https://www.uol.com.br/nossa/"
+        },
+        "film": {
+          "title": "Iracema",
+          "year": 1979,
+          "director": "Carlos Coimbra",
+          "durationSeconds": 5700,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    },
+    "summary": "resumos/iracema.md"
+  },
+  {
+    "file": "quincas-borba.txt",
+    "title": "Quincas Borba",
+    "author": "Machado de Assis",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "Rubião, um professor de Barbacena, herda a fortuna do filósofo Quincas Borba e o cachorro que tem o mesmo nome, muda-se para a Corte e é devorado pela sociedade que o cerca. Ao vencedor, as batatas.",
+    "source": "https://www.gutenberg.org/ebooks/55682",
+    "summary": "resumos/quincas-borba.md",
+    "extras": {
+      "year": 1891,
+      "genre": "romance",
+      "coverLines": [
+        "QUIN",
+        "CAS",
+        "BOR",
+        "BA"
+      ],
+      "coverTone": "amarelo",
+      "links": {
+        "uol": {
+          "label": "UOL Educação",
+          "url": "https://educacao.uol.com.br/",
+          "why": "A trilogia realista de Machado cai em todo vestibular."
+        },
+        "film": {
+          "title": "Quincas Borba",
+          "year": 1987,
+          "director": "Roberto Santos",
+          "durationSeconds": 6960,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    }
+  },
+  {
+    "file": "o-guarani.txt",
+    "title": "O Guarani",
+    "author": "José de Alencar",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "No século XVII, às margens do rio Paquequer, o índio Peri dedica a vida a Ceci, filha de um fidalgo português, entre aventureiros traidores e o cerco dos aimorés. O grande romance indianista de Alencar.",
+    "source": "https://www.gutenberg.org/ebooks/67724",
+    "summary": "resumos/o-guarani.md",
+    "extras": {
+      "year": 1857,
+      "genre": "romance",
+      "coverLines": [
+        "O",
+        "GUA",
+        "RA",
+        "NI"
+      ],
+      "coverTone": "vermelho",
+      "links": {
+        "uol": {
+          "label": "Ecoa",
+          "why": "Povos indígenas no Brasil de hoje.",
+          "url": "https://www.uol.com.br/ecoa/"
+        },
+        "film": {
+          "title": "O Guarani",
+          "year": 1996,
+          "director": "Norma Bengell",
+          "durationSeconds": 5460,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    }
+  },
+  {
+    "file": "inocencia.txt",
+    "title": "Inocência",
+    "author": "Visconde de Taunay",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "No sertão de Mato Grosso, o jovem curandeiro Cirino se apaixona por Inocência, filha de um sitiante que a prometeu a outro homem. Um romance de amor proibido e de costumes do interior do Brasil.",
+    "source": "https://www.gutenberg.org/ebooks/68635",
+    "summary": "resumos/inocencia.md",
+    "extras": {
+      "year": 1872,
+      "genre": "romance",
+      "coverLines": [
+        "INO",
+        "CÊN",
+        "CIA"
+      ],
+      "coverTone": "papel",
+      "links": {
+        "uol": {
+          "label": "Nossa",
+          "why": "Viagens pelo Pantanal e pelo sertão de Mato Grosso.",
+          "url": "https://www.uol.com.br/nossa/"
+        },
+        "film": {
+          "title": "Inocência",
+          "year": 1983,
+          "director": "Walter Lima Jr.",
+          "durationSeconds": 7020,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    }
+  },
+  {
+    "file": "a-escrava-isaura.txt",
+    "title": "A Escrava Isaura",
+    "author": "Bernardo Guimarães",
+    "category": "Literatura brasileira",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "Isaura, escravizada numa fazenda de Campos, foge da perseguição do senhor Leôncio e luta pela liberdade. O romance que levou a questão da escravidão ao grande público, pouco antes da Abolição.",
+    "source": "https://www.gutenberg.org/ebooks/74475",
+    "summary": "resumos/a-escrava-isaura.md",
+    "extras": {
+      "year": 1875,
+      "genre": "romance",
+      "coverLines": [
+        "A ES",
+        "CRAVA",
+        "ISAU",
+        "RA"
+      ],
+      "coverTone": "escuro",
+      "links": {
+        "uol": {
+          "label": "UOL Notícias · Cotidiano",
+          "why": "Racismo e trabalho análogo à escravidão, hoje.",
+          "url": "https://noticias.uol.com.br/cotidiano/"
+        }
+      }
+    }
+  },
+  {
+    "file": "o-primo-basilio.txt",
+    "title": "O Primo Basílio",
+    "author": "Eça de Queirós",
+    "category": "Literatura portuguesa",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "Em Lisboa, com o marido em viagem, Luísa se deixa seduzir pelo primo Basílio, e a criada Juliana descobre tudo. Um retrato impiedoso do casamento burguês no século XIX.",
+    "source": "https://www.gutenberg.org/ebooks/42942",
+    "summary": "resumos/o-primo-basilio.md",
+    "extras": {
+      "year": 1878,
+      "genre": "romance",
+      "coverLines": [
+        "O PRI",
+        "MO",
+        "BA",
+        "SÍLIO"
+      ],
+      "coverTone": "laranja",
+      "links": {
+        "uol": {
+          "label": "Universa",
+          "why": "Casamento, traição e o que mudou para as mulheres.",
+          "url": "https://www.uol.com.br/universa/"
+        },
+        "film": {
+          "title": "Primo Basílio",
+          "year": 2007,
+          "director": "Daniel Filho",
+          "durationSeconds": 6360,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    }
+  },
+  {
+    "file": "o-crime-do-padre-amaro.txt",
+    "title": "O Crime do Padre Amaro",
+    "author": "Eça de Queirós",
+    "category": "Literatura portuguesa",
+    "mode": "summary",
+    "minutes": 12,
+    "description": "Em Leiria, o jovem padre Amaro se envolve com Amélia, filha da dona da casa onde mora, e o escândalo é abafado a qualquer preço. A crítica de Eça à hipocrisia da Igreja e da sociedade de província.",
+    "source": "https://www.gutenberg.org/ebooks/31971",
+    "summary": "resumos/o-crime-do-padre-amaro.md",
+    "extras": {
+      "year": 1875,
+      "genre": "romance",
+      "coverLines": [
+        "O CRI",
+        "ME DO",
+        "PADRE",
+        "AMARO"
+      ],
+      "coverTone": "vermelho",
+      "links": {
+        "uol": {
+          "label": "UOL Notícias",
+          "why": "Igreja, poder e escândalos que a imprensa revelou.",
+          "url": "https://noticias.uol.com.br/"
+        },
+        "film": {
+          "title": "O Crime do Padre Amaro",
+          "year": 2002,
+          "director": "Carlos Carrera",
+          "durationSeconds": 7080,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    }
+  },
+  {
+    "file": "o-alienista.txt",
+    "title": "O Alienista",
+    "author": "Machado de Assis",
+    "category": "Contos e novelas",
+    "mode": "full",
+    "minutes": 0,
+    "description": "Em Itaguaí, o médico Simão Bacamarte funda a Casa Verde para estudar a loucura e acaba internando a vila inteira: uma sátira sobre ciência, poder e os limites da razão. Na íntegra.",
+    "source": "https://www.gutenberg.org/ebooks/57001",
+    "extras": {
+      "year": 1882,
+      "genre": "novela",
+      "coverLines": [
+        "ALI",
+        "ENI",
+        "STA"
+      ],
+      "coverTone": "amarelo",
+      "links": {
+        "uol": {
+          "label": "VivaBem",
+          "why": "Saúde mental: o que mudou desde Itaguaí.",
+          "url": "https://www.uol.com.br/vivabem/"
+        },
+        "film": {
+          "title": "Azyllo Muito Louco",
+          "year": 1970,
+          "director": "Nelson Pereira dos Santos",
+          "durationSeconds": 5100,
+          "imageUrl": "",
+          "playUrl": "https://www.uolplay.com.br/",
+          "playAssetId": ""
+        }
+      }
+    }
+  },
+  {
+    "file": "a-igreja-do-diabo.txt",
+    "title": "A Igreja do Diabo",
+    "author": "Machado de Assis",
+    "category": "Contos e novelas",
+    "mode": "full",
+    "minutes": 0,
+    "description": "O Diabo resolve fundar a própria igreja e inverter todas as virtudes, até descobrir algo inesperado sobre os seus fiéis. Um conto curto e irônico, na íntegra.",
+    "source": "https://www.gutenberg.org/ebooks/33056",
+    "extras": {
+      "year": 1884,
+      "genre": "conto",
+      "coverLines": [
+        "A",
+        "IGREJA",
+        "DO",
+        "DIABO"
+      ],
+      "coverTone": "escuro",
+      "links": {
+        "uol": {
+          "label": "UOL Educação",
+          "url": "https://educacao.uol.com.br/",
+          "why": "Machado de Assis é presença constante nos vestibulares."
+        }
+      }
+    }
+  },
+  {
+    "file": "teoria-do-medalhao.txt",
+    "title": "Teoria do Medalhão",
+    "author": "Machado de Assis",
+    "category": "Contos e novelas",
+    "mode": "full",
+    "minutes": 0,
+    "description": "Na noite em que o filho faz vinte e um anos, um pai ensina como subir na vida sem nunca ter uma ideia própria. Um diálogo cheio de ironia, na íntegra.",
+    "source": "https://www.gutenberg.org/ebooks/57001",
+    "extras": {
+      "year": 1882,
+      "genre": "conto",
+      "coverLines": [
+        "TEO",
+        "RIA DO",
+        "MEDA",
+        "LHÃO"
+      ],
+      "coverTone": "laranja",
+      "links": {
+        "uol": {
+          "label": "UOL Economia",
+          "why": "Carreira, aparência e sucesso: o conselho do pai, hoje.",
+          "url": "https://economia.uol.com.br/"
+        }
+      }
+    }
+  },
+  {
+    "file": "o-espelho.txt",
+    "title": "O Espelho",
+    "author": "Machado de Assis",
+    "category": "Contos e novelas",
+    "mode": "full",
+    "minutes": 0,
+    "description": "Numa conversa entre amigos, Jacobina defende que cada pessoa tem duas almas, uma de dentro e outra de fora, e conta o que viveu sozinho diante de um espelho. Na íntegra.",
+    "source": "https://www.gutenberg.org/ebooks/57001",
+    "extras": {
+      "year": 1882,
+      "genre": "conto",
+      "coverLines": [
+        "O ES",
+        "PELHO"
+      ],
+      "coverTone": "papel",
+      "links": {
+        "uol": {
+          "label": "VivaBem",
+          "why": "Identidade e autoimagem, segundo a psicologia.",
+          "url": "https://www.uol.com.br/vivabem/"
+        }
+      }
+    }
+  },
+  {
+    "file": "pai-contra-mae.txt",
+    "title": "Pai contra Mãe",
+    "author": "Machado de Assis",
+    "category": "Contos e novelas",
+    "mode": "full",
+    "minutes": 0,
+    "description": "Cândido Neves, pobre e com um filho para criar, vive de caçar escravizados fugidos, até o dia em que a fuga de uma mulher grávida decide o destino do próprio filho. Um dos contos mais duros de Machado, na íntegra.",
+    "source": "https://www.gutenberg.org/ebooks/67935",
+    "extras": {
+      "year": 1906,
+      "genre": "conto",
+      "coverLines": [
+        "PAI",
+        "CON",
+        "TRA",
+        "MÃE"
+      ],
+      "coverTone": "escuro",
+      "links": {
+        "uol": {
+          "label": "UOL Educação",
+          "url": "https://educacao.uol.com.br/",
+          "why": "Escravidão e abolição, o tema que mais cai no Enem."
+        }
+      }
+    }
+  },
+  {
+    "file": "noite-de-almirante.txt",
+    "title": "Noite de Almirante",
+    "author": "Machado de Assis",
+    "category": "Contos e novelas",
+    "mode": "full",
+    "minutes": 0,
+    "description": "O marinheiro Deolindo volta de uma longa viagem sonhando com a noite que passaria com Genoveva, que jurou esperá-lo. Um conto curto sobre promessas e o tempo, na íntegra.",
+    "source": "https://www.gutenberg.org/ebooks/33056",
+    "extras": {
+      "year": 1884,
+      "genre": "conto",
+      "coverLines": [
+        "NOI",
+        "TE DE",
+        "ALMI",
+        "RANTE"
+      ],
+      "coverTone": "papel",
+      "links": {
+        "uol": {
+          "label": "Universa",
+          "why": "Relacionamentos e promessas à distância.",
+          "url": "https://www.uol.com.br/universa/"
+        }
+      }
+    }
+  },
+  {
+    "file": "a-serenissima-republica.txt",
+    "title": "A Sereníssima República",
+    "author": "Machado de Assis",
+    "category": "Contos e novelas",
+    "mode": "full",
+    "minutes": 0,
+    "description": "Um cônego conta como uma república de aranhas inventou um sistema eleitoral à prova de fraude, e como cada reforma criou uma fraude nova. Uma sátira política de Machado, na íntegra.",
+    "source": "https://www.gutenberg.org/ebooks/57001",
+    "extras": {
+      "year": 1882,
+      "genre": "conto",
+      "coverLines": [
+        "SERE",
+        "NÍSSIMA",
+        "REPÚ",
+        "BLICA"
+      ],
+      "coverTone": "amarelo",
+      "links": {
+        "uol": {
+          "label": "UOL Notícias · Política",
+          "why": "Eleições, regras e fraudes: a sátira continua atual.",
+          "url": "https://noticias.uol.com.br/politica/"
+        }
+      }
+    }
+  }
+]

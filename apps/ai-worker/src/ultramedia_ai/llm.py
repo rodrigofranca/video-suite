@@ -115,7 +115,8 @@ class ChatClient:
     # ---- HTTP ----
 
     def _headers(self) -> dict[str, str]:
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        # A name of our own: some providers refuse the default Python-urllib one.
+        headers = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "ultramedia-ai-worker"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         return headers

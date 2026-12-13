@@ -70,3 +70,32 @@ func WatermarkKey(watermarkID, ext string) string {
 func VignetteKey(vignetteID string) string {
 	return VignettePrefix + vignetteID + ".mp4"
 }
+
+// SourceAudioKey is where an uploaded sound file (an audio asset, a podcast
+// episode) is stored, with its extension (".mp3", ".m4a" or ".wav").
+func SourceAudioKey(assetID, ext string) string {
+	return "assets/" + assetID + "/source/input" + ext
+}
+
+// SourceTextKey is where a text asset's source text is stored (UTF-8).
+func SourceTextKey(assetID string) string {
+	return "assets/" + assetID + "/source/input.txt"
+}
+
+// NarrationKey is where a text asset's narration (WAV, as the text-to-speech
+// provider spoke it) is stored. It stays private: the listening file is made
+// from it (docs/adr/0045).
+func NarrationKey(assetID string) string {
+	return "assets/" + assetID + "/narration/narration.wav"
+}
+
+// ListenPrefix is the folder of the file people listen to. Everything under
+// assets/*/listen/ is publicly readable, like the HLS output (docs/adr/0045).
+func ListenPrefix(assetID string) string {
+	return "assets/" + assetID + "/listen/"
+}
+
+// ListenKey is an asset's listening file: AAC in an M4A container.
+func ListenKey(assetID string) string {
+	return ListenPrefix(assetID) + "audio.m4a"
+}

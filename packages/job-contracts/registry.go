@@ -23,13 +23,16 @@ type JobType struct {
 	Rerun bool
 }
 
-// JobTypes lists every job type: the Pipeline in order, then the jobs that
+// JobTypes lists every job type: the Steps in order, then the jobs that
 // run on request.
 var JobTypes = []JobType{
+	{JobTypeWriteScript, "Roteiro", WorkerAI, true},
+	{JobTypeSynthesizeSpeech, "Narração", WorkerAI, true},
 	{JobTypeExtractMetadata, "Metadados", WorkerMedia, true},
 	{JobTypeGenerateThumbnail, "Miniatura", WorkerMedia, true},
 	{JobTypeTranscodeHLS, "Codificação do vídeo", WorkerMedia, true},
 	{JobTypeExtractAudio, "Áudio", WorkerMedia, true},
+	{JobTypePackageAudio, "Áudio para ouvir", WorkerMedia, true},
 	{JobTypeTranscribeAudio, "Transcrição", WorkerAI, true},
 	{JobTypeAnalyzeTranscript, "Resumo", WorkerAI, true},
 	{JobTypeSuggestClips, "Sugestão de cortes", WorkerAI, true},

@@ -47,9 +47,10 @@ services:
       retries: 30
 
   # One-shot job: creates the bucket, applies CORS and makes only the HLS
-  # output and thumbnails (assets/*/hls/*, assets/*/thumbnails/*) publicly
+  # output, thumbnails, subtitles and listening files (assets/*/hls/*,
+  # assets/*/thumbnails/*, assets/*/subtitles/*, assets/*/listen/*) publicly
   # readable, so the dashboard (localhost:5173) loads them straight from
-  # storage. See docs/adr/0010 and 0013.
+  # storage. See docs/adr/0010, 0013 and 0045.
   storage-init:
     image: amazon/aws-cli:2.39.6
     depends_on:
@@ -132,8 +133,11 @@ services:
       S3_BUCKET: ultramedia
       # The browser reads public files from the host port, not the
       # container network name.
-      S3_PUBLIC_URL: http://localhost:9000
-      DASHBOARD_ORIGIN: http://localhost:5173
+      S3_PUBLIC_URL: ${PUBLIC_FILES_URL:-http://localhost:9000} # scripts/tunel.sh sets it to <tunnel>/files
+      DASHBOARD_ORIGIN: "*" # any site: a front hosted elsewhere (Figma Make, say) calls the API through make tunel
+      PAGE_HOSTS: ${PAGE_HOSTS:-}
+      # false: the API runs without the AI stack (docs/subir-api.md).
+      AI_ENABLED: ${AI_ENABLED:-true}
     ports:
       - "8080:8080"
     depends_on: &app-deps
@@ -178,6 +182,26 @@ services:
       LLM_BASE_URL: http://litellm:4000/v1
       LLM_API_KEY: ${LITELLM_MASTER_KEY:-sk-ultramedia-dev}
       LLM_MODEL: ultramedia-text
+      # Text-to-speech for narrated texts (docs/adr/0045), from .env.
+      TTS_PROVIDER: ${TTS_PROVIDER:-}
+      TTS_API_KEY: ${TTS_API_KEY:-}
+      TTS_VOICE: ${TTS_VOICE:-}
+      TTS_MODEL: ${TTS_MODEL:-}
+      TTS_REGION: ${TTS_REGION:-}
+      TTS_BASE_URL: ${TTS_BASE_URL:-}
+      TTS_CONCURRENCY: ${TTS_CONCURRENCY:-}
+      # The other voice services a text may ask for (docs/adr/0048).
+      TTS_ELEVENLABS_API_KEY: ${TTS_ELEVENLABS_API_KEY:-}
+      TTS_ELEVENLABS_MODEL: ${TTS_ELEVENLABS_MODEL:-}
+      TTS_ELEVENLABS_FEMALE: ${TTS_ELEVENLABS_FEMALE:-}
+      TTS_ELEVENLABS_MALE: ${TTS_ELEVENLABS_MALE:-}
+      TTS_GOOGLE_API_KEY: ${TTS_GOOGLE_API_KEY:-}
+      TTS_GOOGLE_FEMALE: ${TTS_GOOGLE_FEMALE:-}
+      TTS_GOOGLE_MALE: ${TTS_GOOGLE_MALE:-}
+      TTS_AZURE_API_KEY: ${TTS_AZURE_API_KEY:-}
+      TTS_AZURE_REGION: ${TTS_AZURE_REGION:-}
+      TTS_GEMINI_API_KEY: ${TTS_GEMINI_API_KEY:-}
+      TTS_OPENAI_API_KEY: ${TTS_OPENAI_API_KEY:-}
     volumes:
       # Downloaded Whisper models, the face detector and the speaker model survive restarts and rebuilds.
       - whisper_models:/models
@@ -197,6 +221,23 @@ services:
     profiles: [app]
     ports:
       - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # The listening app (docs/adr/0046): the catalog, the player and the text
+  # that follows the voice.
+  listener:
+    image: ultramedia/listener:dev
+    build:
+      context: .
+      dockerfile: infra/docker/listener.Dockerfile
+      args:
+        PUBLIC_API_URL: http://localhost:8080
+    profiles: [app]
+    ports:
+      - "5174:80"
     depends_on:
       api:
         condition: service_healthy

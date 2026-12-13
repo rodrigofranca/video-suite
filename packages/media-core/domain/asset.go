@@ -5,8 +5,11 @@ package domain
 import "time"
 
 type Asset struct {
-	ID        string
-	Filename  string
+	ID       string
+	Filename string
+	// Kind is jobcontracts.KindVideo, KindAudio or KindText; empty means a
+	// video (docs/adr/0045).
+	Kind      string
 	Status    string
 	CreatedAt time.Time
 	UpdatedAt time.Time

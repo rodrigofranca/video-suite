@@ -31,6 +31,7 @@ func (m Media) Register(d *Dispatcher) {
 	Handle(d, jobcontracts.JobTypeGenerateThumbnail, m.GenerateThumbnail)
 	Handle(d, jobcontracts.JobTypeTranscodeHLS, m.TranscodeHLS)
 	Handle(d, jobcontracts.JobTypeExtractAudio, m.ExtractAudio)
+	Handle(d, jobcontracts.JobTypePackageAudio, m.PackageAudio)
 	Handle(d, jobcontracts.JobTypeExportClip, m.ExportClip)
 }
 

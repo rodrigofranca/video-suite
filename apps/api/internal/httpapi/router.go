@@ -7,6 +7,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"os"
+	"strings"
 
 	"ultramedia/api/internal/app"
 	"ultramedia/media-core/domain"
@@ -27,9 +29,16 @@ type Deps struct {
 	// MaxUploadBytes limits the size of an uploaded file. Defaults to
 	// domain.MaxUploadBytes.
 	MaxUploadBytes int64
-	// AllowedOrigin is the dashboard origin allowed by CORS (e.g. http://localhost:5173).
+	// AllowedOrigin is the origin allowed by CORS (e.g. http://localhost:5173),
+	// or several separated by commas: the dashboard and the listening app.
 	AllowedOrigin string
-	Log           *slog.Logger
+	// Pages reads news articles for POST /texts with a url; nil for none.
+	Pages app.PageReader
+	// SkipAI starts the API without the AI stack (AI_ENABLED=false): uploads
+	// create only the media steps, POST /texts is refused, and AI jobs cannot
+	// be run again by hand, so nothing waits for the ai-worker.
+	SkipAI bool
+	Log    *slog.Logger
 }
 
 type api struct {
@@ -45,6 +54,10 @@ type api struct {
 	presets       app.SavePreset
 	presetDeletes app.DeletePreset
 	library       app.Library
+	// Listening (docs/adr/0045).
+	texts          app.CreateText
+	catalog        app.SaveCatalogEntry
+	catalogRemoves app.RemoveCatalogEntry
 }
 
 // NewRouter returns the API routes.
@@ -81,6 +94,21 @@ func NewRouter(deps Deps) http.Handler {
 	mux.HandleFunc("GET /clips/{id}/download", a.downloadClip)
 	mux.HandleFunc("POST /assets/{id}/jobs", a.createJob)
 
+	mux.HandleFunc("POST /texts", a.createText)
+	mux.HandleFunc("GET /assets/{id}/script", a.getScript)
+	mux.HandleFunc("PUT /assets/{id}/catalog", a.putCatalogEntry)
+	mux.HandleFunc("DELETE /assets/{id}/catalog", a.deleteCatalogEntry)
+	mux.HandleFunc("GET /catalog", a.listCatalog)
+	mux.HandleFunc("GET /catalog/{id}", a.getCatalogTitle)
+	mux.HandleFunc("GET /home", a.home)
+	mux.Handle("/files/", filesProxy(os.Getenv("S3_ENDPOINT")))
+	mux.HandleFunc("PUT /assets/{id}/extras", a.putExtras)
+	mux.HandleFunc("GET /me", a.getMe)
+	mux.HandleFunc("PUT /me/progress/{id}", a.putProgress)
+	mux.HandleFunc("PUT /me/ratings/{id}", a.putRating)
+	mux.HandleFunc("PUT /me/saved/{id}", a.putSaved)
+	mux.HandleFunc("DELETE /me/saved/{id}", a.deleteSaved)
+
 	mux.HandleFunc("POST /vignettes/upload", a.uploadVignette)
 	mux.HandleFunc("GET /vignettes", a.listVignettes)
 	mux.HandleFunc("GET /vignettes/{id}/file", a.vignetteFile)
@@ -109,9 +137,9 @@ func NewRouter(deps Deps) http.Handler {
 // (docs/adr/0034), which the store writes and the relay sends.
 func (a *api) wire() {
 	db, files, log := a.Store, a.Storage, a.Log
-	a.uploads = app.UploadVideo{Assets: db, Files: files, Log: log, MaxBytes: a.MaxUploadBytes}
+	a.uploads = app.UploadVideo{Assets: db, Files: files, Log: log, MaxBytes: a.MaxUploadBytes, SkipAI: a.SkipAI}
 	a.videoDeletes = app.DeleteVideo{Assets: db, Writer: db, Files: files, Log: log}
-	a.reruns = app.RerunJob{Assets: db, Jobs: db, Log: log}
+	a.reruns = app.RerunJob{Assets: db, Jobs: db, Log: log, SkipAI: a.SkipAI}
 	a.clipCreates = app.CreateClip{Assets: db, Clips: db, Metadata: db, Speech: db, Writer: db, Log: log}
 	a.clipEdits = app.EditClip{Assets: db, Clips: db, Metadata: db, Writer: db, Log: log}
 	a.clipDeletes = app.DeleteClip{Assets: db, Writer: db, Files: files, Log: log}
@@ -119,6 +147,9 @@ func (a *api) wire() {
 	a.presets = app.SavePreset{Brand: db, Writer: db}
 	a.presetDeletes = app.DeletePreset{Writer: db}
 	a.library = app.Library{Store: db, Files: files, Log: log}
+	a.texts = app.CreateText{Writer: db, Files: files, Pages: a.Pages, Log: log, SkipAI: a.SkipAI}
+	a.catalog = app.SaveCatalogEntry{Assets: db, Catalog: db}
+	a.catalogRemoves = app.RemoveCatalogEntry{Catalog: db}
 }
 
 func (a *api) health(w http.ResponseWriter, r *http.Request) {
@@ -129,17 +160,28 @@ func (a *api) health(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-// cors lets the dashboard, served from another origin, call the API.
-func cors(allowedOrigin string, next http.Handler) http.Handler {
+// cors lets the dashboard and the listening app, served from other origins,
+// call the API. allowed is one origin or several separated by commas.
+func cors(allowed string, next http.Handler) http.Handler {
+	origins := map[string]bool{}
+	for _, o := range strings.Split(allowed, ",") {
+		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {
+			origins[o] = true
+		}
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
-		if origin != "" && origin == allowedOrigin {
+		if origin != "" && (origins[origin] || origins["*"]) {
 			h := w.Header()
 			h.Set("Access-Control-Allow-Origin", origin)
 			h.Add("Vary", "Origin")
 			if r.Method == http.MethodOptions {
 				h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-				h.Set("Access-Control-Allow-Headers", "Content-Type")
+				if asked := r.Header.Get("Access-Control-Request-Headers"); asked != "" {
+					h.Set("Access-Control-Allow-Headers", asked) // X-Listener, ngrok-skip-browser-warning...
+				} else {
+					h.Set("Access-Control-Allow-Headers", "Content-Type, X-Listener")
+				}
 				h.Set("Access-Control-Max-Age", "600")
 				w.WriteHeader(http.StatusNoContent)
 				return
